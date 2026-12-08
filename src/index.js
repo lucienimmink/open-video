@@ -657,7 +657,17 @@ const playerActions = {
   },
 };
 
+// Shortcut overlay (?), a copy of the start screen's list.
+const shortcutsOverlay = $('.shortcuts-overlay');
+shortcutsOverlay.append($('.shortcuts dl').cloneNode(true));
+const toggleShortcuts = (show = shortcutsOverlay.hidden) => {
+  shortcutsOverlay.hidden = !show;
+};
+
 const appActions = {
+  '?'() {
+    toggleShortcuts();
+  },
   o() {
     report(openFiles());
   },
@@ -679,6 +689,10 @@ const appActions = {
 function onKeydown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (document.querySelector('dialog[open]')) return;
+  if (event.key === 'Escape' && !shortcutsOverlay.hidden) {
+    toggleShortcuts(false);
+    return;
+  }
   if (event.target.closest?.('button, input, select, textarea')) return;
   const action =
     appActions[event.key] ?? (currentFile && playerActions[event.key]);

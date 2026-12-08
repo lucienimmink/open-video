@@ -252,6 +252,44 @@ body:not(.idle) .start {
   pointer-events: none;
   opacity: 0;
 }
+.shortcuts-overlay {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 4;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #333;
+  border-radius: 0.75rem;
+  background: rgb(20 20 20 / 92%);
+  color: #ddd;
+}
+.shortcuts-overlay[hidden] {
+  display: none;
+}
+.shortcuts-overlay h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  color: #fff;
+}
+.shortcuts-overlay dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+}
+.shortcuts-overlay dt {
+  font-weight: 600;
+  color: #fff;
+}
+.shortcuts-overlay dd {
+  margin: 0;
+}
+
 .key-feedback-detail {
   font-size: 0.3em;
   font-variant-numeric: tabular-nums;

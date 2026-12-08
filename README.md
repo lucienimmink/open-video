@@ -36,6 +36,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | S                 | Fullscreen on a chosen screen                               |
 | A                 | Choose audio output                                         |
 | O                 | Open video                                                  |
+| ?                 | Show / hide this list of shortcuts (Esc also hides it)      |
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 

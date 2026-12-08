@@ -59,6 +59,8 @@
           <dd>Choose audio output</dd>
           <dt>O</dt>
           <dd>Open video</dd>
+          <dt>?</dt>
+          <dd>Show / hide keyboard shortcuts</dd>
         </dl>
       </details>
     </main>
@@ -79,6 +81,14 @@
       />
       <span class="wc-time"></span>
     </div>
+    <section
+      class="shortcuts-overlay"
+      aria-labelledby="shortcuts-overlay-heading"
+      hidden
+    >
+      <h2 id="shortcuts-overlay-heading">Keyboard shortcuts</h2>
+      <!-- Filled from the start screen's list, so the two can't drift apart. -->
+    </section>
     <div class="key-feedback" aria-hidden="true"></div>
 
     <dialog class="audio-dialog">
