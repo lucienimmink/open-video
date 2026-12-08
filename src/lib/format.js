@@ -1,0 +1,26 @@
+// Small formatting helpers for labels, the on-screen display and the stats.
+
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+// 75 → "1:15", 3725 → "1:02:05".
+export function formatTime(seconds) {
+  const s = Math.floor(seconds % 60);
+  const m = Math.floor(seconds / 60) % 60;
+  const h = Math.floor(seconds / 3600);
+  const pad = n => String(n).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+export function formatBitrate(bitsPerSecond) {
+  if (!bitsPerSecond) return '–';
+  return bitsPerSecond >= 1e6
+    ? `${(bitsPerSecond / 1e6).toFixed(2)} Mbit/s`
+    : `${Math.round(bitsPerSecond / 1e3)} kbit/s`;
+}
+
+export const formatBytes = bytes =>
+  bytes >= 1e9
+    ? `${(bytes / 1e9).toFixed(2)} GB`
+    : `${(bytes / 1e6).toFixed(1)} MB`;
+
+export const formatPercent = fraction => `${Math.round(fraction * 100)}%`;

@@ -1,6 +1,6 @@
 import { VitePWA } from 'vite-plugin-pwa';
-import { ACCEPT, VIDEO_TYPES } from './src/video-types.js';
-import { SHARE_ACTION } from './src/share-target.js';
+import { ACCEPT, VIDEO_TYPES } from './src/shared/video-types.js';
+import { SHARE_ACTION } from './src/shared/share-target.js';
 
 export default {
   build: {

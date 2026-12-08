@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the software HEVC decoder: FFmpeg's HEVC decoder compiled to
-# WebAssembly (with SIMD), plus bridge.c. Output: src/hevc/build/hevc.js,
+# WebAssembly (with SIMD), plus bridge.c. Output: src/webcodecs/hevc/build/hevc.js,
 # an ES module with the WebAssembly inlined. Commit the output; the app works
 # without it, but then HEVC only plays where the device decodes it in hardware.
 #
@@ -14,7 +14,7 @@ FFMPEG_VERSION=n9.1
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$ROOT/wasm/hevc/.build"
 FFMPEG="$WORK/ffmpeg-$FFMPEG_VERSION"
-OUT="$ROOT/src/hevc/build"
+OUT="$ROOT/src/webcodecs/hevc/build"
 JOBS="$(nproc 2>/dev/null || echo 4)"
 
 mkdir -p "$WORK" "$OUT"

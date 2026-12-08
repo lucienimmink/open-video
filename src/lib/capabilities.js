@@ -1,7 +1,7 @@
 // Media Capabilities API: work out which codec a file uses (by looking for
 // codec identifiers in the container headers) and ask the browser whether it
 // can decode it, and whether smoothly.
-import { extensionOf } from './video-types.js';
+import { extensionOf } from '../shared/video-types.js';
 
 const CODECS = [
   {

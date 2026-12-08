@@ -1,0 +1,56 @@
+// Feedback for the user: the banner for messages, and the on-screen display
+// for keyboard and media key actions.
+import { banner, osd } from './dom.js';
+import { icon } from '../lib/icons.js';
+import { clamp } from '../lib/format.js';
+
+let bannerTimer = null;
+let osdAnimation = null;
+
+export function showMessage(text, { tone = 'error', timeout = 0 } = {}) {
+  clearTimeout(bannerTimer);
+  banner.text.textContent = text;
+  banner.root.dataset.tone = tone;
+  banner.root.classList.remove('hidden');
+  if (timeout) bannerTimer = setTimeout(hideMessage, timeout);
+}
+
+export const hideMessage = () => banner.root.classList.add('hidden');
+
+export const showWarning = text =>
+  showMessage(text, { tone: 'warning', timeout: 5000 });
+
+export const showInfo = (text, timeout) =>
+  showMessage(text, { tone: 'info', timeout });
+
+// Shows what went wrong in a user action. Cancelling (a picker, a
+// permission prompt) is not an error.
+export const report = promise =>
+  promise.catch(error => {
+    if (error.name !== 'AbortError') showMessage(error.message);
+  });
+
+// Shows an on-screen display like GNOME's: an icon, an optional label (time,
+// volume) and an optional level bar (0–1).
+export function flash(iconName, detail = '', level = null) {
+  osdAnimation?.cancel();
+  const label = document.createElement('span');
+  label.className = 'osd-label';
+  label.textContent = detail;
+  const parts = [icon(iconName), label];
+  if (level !== null) {
+    const bar = document.createElement('span');
+    bar.className = 'osd-level';
+    bar.style.setProperty('--level', String(clamp(level, 0, 1)));
+    parts.push(bar);
+  }
+  osd.replaceChildren(...parts);
+  osdAnimation = osd.animate(
+    { opacity: [1, 0] },
+    { duration: 1000, fill: 'forwards', easing: 'ease-in' },
+  );
+}
+
+export function setupMessages() {
+  banner.close.addEventListener('click', hideMessage);
+}

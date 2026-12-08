@@ -48,3 +48,7 @@ export function icon(name) {
   template.innerHTML = `<svg class="icon" viewBox="0 0 16 16" fill="currentColor" stroke="none" aria-hidden="true">${ICONS[name]}</svg>`;
   return template.content.firstElementChild;
 }
+
+// The volume icon for a level from 0 to 1.
+export const volumeIcon = level =>
+  level === 0 ? 'volume-muted' : level < 0.5 ? 'volume-low' : 'volume-high';

@@ -5,7 +5,11 @@ import {
   precacheAndRoute,
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { SHARE_ACTION, SHARED_CACHE, SHARED_KEY } from './share-target.js';
+import {
+  SHARE_ACTION,
+  SHARED_CACHE,
+  SHARED_KEY,
+} from './shared/share-target.js';
 
 self.skipWaiting();
 clientsClaim();

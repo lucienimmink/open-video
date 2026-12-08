@@ -87,33 +87,39 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 
 ### Project layout
 
-| Path                   | Purpose                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `index.html`           | The page                                                                       |
-| `src/index.js`         | Player logic: playlist, file loading, keyboard controls                        |
-| `src/storage.js`       | Recently played and resume positions (IndexedDB)                               |
-| `src/pip.js`           | Picture-in-picture                                                             |
-| `src/media-session.js` | Media keys and OS media controls                                               |
-| `src/subtitles.js`     | Subtitle loading (`.srt` is converted to WebVTT)                               |
-| `src/webcodecs.js`     | WebCodecs player for files the `<video>` element can't open                    |
-| `src/hevc/`            | Software HEVC decoder: Mediabunny integration, Web Worker, build output        |
-| `wasm/hevc/`           | HEVC decoder source bridge (`bridge.c`) and build script                       |
-| `src/capabilities.js`  | Codec detection and decoding checks                                            |
-| `src/screens.js`       | Fullscreen and screen choice                                                   |
-| `src/audio-output.js`  | Audio output choice                                                            |
-| `src/dialog.js`        | Small helper for the modal dialogs                                             |
-| `src/sw.js`            | Service worker: offline cache and share-target handling                        |
-| `src/video-types.js`   | Accepted video and subtitle formats, used by the manifest and the file pickers |
-| `src/share-target.js`  | Constants shared by the page and the service worker                            |
-| `vite.config.js`       | Vite and PWA manifest config                                                   |
+| Path                          | Purpose                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `index.html`                  | The page                                                                                |
+| `src/index.js`                | Entry point: sets up the modules in `src/app/`                                          |
+| `src/app/session.js`          | What is playing, shared by the modules; also the event bus they listen to               |
+| `src/app/playback.js`         | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions   |
+| `src/app/commands.js`         | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback   |
+| `src/app/controls.js`         | The control bar                                                                         |
+| `src/app/keyboard.js`         | Keyboard shortcuts and the shortcut overlay                                             |
+| `src/app/media-keys.js`       | Media keys and OS media controls                                                        |
+| `src/app/open-files.js`       | File and folder pickers, drag and drop, file handlers, share target                     |
+| `src/app/start-screen.js`     | Start screen and recently played files                                                  |
+| `src/app/subtitle-overlay.js` | Subtitle rendering                                                                      |
+| `src/app/messages.js`         | Banner messages and the on-screen display                                               |
+| `src/app/page.js`             | Window title, window size and page state classes                                        |
+| `src/app/stats.js`            | Debug info panel                                                                        |
+| `src/app/preferences.js`      | Remembered settings (volume, fit, debug)                                                |
+| `src/app/dom.js`              | The page's elements                                                                     |
+| `src/lib/`                    | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
+| `src/shared/`                 | Video formats and share-target constants, shared by the page, service worker and config |
+| `src/webcodecs/`              | WebCodecs player for files the `<video>` element can't open                             |
+| `src/webcodecs/hevc/`         | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
+| `wasm/hevc/`                  | HEVC decoder source bridge (`bridge.c`) and build script                                |
+| `src/sw.js`                   | Service worker: offline cache and share-target handling                                 |
+| `vite.config.js`              | Vite and PWA manifest config                                                            |
 
-To add a video format, add it to `src/video-types.js`; the file picker, file handlers and share target all pick it up.
+To add a video format, add it to `src/shared/video-types.js`; the file picker, file handlers and share target all pick it up.
 
 ### Software HEVC decoder
 
 Browsers only decode HEVC in hardware. For devices without that, the app can decode it in software with FFmpeg's HEVC decoder, compiled to WebAssembly (with SIMD) and run in a Web Worker. Hardware decoding is always used where it works.
 
-The decoder is built from source; the result is committed as `src/hevc/build/hevc.js` (1.3 MB, loaded only for HEVC files that need it). To rebuild it, for example after changing `wasm/hevc/bridge.c` or the FFmpeg version, you need [Emscripten](https://emscripten.org/docs/getting_started/downloads.html), or Docker/Podman:
+The decoder is built from source; the result is committed as `src/webcodecs/hevc/build/hevc.js` (1.3 MB, loaded only for HEVC files that need it). To rebuild it, for example after changing `wasm/hevc/bridge.c` or the FFmpeg version, you need [Emscripten](https://emscripten.org/docs/getting_started/downloads.html), or Docker/Podman:
 
 ```sh
 # With Emscripten installed
@@ -124,7 +130,7 @@ wasm/hevc/build.sh
 podman run --rm -v "$PWD":/src:Z -w /src docker.io/emscripten/emsdk:latest wasm/hevc/build.sh
 ```
 
-The script fetches FFmpeg (pinned to `n9.1`), builds only the HEVC decoder, and links it with `wasm/hevc/bridge.c`. Without `src/hevc/build/hevc.js` the app still builds and runs; HEVC then only plays with hardware decoding.
+The script fetches FFmpeg (pinned to `n9.1`), builds only the HEVC decoder, and links it with `wasm/hevc/bridge.c`. Without `src/webcodecs/hevc/build/hevc.js` the app still builds and runs; HEVC then only plays with hardware decoding.
 
 Limits of software decoding:
 

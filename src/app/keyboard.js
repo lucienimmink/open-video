@@ -1,0 +1,65 @@
+// Keyboard shortcuts, and the overlay that lists them (?).
+import { shortcutsOverlay, start } from './dom.js';
+import { session } from './session.js';
+import { flash, report } from './messages.js';
+import * as commands from './commands.js';
+import { next, previous } from './playback.js';
+import { openFiles } from './open-files.js';
+import { toggleDebug } from './stats.js';
+
+const SEEK_STEP = 5;
+const VOLUME_STEP = 0.05;
+
+// Shortcuts that need a video. An action may return an icon to flash.
+const playerActions = {
+  ArrowLeft: () => commands.seekBy(-SEEK_STEP),
+  ArrowRight: () => commands.seekBy(SEEK_STEP),
+  ArrowUp: () => commands.changeVolume(VOLUME_STEP),
+  ArrowDown: () => commands.changeVolume(-VOLUME_STEP),
+  ' ': commands.togglePlay,
+  N: () => next() && 'skip-forward',
+  P: () => previous() && 'skip-backward',
+  p: commands.togglePictureInPicture,
+  z: commands.cycleFit,
+  c: commands.toggleSubtitles,
+};
+
+// Shortcuts that always work.
+const appActions = {
+  D: toggleDebug, // not in the shortcut list: it's for debugging
+  '?': () => toggleShortcuts(),
+  o: () => report(openFiles()),
+  f: commands.toggleFullscreen,
+  s: commands.chooseScreen,
+  a: commands.chooseAudioOutput,
+};
+
+const toggleShortcuts = (show = shortcutsOverlay.hidden) => {
+  shortcutsOverlay.hidden = !show;
+};
+
+// Keys on a focused control are for that control.
+const inFormControl = target =>
+  Boolean(target.closest?.('button, input, select, textarea'));
+
+export function handleKeydown(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (event.key === 'Escape' && !shortcutsOverlay.hidden) {
+    toggleShortcuts(false);
+    return;
+  }
+  if (inFormControl(event.target)) return;
+  const action =
+    appActions[event.key] ?? (session.file && playerActions[event.key]);
+  if (!action) return;
+  event.preventDefault();
+  const iconName = action();
+  if (typeof iconName === 'string') flash(iconName);
+}
+
+export function setupKeyboard() {
+  // The overlay shows a copy of the start screen's list.
+  shortcutsOverlay.append(start.shortcuts.cloneNode(true));
+  window.addEventListener('keydown', handleKeydown);
+}

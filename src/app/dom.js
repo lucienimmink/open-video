@@ -1,0 +1,45 @@
+// The page's elements, looked up once.
+const $ = selector => document.querySelector(selector);
+
+export const video = $('video');
+
+export const banner = {
+  root: $('.banner'),
+  text: $('.banner-text'),
+  close: $('.banner-close'),
+};
+
+export const osd = $('.key-feedback');
+export const subtitleOverlay = $('.subtitle-overlay');
+
+export const start = {
+  fileInput: $('input[type=file]'),
+  openFiles: $('[data-action=open-files]'),
+  openFolder: $('[data-action=open-folder]'),
+  recent: $('.recent'),
+  recentList: $('.recent-list'),
+  shortcuts: $('.shortcuts dl'),
+};
+
+export const controls = {
+  root: $('.controls'),
+  seek: $('.control-seek'),
+  elapsed: $('.control-elapsed'),
+  duration: $('.control-duration'),
+  volume: $('.control-volume-slider'),
+  previous: $('.control-previous'),
+  play: $('.control-play'),
+  next: $('.control-next'),
+  mute: $('.control-mute'),
+  subtitles: $('.control-subtitles'),
+  pip: $('.control-pip'),
+  fullscreen: $('.control-fullscreen'),
+};
+
+export const dialogs = {
+  audio: $('.audio-dialog'),
+  screen: $('.screen-dialog'),
+};
+
+export const stats = $('.stats');
+export const shortcutsOverlay = $('.shortcuts-overlay');

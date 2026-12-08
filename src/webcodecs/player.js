@@ -1,7 +1,7 @@
 // WebCodecs playback for files the <video> element can't open by itself:
 // containers it doesn't read (MPEG-TS), audio it can't decode (AC-3 and
 // E-AC-3, decoded in WebAssembly) and HEVC video on devices without a
-// hardware decoder (decoded in WebAssembly, see src/hevc/). Mediabunny demuxes the file and drives the
+// hardware decoder (decoded in WebAssembly, see ./hevc/). Mediabunny demuxes the file and drives the
 // WebCodecs decoders.
 //
 // Decoded frames are drawn on a canvas and audio goes through Web Audio. Both
@@ -32,7 +32,7 @@ const registerAc3 = () =>
     m.registerAc3Decoder(),
   ));
 
-// HEVC without a hardware decoder: decode in software (src/hevc/), if that
+// HEVC without a hardware decoder: decode in software (./hevc/), if that
 // decoder has been built. Registered only when needed, so hardware decoding
 // always wins where it exists.
 async function useSoftwareHevc(videoTrack) {
