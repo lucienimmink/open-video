@@ -101,10 +101,14 @@ const report = promise =>
     if (error.name !== 'AbortError') showMessage(error.message);
   });
 
-function flash(symbol) {
+// Shows a symbol, with an optional detail line (time, volume) under it.
+function flash(symbol, detail = '') {
   feedbackAnimation?.cancel();
   video.controls = false;
-  feedback.textContent = symbol;
+  const detailLine = document.createElement('span');
+  detailLine.className = 'key-feedback-detail';
+  detailLine.textContent = detail;
+  feedback.replaceChildren(symbol, detailLine);
   feedbackAnimation = feedback.animate(
     { opacity: [1, 0] },
     { duration: 1000, fill: 'forwards', easing: 'ease-in' },
@@ -334,7 +338,7 @@ async function onLoadedMetadata() {
   if (file !== currentFile) return;
   if (position > SEEK_STEP && position < media.duration - 2 * SEEK_STEP) {
     media.currentTime = position;
-    flash('↩️');
+    flash('↩️', formatTime(position));
   }
 
   const result = await checkDecoding(file, {
@@ -543,13 +547,34 @@ window.addEventListener('pointermove', () => {
 
 // --- Keyboard and media keys ---------------------------------------------------
 
+// Seeks and shows the new position. Also used by the media keys.
 const seekBy = seconds => {
-  media.currentTime = clamp(
-    media.currentTime + seconds,
-    0,
-    media.duration || 0,
-  );
+  const time = clamp(media.currentTime + seconds, 0, media.duration || 0);
+  media.currentTime = time;
+  flash(seconds < 0 ? '⏪' : '⏩', formatTime(time));
 };
+
+// Changes the volume and shows the new level. Rounded, so repeated steps
+// don't drift (0.1 + 0.05 + ...).
+const changeVolume = step => {
+  video.muted = false;
+  video.volume = clamp(Math.round((video.volume + step) * 100) / 100, 0, 1);
+  flash(step < 0 ? '🔉' : '🔊', `${Math.round(video.volume * 100)}%`);
+};
+
+// Volume is remembered between videos and visits. The element keeps it
+// across files; storage keeps it across visits.
+const VOLUME_KEY = 'volume';
+const MUTED_KEY = 'muted';
+{
+  const volume = Number.parseFloat(localStorage.getItem(VOLUME_KEY));
+  if (Number.isFinite(volume)) video.volume = clamp(volume, 0, 1);
+  video.muted = localStorage.getItem(MUTED_KEY) === 'true';
+}
+video.addEventListener('volumechange', () => {
+  localStorage.setItem(VOLUME_KEY, String(video.volume));
+  localStorage.setItem(MUTED_KEY, String(video.muted));
+});
 
 const pipOptions = { video, extras: [feedback, subtitleOverlay], onKeydown };
 
@@ -560,23 +585,19 @@ const mediaSession = setupMediaSession(() => media, {
   enterPictureInPicture: () => report(enterPictureInPicture(pipOptions)),
 });
 
-// Each action returns the symbol to flash, if any.
+// Each action returns the symbol to flash, if any (or flashes itself).
 const playerActions = {
   ArrowLeft() {
     seekBy(-SEEK_STEP);
-    return '⏪';
   },
   ArrowRight() {
     seekBy(SEEK_STEP);
-    return '⏩';
   },
   ArrowUp() {
-    video.volume = clamp(video.volume + VOLUME_STEP, 0, 1);
-    return '🔊';
+    changeVolume(VOLUME_STEP);
   },
   ArrowDown() {
-    video.volume = clamp(video.volume - VOLUME_STEP, 0, 1);
-    return '🔉';
+    changeVolume(-VOLUME_STEP);
   },
   ' '() {
     if (media.paused) {

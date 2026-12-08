@@ -243,6 +243,7 @@ body:not(.idle) .start {
   z-index: 9999;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   background: rgb(0 0 0 / 8%);
@@ -250,6 +251,14 @@ body:not(.idle) .start {
   font-weight: 700;
   pointer-events: none;
   opacity: 0;
+}
+.key-feedback-detail {
+  font-size: 0.3em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 0.2em #000;
+}
+.key-feedback-detail:empty {
+  display: none;
 }
 
 dialog {
