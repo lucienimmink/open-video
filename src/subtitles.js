@@ -21,13 +21,7 @@ export async function addSubtitles(video, file) {
     src: URL.createObjectURL(new Blob([text], { type: 'text/vtt' })),
   });
   video.append(track);
-  track.track.mode = 'showing';
-}
-
-// Returns the new state (true = showing), or null if there are no subtitles.
-export function toggleSubtitles(video) {
-  const [track] = video.textTracks;
-  if (!track) return null;
-  track.mode = track.mode === 'showing' ? 'hidden' : 'showing';
-  return track.mode === 'showing';
+  // 'hidden' loads the cues without the browser drawing them; the app
+  // draws them itself.
+  track.track.mode = 'hidden';
 }

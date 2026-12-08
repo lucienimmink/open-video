@@ -22,7 +22,7 @@ import {
   togglePictureInPicture,
 } from './pip.js';
 import { setupMediaSession } from './media-session.js';
-import { addSubtitles, clearSubtitles, toggleSubtitles } from './subtitles.js';
+import { addSubtitles, clearSubtitles } from './subtitles.js';
 import {
   audioOutputSupported,
   chooseAudioOutput,
@@ -43,10 +43,20 @@ const recentList = $('.recent-list');
 const audioDialog = $('.audio-dialog');
 const screenDialog = $('.screen-dialog');
 const subtitleOverlay = $('.subtitle-overlay');
-const controls = $('.wc-controls');
-const playButton = $('.wc-play');
-const seekBar = $('.wc-seek');
-const timeLabel = $('.wc-time');
+const controls = $('.controls');
+const seekBar = $('.control-seek');
+const elapsedLabel = $('.control-elapsed');
+const durationLabel = $('.control-duration');
+const volumeSlider = $('.control-volume-slider');
+const controlButtons = {
+  previous: $('.control-previous'),
+  play: $('.control-play'),
+  next: $('.control-next'),
+  mute: $('.control-mute'),
+  subtitles: $('.control-subtitles'),
+  pip: $('.control-pip'),
+  fullscreen: $('.control-fullscreen'),
+};
 
 const SEEK_STEP = 5;
 const VOLUME_STEP = 0.05;
@@ -119,7 +129,6 @@ const report = promise =>
 // volume) and an optional level bar (0–1).
 function flash(iconName, detail = '', level = null) {
   feedbackAnimation?.cancel();
-  video.controls = false;
   const label = document.createElement('span');
   label.className = 'osd-label';
   label.textContent = detail;
@@ -135,9 +144,6 @@ function flash(iconName, detail = '', level = null) {
     { opacity: [1, 0] },
     { duration: 1000, fill: 'forwards', easing: 'ease-in' },
   );
-  feedbackAnimation.onfinish = () => {
-    video.controls = media === video;
-  };
 }
 
 // --- Start screen and recent files -------------------------------------------
@@ -259,10 +265,13 @@ async function playIndex(i) {
 async function loadSubtitles(source) {
   try {
     await addSubtitles(video, await toFile(source));
-    // With WebCodecs the element's clock isn't the video's, so cues are
-    // rendered by renderSubtitles() instead.
-    if (media !== video) video.textTracks[0].mode = 'hidden';
+    // Cues are drawn by renderSubtitles(), so they can move out of the way
+    // of the controls (and with WebCodecs the element's clock isn't the
+    // video's). cuechange gives exact timing for native playback.
+    video.textTracks[0].oncuechange = renderSubtitles;
     subtitlesVisible = true;
+    renderSubtitles();
+    updateControls();
     return true;
   } catch {
     showWarning(`Couldn't load subtitles from ${source.name}`);
@@ -276,6 +285,7 @@ async function load(file, handle) {
   currentFile = file;
   loadFileInfo(file);
   clearSubtitles(video);
+  renderSubtitles();
   document.body.classList.remove('idle');
   document.activeElement?.blur();
   hideMessage();
@@ -294,7 +304,6 @@ async function load(file, handle) {
   if (currentUrl) URL.revokeObjectURL(currentUrl);
   currentUrl = URL.createObjectURL(file);
   video.src = currentUrl; // `autoplay` attribute starts playback
-  video.controls = true;
 }
 
 // Plays `file` with WebCodecs. Resolves false if it can't be played that way.
@@ -315,8 +324,6 @@ async function startWebCodecs(file) {
   currentUrl = null;
   video.removeAttribute('src');
   video.srcObject = player.stream;
-  video.controls = false;
-  for (const track of video.textTracks) track.mode = 'hidden';
   document.body.classList.add('webcodecs');
   video.play().catch(() => {});
   await player.load();
@@ -437,6 +444,7 @@ const mediaEvents = Object.fromEntries(
     pause: onPlayStateChange,
     timeupdate: onTimeUpdate,
     seeked: onSeeked,
+    durationchange: updateControls,
     ended: onEnded,
   }).map(([type, handler]) => [type, forCurrentMedia(handler)]),
 );
@@ -528,13 +536,13 @@ async function consumeSharedFile() {
 }
 if (new URLSearchParams(location.search).has('shared')) consumeSharedFile();
 
-// --- WebCodecs mode: subtitles and controls ----------------------------------
+// --- Controls and subtitles (libadwaita style, for both engines) -------------
 
 function renderSubtitles() {
   const track = video.textTracks[0];
   const lines = [];
-  if (player && subtitlesVisible && track?.cues) {
-    const time = player.currentTime;
+  if (currentFile && subtitlesVisible && track?.cues) {
+    const time = media.currentTime;
     for (const cue of track.cues) {
       if (cue.startTime <= time && time < cue.endTime)
         lines.push(cue.getCueAsHTML().textContent);
@@ -544,39 +552,147 @@ function renderSubtitles() {
   subtitleOverlay.hidden = !lines.length;
 }
 
+const setIcon = (button, name) => {
+  if (button.dataset.icon === name) return;
+  button.dataset.icon = name;
+  button.replaceChildren(icon(name));
+};
+const setLabel = (button, label) => {
+  button.ariaLabel = label;
+  button.title = label;
+};
+const setProgress = (input, fraction) =>
+  input.style.setProperty('--progress', String(clamp(fraction || 0, 0, 1)));
+
+let draggingSeekBar = false;
+
 function updateControls() {
-  if (!player) return;
-  playButton.replaceChildren(icon(player.paused ? 'play' : 'pause'));
-  playButton.ariaLabel = player.paused ? 'Play' : 'Pause';
-  seekBar.max = player.duration;
-  if (document.activeElement !== seekBar) seekBar.value = player.currentTime;
-  seekBar.style.setProperty(
-    '--progress',
-    String(player.duration ? seekBar.valueAsNumber / player.duration : 0),
+  if (!currentFile) return;
+  const duration = Number.isFinite(media.duration) ? media.duration : 0;
+  const {
+    previous: prev,
+    play,
+    next: nxt,
+    subtitles,
+    pip,
+    fullscreen,
+  } = controlButtons;
+
+  setIcon(play, media.paused ? 'play' : 'pause');
+  setLabel(play, media.paused ? 'Play (Space)' : 'Pause (Space)');
+  prev.hidden = nxt.hidden = playlist.length < 2;
+  prev.disabled = index <= 0;
+  nxt.disabled = index >= playlist.length - 1;
+
+  seekBar.max = String(duration || 1);
+  if (!draggingSeekBar) seekBar.value = String(media.currentTime);
+  setProgress(seekBar, duration && seekBar.valueAsNumber / duration);
+  elapsedLabel.textContent = formatTime(
+    draggingSeekBar ? seekBar.valueAsNumber : media.currentTime,
   );
-  timeLabel.textContent = `${formatTime(player.currentTime)} / ${formatTime(player.duration)}`;
+  durationLabel.textContent = formatTime(duration);
+
+  subtitles.hidden = !video.textTracks.length;
+  subtitles.classList.toggle('checked', subtitlesVisible);
+  subtitles.ariaPressed = String(subtitlesVisible);
+  pip.hidden = !pictureInPictureSupported;
+  setIcon(
+    fullscreen,
+    document.fullscreenElement ? 'leave-fullscreen' : 'fullscreen',
+  );
+  setLabel(
+    fullscreen,
+    document.fullscreenElement ? 'Leave fullscreen (F)' : 'Fullscreen (F)',
+  );
+  controls.classList.toggle('paused', media.paused);
+  liftSubtitles();
 }
 
-playButton.addEventListener('click', () => {
-  if (player?.paused) player.play();
-  else player?.pause();
-  playButton.blur();
+function updateVolumeControls() {
+  const level = video.muted ? 0 : video.volume;
+  setIcon(
+    controlButtons.mute,
+    level === 0 ? 'volume-muted' : level < 0.5 ? 'volume-low' : 'volume-high',
+  );
+  setLabel(controlButtons.mute, video.muted ? 'Unmute' : 'Mute');
+  volumeSlider.value = String(level);
+  setProgress(volumeSlider, level);
+}
+
+// Subtitles move up while the controls are showing.
+const liftSubtitles = () =>
+  subtitleOverlay.classList.toggle(
+    'lifted',
+    controls.classList.contains('revealed') || media.paused,
+  );
+
+// Controls show while the pointer moves, and hide (with the cursor) after a
+// moment of stillness during playback.
+let revealTimer = null;
+function revealControls() {
+  controls.classList.add('revealed');
+  document.body.classList.add('pointer-active');
+  liftSubtitles();
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(() => {
+    if (controls.contains(controls.ownerDocument.activeElement)) return;
+    controls.classList.remove('revealed');
+    document.body.classList.remove('pointer-active');
+    liftSubtitles();
+  }, 2500);
+}
+window.addEventListener('pointermove', revealControls);
+
+// Icons that don't change with state.
+setIcon(controlButtons.previous, 'skip-backward');
+setIcon(controlButtons.next, 'skip-forward');
+setIcon(controlButtons.subtitles, 'subtitles');
+setIcon(controlButtons.pip, 'picture-in-picture');
+
+// Buttons drop focus after a click, so the keyboard shortcuts keep working.
+const onClick = (button, handler) =>
+  button.addEventListener('click', () => {
+    handler();
+    button.blur();
+  });
+
+onClick(controlButtons.play, () => playerActions[' ']());
+onClick(controlButtons.previous, () => previous());
+onClick(controlButtons.next, () => next());
+onClick(controlButtons.mute, () => {
+  if (video.muted || video.volume === 0) {
+    video.muted = false;
+    if (video.volume === 0) video.volume = 0.5;
+  } else {
+    video.muted = true;
+  }
 });
+onClick(controlButtons.subtitles, () => playerActions.c());
+onClick(controlButtons.pip, () => playerActions.p());
+onClick(controlButtons.fullscreen, () => appActions.f());
+
 seekBar.addEventListener('input', () => {
-  timeLabel.textContent = `${formatTime(seekBar.valueAsNumber)} / ${formatTime(player.duration)}`;
+  draggingSeekBar = true;
+  updateControls();
 });
 seekBar.addEventListener('change', () => {
-  if (player) player.currentTime = seekBar.valueAsNumber;
+  draggingSeekBar = false;
+  media.currentTime = seekBar.valueAsNumber;
   seekBar.blur();
 });
-window.addEventListener('pointermove', () => {
-  document.body.classList.add('pointer-active');
-  clearTimeout(pointerTimer);
-  pointerTimer = setTimeout(
-    () => document.body.classList.remove('pointer-active'),
-    2500,
-  );
+volumeSlider.addEventListener('input', () => {
+  video.muted = false;
+  video.volume = volumeSlider.valueAsNumber;
 });
+volumeSlider.addEventListener('change', () => volumeSlider.blur());
+video.addEventListener('volumechange', updateVolumeControls);
+document.addEventListener('fullscreenchange', updateControls);
+
+// Click the video to play or pause; double-click for fullscreen.
+video.addEventListener('click', () => {
+  if (currentFile) playerActions[' ']();
+});
+video.addEventListener('dblclick', () => appActions.f());
 
 // --- Debug panel ---------------------------------------------------------------
 
@@ -743,7 +859,12 @@ video.addEventListener('volumechange', () => {
   localStorage.setItem(MUTED_KEY, String(video.muted));
 });
 
-const pipOptions = { video, extras: [feedback, subtitleOverlay], onKeydown };
+const pipOptions = {
+  video,
+  extras: [subtitleOverlay, controls, feedback],
+  onKeydown,
+  onPointerMove: revealControls,
+};
 
 const mediaSession = setupMediaSession(() => media, {
   seekBy,
@@ -789,15 +910,14 @@ const playerActions = {
     cycleFit();
   },
   c() {
-    if (player && video.textTracks.length) {
-      subtitlesVisible = !subtitlesVisible;
-      renderSubtitles();
-      return subtitlesVisible ? 'subtitles' : 'subtitles-off';
-    }
-    const showing = toggleSubtitles(video);
-    if (showing === null)
+    if (!video.textTracks.length) {
       showWarning('No subtitles: drop a .srt or .vtt file on the video');
-    else return showing ? 'subtitles' : 'subtitles-off';
+      return;
+    }
+    subtitlesVisible = !subtitlesVisible;
+    renderSubtitles();
+    updateControls();
+    return subtitlesVisible ? 'subtitles' : 'subtitles-off';
   },
 };
 
@@ -852,4 +972,5 @@ function onKeydown(event) {
 window.addEventListener('keydown', onKeydown);
 
 restoreAudioOutput(video);
+updateVolumeControls();
 renderRecent();

@@ -27,7 +27,12 @@ function copyStyles(target) {
   }
 }
 
-export async function enterPictureInPicture({ video, extras = [], onKeydown }) {
+export async function enterPictureInPicture({
+  video,
+  extras = [],
+  onKeydown,
+  onPointerMove,
+}) {
   if (isPictureInPicture()) return;
   if (!('documentPictureInPicture' in window)) {
     await video.requestPictureInPicture();
@@ -46,6 +51,7 @@ export async function enterPictureInPicture({ video, extras = [], onKeydown }) {
   const places = elements.map(el => [el, el.parentNode, el.nextSibling]);
   pipWindow.document.body.append(...elements);
   pipWindow.addEventListener('keydown', onKeydown);
+  if (onPointerMove) pipWindow.addEventListener('pointermove', onPointerMove);
   pipWindow.addEventListener(
     'pagehide',
     () => {

@@ -12,6 +12,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other.
 - **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
+- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.

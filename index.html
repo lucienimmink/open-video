@@ -26,7 +26,7 @@
     <title>Open Video</title>
   </head>
   <body class="idle">
-    <video controls autoplay></video>
+    <video autoplay></video>
     <header class="titlebar">
       <span class="titlebar-title">Open Video</span>
     </header>
@@ -107,21 +107,54 @@
       </button>
     </div>
     <div class="subtitle-overlay" hidden></div>
-    <div class="wc-controls osd toolbar">
+    <div class="controls osd toolbar" role="toolbar" aria-label="Playback">
       <button
         type="button"
-        class="wc-play flat circular"
-        aria-label="Pause"
+        class="control-previous flat circular"
+        aria-label="Previous video"
+        title="Previous video (Shift+P)"
       ></button>
+      <button type="button" class="control-play flat circular"></button>
+      <button
+        type="button"
+        class="control-next flat circular"
+        aria-label="Next video"
+        title="Next video (Shift+N)"
+      ></button>
+      <span class="control-elapsed">0:00</span>
       <input
         type="range"
-        class="wc-seek"
+        class="control-seek"
         min="0"
         step="0.1"
         value="0"
-        aria-label="Seek"
+        aria-label="Position"
       />
-      <span class="wc-time"></span>
+      <span class="control-duration">0:00</span>
+      <button type="button" class="control-mute flat circular"></button>
+      <input
+        type="range"
+        class="control-volume-slider"
+        min="0"
+        max="1"
+        step="0.01"
+        value="1"
+        aria-label="Volume"
+      />
+      <button
+        type="button"
+        class="control-subtitles flat circular"
+        aria-label="Subtitles"
+        title="Subtitles (C)"
+        hidden
+      ></button>
+      <button
+        type="button"
+        class="control-pip flat circular"
+        aria-label="Picture-in-picture"
+        title="Picture-in-picture (P)"
+      ></button>
+      <button type="button" class="control-fullscreen flat circular"></button>
     </div>
     <section
       class="shortcuts-overlay"
@@ -140,10 +173,9 @@
       <form method="dialog">
         <h2 class="title-2">Audio output</h2>
         <p class="body">Choose where the sound plays.</p>
-        <select aria-label="Audio output"></select>
+        <menu class="output-list boxed-list"></menu>
         <menu class="responses">
           <button value="cancel">Cancel</button>
-          <button value="ok" class="suggested-action">Use Output</button>
         </menu>
       </form>
     </dialog>
