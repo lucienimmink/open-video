@@ -1,21 +1,203 @@
+/*
+ * Styled after libadwaita (GNOME): its colour palette, type scale and widgets
+ * (header bar, status page, boxed lists, pill buttons, toasts, OSD, alert
+ * dialogs). Light and dark follow the system via prefers-color-scheme.
+ */
+
+/* --- Palette ---------------------------------------------------------------- */
+
 :root {
-  color-scheme: dark;
-  --accent: #17a48b;
+  color-scheme: light dark;
+
+  --accent-bg: #3584e4;
+  --accent-fg: #ffffff;
+  --accent: #1c71d8;
+  --destructive: #e01b24;
+
+  --window-bg: #fafafb;
+  --window-fg: rgb(0 0 6 / 80%);
+  --view-bg: #ffffff;
+  --headerbar-bg: #ffffff;
+  --headerbar-shade: rgb(0 0 6 / 12%);
+  --card-bg: #ffffff;
+  --card-shadow:
+    0 0 0 1px rgb(0 0 6 / 3%), 0 1px 3px 1px rgb(0 0 6 / 7%),
+    0 2px 6px 2px rgb(0 0 6 / 3%);
+  --dialog-bg: #fafafb;
+  --dialog-shadow:
+    0 0 0 1px rgb(0 0 6 / 5%), 0 2px 8px 2px rgb(0 0 6 / 13%),
+    0 8px 24px 4px rgb(0 0 6 / 9%);
+  --backdrop: rgb(0 0 6 / 25%);
+  --separator: rgb(0 0 6 / 10%);
+  --border: rgb(0 0 6 / 15%);
+
+  --osd-bg: rgb(0 0 6 / 70%);
+  --osd-fg: #ffffff;
+
+  --dim-opacity: 0.55;
+  --radius-button: 6px;
+  --radius-card: 12px;
+  --radius-dialog: 15px;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #78aeed;
+
+    --window-bg: #222226;
+    --window-fg: #ffffff;
+    --view-bg: #1d1d20;
+    --headerbar-bg: #2e2e32;
+    --headerbar-shade: rgb(0 0 6 / 36%);
+    --card-bg: rgb(255 255 255 / 8%);
+    --card-shadow:
+      0 0 0 1px rgb(0 0 6 / 9%), 0 1px 3px 1px rgb(0 0 6 / 7%),
+      0 2px 6px 2px rgb(0 0 6 / 3%);
+    --dialog-bg: #36363a;
+    --dialog-shadow:
+      0 0 0 1px rgb(0 0 6 / 36%), 0 2px 8px 2px rgb(0 0 6 / 30%),
+      0 8px 24px 4px rgb(0 0 6 / 25%);
+    --backdrop: rgb(0 0 6 / 50%);
+    --separator: rgb(0 0 6 / 36%);
+    --border: rgb(255 255 255 / 15%);
+  }
+}
+
+/* --- Base ------------------------------------------------------------------- */
+
 html {
   height: 100%;
   font-family:
-    system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+    'Adwaita Sans', Cantarell, Inter, system-ui, sans-serif, 'Noto Color Emoji';
+  font-size: 11pt;
+  line-height: 1.4;
 }
 body {
   margin: 0;
-  padding: 0;
-  background: #000;
-  color: #fff;
-  overflow: hidden;
   height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--window-fg);
 }
+body.idle {
+  background: var(--window-bg);
+}
+.hidden {
+  display: none !important;
+}
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Type scale (libadwaita style classes) */
+.title-1 {
+  font-size: 20pt;
+  font-weight: 800;
+}
+.title-2 {
+  font-size: 15pt;
+  font-weight: 800;
+}
+.title-4 {
+  font-size: 13pt;
+  font-weight: 700;
+}
+.heading {
+  font-size: 1em;
+  font-weight: 700;
+}
+
+/* --- Buttons ---------------------------------------------------------------- */
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  min-width: 34px;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out;
+}
+button:hover {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+button:active {
+  background: color-mix(in srgb, currentColor 30%, transparent);
+}
+button.flat {
+  background: transparent;
+}
+button.flat:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+button.flat:active {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+button.circular {
+  padding: 0;
+  border-radius: 9999px;
+}
+button.pill {
+  min-height: 0;
+  padding: 10px 32px;
+  border-radius: 9999px;
+}
+button.suggested-action {
+  background: var(--accent-bg);
+  color: var(--accent-fg);
+}
+button.suggested-action:hover {
+  background: color-mix(in srgb, var(--accent-bg), #fff 10%);
+}
+button.suggested-action:active {
+  background: color-mix(in srgb, var(--accent-bg), #000 20%);
+}
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline-offset: 2px;
+}
+
+/* --- Header bar (window controls overlay) ----------------------------------- */
+
+/* Only has height when the app draws its own title bar. */
+.titlebar {
+  position: fixed;
+  left: env(titlebar-area-x, 0);
+  top: env(titlebar-area-y, 0);
+  width: env(titlebar-area-width, 100%);
+  height: env(titlebar-area-height, 0);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.idle .titlebar {
+  background: var(--headerbar-bg);
+  box-shadow: inset 0 -1px var(--headerbar-shade);
+}
+.titlebar-title {
+  font-weight: 700;
+}
+body:not(.idle) .titlebar-title {
+  display: none;
+}
+
+/* --- Video ------------------------------------------------------------------ */
+
 video {
   width: 100%;
   height: 100%;
@@ -25,28 +207,22 @@ video {
 .idle video {
   visibility: hidden;
 }
-.dropping video,
-.dropping .start {
-  opacity: 0.25;
+.dropping video {
+  opacity: 0.5;
 }
-.hidden {
-  display: none !important;
-}
-button {
-  font: inherit;
-  cursor: pointer;
+/* Drop target highlight */
+.dropping::after {
+  content: '';
+  position: fixed;
+  inset: 6px;
+  z-index: 10;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--accent-bg) 10%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent-bg);
+  pointer-events: none;
 }
 
-/* Drag area for the window when the title bar is overlaid (WCO). */
-.titlebar {
-  position: fixed;
-  left: env(titlebar-area-x, 0);
-  top: env(titlebar-area-y, 0);
-  width: env(titlebar-area-width, 100%);
-  height: env(titlebar-area-height, 0);
-  -webkit-app-region: drag;
-  app-region: drag;
-}
+/* --- Start screen (status page) --------------------------------------------- */
 
 .start {
   position: fixed;
@@ -56,139 +232,240 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
-  gap: 1rem;
-  padding: 2rem 1rem;
+  padding: 36px 12px;
   box-sizing: border-box;
   text-align: center;
-  transition: opacity 0.2s ease-in-out;
 }
 body:not(.idle) .start {
   display: none;
 }
-.start h1 {
-  margin: 0;
-  font-size: 2rem;
+/* Thin scrollbars, like libadwaita's overlay scrollbars. */
+.start,
+.shortcuts-overlay {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
 }
-.start p {
+/* Let the page scroll instead of squashing the lists. */
+.start > * {
+  flex-shrink: 0;
+}
+.start img {
+  width: 128px;
+  height: 128px;
+  margin-bottom: 36px;
+}
+.start h1 {
+  margin: 0 0 12px;
+}
+.start .description {
   margin: 0;
-  color: #bbb;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 12px;
+  margin: 24px 0 36px;
 }
-.actions button {
-  padding: 0.6rem 1.4rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 600;
-}
-.actions button + button {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.recent {
-  width: min(32rem, 100%);
+.recent,
+.shortcuts {
+  width: min(560px, 100%);
   text-align: start;
 }
-.recent h2 {
-  font-size: 1rem;
-  color: #bbb;
+.recent {
+  margin-bottom: 24px;
 }
-.recent-list {
+.recent h2 {
+  margin: 0 0 12px;
+}
+
+/* --- Boxed lists ------------------------------------------------------------ */
+
+.boxed-list {
   list-style: none;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+}
+.boxed-list > li + li {
+  box-shadow: inset 0 1px var(--separator);
 }
 .recent-list li {
   display: flex;
-  border-top: 1px solid #333;
-}
-.recent-list button {
-  border: 0;
-  background: none;
-  color: inherit;
-  padding: 0.6rem 0.5rem;
-}
-.recent-list button:hover,
-.recent-list button:focus-visible {
-  background: #1c1c1c;
+  align-items: center;
+  gap: 6px;
+  padding-inline-end: 12px;
 }
 .recent-open {
   flex: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
   min-width: 0;
+  min-height: 50px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 400;
   text-align: start;
+}
+.recent-open:hover {
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.recent-open:active {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.row-title {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.recent-progress {
-  color: #888;
+.row-subtitle {
+  font-size: 0.85em;
+  opacity: var(--dim-opacity);
   font-variant-numeric: tabular-nums;
 }
-.recent-remove {
-  color: #888 !important;
-}
 
-.shortcuts {
-  width: min(32rem, 100%);
-  text-align: start;
-  color: #bbb;
-}
+/* Expander row */
 .shortcuts summary {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 12px;
+  box-sizing: border-box;
   cursor: pointer;
+  list-style: none;
+}
+.shortcuts summary::-webkit-details-marker {
+  display: none;
+}
+.shortcuts summary::after {
+  content: '';
+  margin-inline-start: auto;
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -0.15em;
+  opacity: 0.7;
+  transition: rotate 0.2s;
+}
+.shortcuts[open] summary::after {
+  rotate: 225deg;
+  translate: 0 0.15em;
+}
+.shortcuts summary:hover {
+  background: color-mix(in srgb, currentColor 3%, transparent);
 }
 .shortcuts dl {
+  margin: 0;
+  padding: 12px;
+  box-shadow: inset 0 1px var(--separator);
+}
+
+/* Shortcut lists (start screen and overlay) with keycaps */
+dl:has(kbd) {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  gap: 8px 18px;
+  align-items: center;
 }
-.shortcuts dt {
-  font-weight: 600;
-  color: #fff;
-}
-.shortcuts dd {
+dl:has(kbd) dd {
   margin: 0;
 }
+kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border-radius: var(--radius-button);
+  background: var(--view-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 -2px var(--border);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: center;
+}
+
+/* --- Toast ------------------------------------------------------------------ */
 
 .banner {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 2;
-  background: #e00;
-  color: #fff;
-  padding: 0 0.2rem;
-  font-size: min(2.35vw, 1.3rem);
-  font-weight: bold;
-  height: 33px;
-  line-height: 33px;
-  text-align: center;
-  max-width: env(titlebar-area-width, 100%);
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  translate: -50% 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(600px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 4px 4px 4px 18px;
+  border-radius: 9999px;
+  background: var(--osd-bg);
+  color: var(--osd-fg);
+  backdrop-filter: blur(12px);
+}
+.webcodecs .banner {
+  bottom: 76px;
+}
+.banner-text {
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
-  -webkit-app-region: drag;
-  app-region: drag;
-}
-.banner[data-tone='warning'] {
-  background: #b67100;
-}
-.banner[data-tone='info'] {
-  background: #333;
+  white-space: nowrap;
 }
 
-/* WebCodecs mode: own subtitles and controls (see webcodecs.js). */
+/* --- On-screen display (seek, volume, ...) ----------------------------------- */
+
+.key-feedback {
+  position: fixed;
+  left: 50%;
+  /* Above the toast and the toolbar. */
+  bottom: max(140px, 22%);
+  translate: -50% 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-radius: 9999px;
+  background: var(--osd-bg);
+  color: var(--osd-fg);
+  backdrop-filter: blur(12px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+.key-feedback .icon {
+  width: 24px;
+  height: 24px;
+}
+.osd-label:empty {
+  display: none;
+}
+.osd-level {
+  width: 160px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    currentColor calc(var(--level) * 100%),
+    rgb(255 255 255 / 20%) 0
+  );
+}
+
+/* --- WebCodecs mode: own subtitles and OSD toolbar ---------------------------- */
+
 .subtitle-overlay {
   position: fixed;
-  inset: auto 5% 4.5rem;
+  inset: auto 5% 5.5rem;
   z-index: 3;
   text-align: center;
   white-space: pre-line;
@@ -208,13 +485,20 @@ body:not(.idle) .start {
 }
 .webcodecs .wc-controls {
   position: fixed;
-  inset: auto 0 0;
-  z-index: 3;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 2rem 1rem 0.75rem;
-  background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+  gap: 12px;
+  max-width: 800px;
+  margin-inline: auto;
+  padding: 6px 18px 6px 6px;
+  border-radius: var(--radius-card);
+  background: var(--osd-bg);
+  color: var(--osd-fg);
+  backdrop-filter: blur(12px);
   opacity: 0;
   transition: opacity 0.3s ease-in-out;
 }
@@ -223,123 +507,148 @@ body:not(.idle) .start {
 .wc-controls:focus-within {
   opacity: 1;
 }
-.wc-play {
-  border: 0;
-  background: none;
-  font-size: 1.4rem;
-  padding: 0;
-}
-.wc-seek {
-  flex: 1;
-  accent-color: var(--accent);
-}
 .wc-time {
+  font-size: 0.9em;
   font-variant-numeric: tabular-nums;
-  font-size: 0.9rem;
 }
 
-.key-feedback {
-  position: fixed;
-  z-index: 9999;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 8%);
-  font-size: min(10em, 20vw);
-  font-weight: 700;
-  pointer-events: none;
-  opacity: 0;
+/* Scale */
+.wc-seek {
+  flex: 1;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
 }
+.wc-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--accent-bg) calc(var(--progress, 0) * 100%),
+    rgb(255 255 255 / 20%) 0
+  );
+}
+.wc-seek::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 20%);
+}
+.wc-seek::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent-bg);
+}
+.wc-seek::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 6 / 15%),
+    0 1px 3px rgb(0 0 6 / 30%);
+  appearance: none;
+}
+.wc-seek::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 6 / 15%),
+    0 1px 3px rgb(0 0 6 / 30%);
+}
+
+/* --- Shortcuts overlay ------------------------------------------------------ */
+
 .shortcuts-overlay {
   position: fixed;
   top: 50%;
   left: 50%;
   translate: -50% -50%;
-  z-index: 4;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100vh - 2rem);
+  z-index: 8;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
   overflow: auto;
   box-sizing: border-box;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid #333;
-  border-radius: 0.75rem;
-  background: rgb(20 20 20 / 92%);
-  color: #ddd;
+  padding: 24px;
+  border-radius: var(--radius-dialog);
+  background: var(--dialog-bg);
+  color: var(--window-fg);
+  box-shadow: var(--dialog-shadow);
 }
 .shortcuts-overlay[hidden] {
   display: none;
 }
 .shortcuts-overlay h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.1rem;
-  color: #fff;
-}
-.shortcuts-overlay dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.35rem 1.25rem;
-  margin: 0;
-}
-.shortcuts-overlay dt {
-  font-weight: 600;
-  color: #fff;
-}
-.shortcuts-overlay dd {
-  margin: 0;
+  margin: 0 0 18px;
 }
 
-.key-feedback-detail {
-  font-size: 0.3em;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 0.2em #000;
-}
-.key-feedback-detail:empty {
-  display: none;
-}
+/* --- Alert dialogs ---------------------------------------------------------- */
 
 dialog {
-  min-width: min(24rem, 90vw);
-  border: 1px solid #333;
-  border-radius: 0.75rem;
-  background: #1c1c1c;
-  color: #fff;
+  width: min(372px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-dialog);
+  background: var(--dialog-bg);
+  color: var(--window-fg);
+  box-shadow: var(--dialog-shadow);
 }
 dialog::backdrop {
-  background: rgb(0 0 0 / 60%);
+  background: var(--backdrop);
 }
-dialog h2 {
-  margin-top: 0;
-  font-size: 1.1rem;
+dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px 24px 24px;
+  text-align: center;
+}
+dialog h2,
+dialog p {
+  margin: 0;
 }
 dialog select {
-  width: 100%;
-  padding: 0.4rem;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
   font: inherit;
 }
-dialog menu {
+.responses {
   display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin: 1rem 0 0;
+  gap: 12px;
+  margin: 12px 0 0;
   padding: 0;
 }
-dialog button {
-  padding: 0.4rem 1rem;
-  border: 1px solid #444;
-  border-radius: 0.4rem;
-  background: #2a2a2a;
-  color: #fff;
-}
-dialog button[value='ok'] {
-  background: var(--accent);
-  border-color: var(--accent);
+.responses button {
+  flex: 1;
+  border-radius: 9999px;
+  padding: 10px 14px;
 }
 .screen-list {
+  display: flex;
   flex-direction: column;
-  align-items: stretch;
+  text-align: start;
 }
 .screen-list button {
-  text-align: start;
+  justify-content: flex-start;
+  min-height: 50px;
+  padding: 8px 12px;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 400;
+}
+.screen-list button + button {
+  box-shadow: inset 0 1px var(--separator);
+}
+.screen-list button:hover {
+  background: color-mix(in srgb, currentColor 3%, transparent);
 }

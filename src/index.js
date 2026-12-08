@@ -29,6 +29,7 @@ import {
   restoreAudioOutput,
 } from './audio-output.js';
 import { chooseScreen, screensSupported, toggleFullscreen } from './screens.js';
+import { icon } from './icons.js';
 
 const $ = selector => document.querySelector(selector);
 const video = $('video');
@@ -93,6 +94,7 @@ function showMessage(text, { tone = 'error', timeout = 0 } = {}) {
   if (timeout) bannerTimer = setTimeout(hideMessage, timeout);
 }
 const hideMessage = () => banner.classList.add('hidden');
+$('.banner-close').addEventListener('click', hideMessage);
 const showWarning = text =>
   showMessage(text, { tone: 'warning', timeout: 5000 });
 
@@ -101,14 +103,22 @@ const report = promise =>
     if (error.name !== 'AbortError') showMessage(error.message);
   });
 
-// Shows a symbol, with an optional detail line (time, volume) under it.
-function flash(symbol, detail = '') {
+// Shows an on-screen display like GNOME's: an icon, an optional label (time,
+// volume) and an optional level bar (0–1).
+function flash(iconName, detail = '', level = null) {
   feedbackAnimation?.cancel();
   video.controls = false;
-  const detailLine = document.createElement('span');
-  detailLine.className = 'key-feedback-detail';
-  detailLine.textContent = detail;
-  feedback.replaceChildren(symbol, detailLine);
+  const label = document.createElement('span');
+  label.className = 'osd-label';
+  label.textContent = detail;
+  const parts = [icon(iconName), label];
+  if (level !== null) {
+    const bar = document.createElement('span');
+    bar.className = 'osd-level';
+    bar.style.setProperty('--level', String(clamp(level, 0, 1)));
+    parts.push(bar);
+  }
+  feedback.replaceChildren(...parts);
   feedbackAnimation = feedback.animate(
     { opacity: [1, 0] },
     { duration: 1000, fill: 'forwards', easing: 'ease-in' },
@@ -133,18 +143,22 @@ async function renderRecent() {
       const item = document.createElement('li');
       const open = document.createElement('button');
       open.className = 'recent-open';
-      open.textContent = entry.name;
+      const title = document.createElement('span');
+      title.className = 'row-title';
+      title.textContent = entry.name;
+      open.append(title);
       if (entry.duration) {
         const progress = document.createElement('span');
-        progress.className = 'recent-progress';
+        progress.className = 'row-subtitle';
         progress.textContent = `${formatTime(entry.position)} / ${formatTime(entry.duration)}`;
         open.append(progress);
       }
       open.addEventListener('click', () => report(playRecent(entry)));
       const remove = document.createElement('button');
-      remove.className = 'recent-remove';
-      remove.textContent = '×';
+      remove.className = 'recent-remove flat circular';
+      remove.append(icon('close'));
       remove.ariaLabel = `Remove ${entry.name} from recently played`;
+      remove.title = 'Remove from recently played';
       remove.addEventListener('click', async () => {
         await forgetFile(entry.key);
         renderRecent();
@@ -189,7 +203,7 @@ function playSources(sources) {
   const videos = sources.filter(source => !isSubtitle(source.name));
   if (!videos.length) {
     if (subtitles.length && currentFile) {
-      loadSubtitles(subtitles[0]).then(ok => ok && flash('💬'));
+      loadSubtitles(subtitles[0]).then(ok => ok && flash('subtitles'));
     }
     return;
   }
@@ -338,7 +352,7 @@ async function onLoadedMetadata() {
   if (file !== currentFile) return;
   if (position > SEEK_STEP && position < media.duration - 2 * SEEK_STEP) {
     media.currentTime = position;
-    flash('↩️', formatTime(position));
+    flash('resume', `Resumed at ${formatTime(position)}`);
   }
 
   const result = await checkDecoding(file, {
@@ -517,10 +531,14 @@ function renderSubtitles() {
 
 function updateControls() {
   if (!player) return;
-  playButton.textContent = player.paused ? '▶️' : '⏸';
+  playButton.replaceChildren(icon(player.paused ? 'play' : 'pause'));
   playButton.ariaLabel = player.paused ? 'Play' : 'Pause';
   seekBar.max = player.duration;
   if (document.activeElement !== seekBar) seekBar.value = player.currentTime;
+  seekBar.style.setProperty(
+    '--progress',
+    String(player.duration ? seekBar.valueAsNumber / player.duration : 0),
+  );
   timeLabel.textContent = `${formatTime(player.currentTime)} / ${formatTime(player.duration)}`;
 }
 
@@ -551,7 +569,11 @@ window.addEventListener('pointermove', () => {
 const seekBy = seconds => {
   const time = clamp(media.currentTime + seconds, 0, media.duration || 0);
   media.currentTime = time;
-  flash(seconds < 0 ? '⏪' : '⏩', formatTime(time));
+  flash(
+    seconds < 0 ? 'seek-backward' : 'seek-forward',
+    `${formatTime(time)} / ${formatTime(media.duration || 0)}`,
+    media.duration ? time / media.duration : null,
+  );
 };
 
 // Changes the volume and shows the new level. Rounded, so repeated steps
@@ -559,7 +581,15 @@ const seekBy = seconds => {
 const changeVolume = step => {
   video.muted = false;
   video.volume = clamp(Math.round((video.volume + step) * 100) / 100, 0, 1);
-  flash(step < 0 ? '🔉' : '🔊', `${Math.round(video.volume * 100)}%`);
+  flash(
+    video.volume === 0
+      ? 'volume-muted'
+      : video.volume < 0.5
+        ? 'volume-low'
+        : 'volume-high',
+    `${Math.round(video.volume * 100)}%`,
+    video.volume,
+  );
 };
 
 // Volume is remembered between videos and visits. The element keeps it
@@ -576,9 +606,9 @@ const MUTED_KEY = 'muted';
 // since they show in the same element.
 const FIT_KEY = 'object-fit';
 const FIT_MODES = [
-  { fit: 'cover', symbol: '🔍', label: 'Fill window (crop)' },
-  { fit: 'contain', symbol: '🖼️', label: 'Fit (black bars)' },
-  { fit: 'fill', symbol: '↔️', label: 'Stretch' },
+  { fit: 'cover', icon: 'fit-cover', label: 'Fill window (crop)' },
+  { fit: 'contain', icon: 'fit-contain', label: 'Fit (black bars)' },
+  { fit: 'fill', icon: 'fit-fill', label: 'Stretch' },
 ];
 const setFit = mode => {
   video.style.objectFit = mode.fit;
@@ -588,7 +618,7 @@ const cycleFit = () => {
   const current = FIT_MODES.findIndex(m => m.fit === video.style.objectFit);
   const mode = FIT_MODES[(current + 1) % FIT_MODES.length];
   setFit(mode);
-  flash(mode.symbol, mode.label);
+  flash(mode.icon, mode.label);
 };
 setFit(
   FIT_MODES.find(m => m.fit === localStorage.getItem(FIT_KEY)) ?? FIT_MODES[0],
@@ -608,7 +638,7 @@ const mediaSession = setupMediaSession(() => media, {
   enterPictureInPicture: () => report(enterPictureInPicture(pipOptions)),
 });
 
-// Each action returns the symbol to flash, if any (or flashes itself).
+// Each action returns the icon to flash, if any (or flashes itself).
 const playerActions = {
   ArrowLeft() {
     seekBy(-SEEK_STEP);
@@ -625,16 +655,16 @@ const playerActions = {
   ' '() {
     if (media.paused) {
       media.play().catch(() => {});
-      return '▶️';
+      return 'play';
     }
     media.pause();
-    return '⏸';
+    return 'pause';
   },
   N() {
-    if (next() !== false) return '⏭';
+    if (next() !== false) return 'skip-forward';
   },
   P() {
-    if (previous() !== false) return '⏮';
+    if (previous() !== false) return 'skip-backward';
   },
   p() {
     if (!pictureInPictureSupported)
@@ -648,12 +678,12 @@ const playerActions = {
     if (player && video.textTracks.length) {
       subtitlesVisible = !subtitlesVisible;
       renderSubtitles();
-      return subtitlesVisible ? '💬' : 'CC off';
+      return subtitlesVisible ? 'subtitles' : 'subtitles-off';
     }
     const showing = toggleSubtitles(video);
     if (showing === null)
       showWarning('No subtitles: drop a .srt or .vtt file on the video');
-    else return showing ? '💬' : 'CC off';
+    else return showing ? 'subtitles' : 'subtitles-off';
   },
 };
 
@@ -698,8 +728,8 @@ function onKeydown(event) {
     appActions[event.key] ?? (currentFile && playerActions[event.key]);
   if (!action) return;
   event.preventDefault();
-  const symbol = action();
-  if (symbol) flash(symbol);
+  const iconName = action();
+  if (iconName) flash(iconName);
 }
 window.addEventListener('keydown', onKeydown);
 

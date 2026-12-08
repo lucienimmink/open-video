@@ -10,67 +10,109 @@
       name="description"
       content="Open local video files using the browser."
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#2e2e32"
+    />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/logo-192x192.png" type="image/png" />
     <title>Open Video</title>
   </head>
   <body class="idle">
     <video controls autoplay></video>
-    <div class="titlebar"></div>
+    <header class="titlebar">
+      <span class="titlebar-title">Open Video</span>
+    </header>
 
     <main class="start">
-      <img src="/logo-192x192.png" alt="" width="96" height="96" />
-      <h1>Open Video</h1>
-      <p>Drop videos, subtitles or a folder anywhere in this window, or</p>
+      <img src="/logo-192x192.png" alt="" width="128" height="128" />
+      <h1 class="title-1">Open Video</h1>
+      <p class="description">
+        Drop videos, subtitles or a folder anywhere in this window
+      </p>
       <div class="actions">
-        <button type="button" data-action="open-files">Open video</button>
-        <button type="button" data-action="open-folder">Open folder</button>
+        <button
+          type="button"
+          class="pill suggested-action"
+          data-action="open-files"
+        >
+          Open video
+        </button>
+        <button type="button" class="pill" data-action="open-folder">
+          Open folder
+        </button>
       </div>
       <input type="file" multiple hidden />
 
       <section class="recent hidden" aria-labelledby="recent-heading">
-        <h2 id="recent-heading">Recently played</h2>
-        <ol class="recent-list"></ol>
+        <h2 id="recent-heading" class="heading">Recently played</h2>
+        <ol class="recent-list boxed-list"></ol>
       </section>
 
-      <details class="shortcuts">
+      <details class="shortcuts boxed-list">
         <summary>Keyboard shortcuts</summary>
         <dl>
-          <dt>Space</dt>
+          <dt><kbd>Space</kbd></dt>
           <dd>Play / pause</dd>
-          <dt>← →</dt>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt>
           <dd>Seek 5 seconds</dd>
-          <dt>↑ ↓</dt>
+          <dt><kbd>↑</kbd> <kbd>↓</kbd></dt>
           <dd>Volume</dd>
-          <dt>Shift+N / Shift+P</dt>
+          <dt><kbd>Shift</kbd> <kbd>N</kbd> / <kbd>P</kbd></dt>
           <dd>Next / previous video in the folder</dd>
-          <dt>Z</dt>
+          <dt><kbd>Z</kbd></dt>
           <dd>Fill / fit / stretch the video</dd>
-          <dt>C</dt>
+          <dt><kbd>C</kbd></dt>
           <dd>Subtitles on / off</dd>
-          <dt>P</dt>
+          <dt><kbd>P</kbd></dt>
           <dd>Picture-in-picture</dd>
-          <dt>F</dt>
+          <dt><kbd>F</kbd></dt>
           <dd>Fullscreen</dd>
-          <dt>S</dt>
+          <dt><kbd>S</kbd></dt>
           <dd>Fullscreen on another screen</dd>
-          <dt>A</dt>
+          <dt><kbd>A</kbd></dt>
           <dd>Choose audio output</dd>
-          <dt>O</dt>
+          <dt><kbd>O</kbd></dt>
           <dd>Open video</dd>
-          <dt>?</dt>
+          <dt><kbd>?</kbd></dt>
           <dd>Show / hide keyboard shortcuts</dd>
         </dl>
       </details>
     </main>
 
-    <div class="banner hidden" role="status">
+    <div class="banner toast hidden" role="status">
       <span class="banner-text"></span>
+      <button
+        type="button"
+        class="banner-close flat circular"
+        aria-label="Dismiss"
+        title="Dismiss"
+      >
+        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M4 4l8 8m0-8l-8 8"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
     </div>
     <div class="subtitle-overlay" hidden></div>
-    <div class="wc-controls">
-      <button type="button" class="wc-play" aria-label="Pause">⏸</button>
+    <div class="wc-controls osd toolbar">
+      <button
+        type="button"
+        class="wc-play flat circular"
+        aria-label="Pause"
+      ></button>
       <input
         type="range"
         class="wc-seek"
@@ -86,27 +128,28 @@
       aria-labelledby="shortcuts-overlay-heading"
       hidden
     >
-      <h2 id="shortcuts-overlay-heading">Keyboard shortcuts</h2>
+      <h2 id="shortcuts-overlay-heading" class="title-4">Keyboard shortcuts</h2>
       <!-- Filled from the start screen's list, so the two can't drift apart. -->
     </section>
-    <div class="key-feedback" aria-hidden="true"></div>
+    <div class="key-feedback osd" aria-hidden="true"></div>
 
     <dialog class="audio-dialog">
       <form method="dialog">
-        <h2>Audio output</h2>
+        <h2 class="title-2">Audio output</h2>
+        <p class="body">Choose where the sound plays.</p>
         <select aria-label="Audio output"></select>
-        <menu>
+        <menu class="responses">
           <button value="cancel">Cancel</button>
-          <button value="ok">Use this output</button>
+          <button value="ok" class="suggested-action">Use Output</button>
         </menu>
       </form>
     </dialog>
 
     <dialog class="screen-dialog">
       <form method="dialog">
-        <h2>Play fullscreen on</h2>
-        <menu class="screen-list"></menu>
-        <menu>
+        <h2 class="title-2">Play Fullscreen On</h2>
+        <menu class="screen-list boxed-list"></menu>
+        <menu class="responses">
           <button value="cancel">Cancel</button>
         </menu>
       </form>
