@@ -93,6 +93,50 @@ export async function needsWebCodecs(file) {
   }
 }
 
+// Technical details about a file, for the debug panel.
+export async function describeFile(file) {
+  const input = openInput(file);
+  try {
+    if (!(await input.canRead())) return null;
+    const info = {
+      container: (await input.getFormat()).name,
+      duration: await input.computeDuration(),
+      video: null,
+      audio: null,
+    };
+    const video = await input.getPrimaryVideoTrack();
+    if (video) {
+      const stats = await video.computePacketStats(100);
+      info.video = {
+        codec:
+          (await video.getCodecParameterString()) ?? (await video.getCodec()),
+        width: await video.getDisplayWidth(),
+        height: await video.getDisplayHeight(),
+        frameRate: stats.averagePacketRate,
+        bitrate: stats.averageBitrate,
+        hdr: await video.hasHighDynamicRange(),
+      };
+    }
+    const audio = await input.getPrimaryAudioTrack();
+    if (audio) {
+      const stats = await audio.computePacketStats(100);
+      info.audio = {
+        codec:
+          (await audio.getCodecParameterString()) ?? (await audio.getCodec()),
+        channels: await audio.getNumberOfChannels(),
+        sampleRate: await audio.getSampleRate(),
+        bitrate: stats.averageBitrate,
+      };
+    }
+    info.trackCount = (await input.getTracks()).length;
+    return info;
+  } catch {
+    return null;
+  } finally {
+    input.dispose();
+  }
+}
+
 export class WebCodecsPlayer extends EventTarget {
   // Returns a player, or null when the file can't be played this way.
   static async open(file) {
@@ -100,23 +144,36 @@ export class WebCodecsPlayer extends EventTarget {
     try {
       if (!(await input.canRead())) throw new Error('Unreadable');
       const videoTrack = await input.getPrimaryVideoTrack();
-      if (
-        !videoTrack ||
-        !(
-          (await useSoftwareHevc(videoTrack)) ||
-          (await canDecodeNatively(videoTrack))
-        )
-      )
-        throw new Error('No video');
+      if (!videoTrack) throw new Error('No video');
+      const softwareVideo = await useSoftwareHevc(videoTrack);
+      if (!softwareVideo && !(await canDecodeNatively(videoTrack)))
+        throw new Error('No decoder');
       let audioTrack = await input.getPrimaryAudioTrack();
-      if (audioTrack && WASM_AUDIO_CODECS.has(await audioTrack.getCodec()))
-        await registerAc3();
+      const wasmAudio =
+        audioTrack && WASM_AUDIO_CODECS.has(await audioTrack.getCodec());
+      if (wasmAudio) await registerAc3();
       if (audioTrack && !(await audioTrack.canDecode())) audioTrack = null;
 
       const tracks = audioTrack ? [videoTrack, audioTrack] : [videoTrack];
       const start = await input.getFirstTimestamp(tracks);
       const end = await input.computeDuration(tracks);
-      return new WebCodecsPlayer(input, videoTrack, audioTrack, start, end);
+      const player = new WebCodecsPlayer(
+        input,
+        videoTrack,
+        audioTrack,
+        start,
+        end,
+      );
+      // For the debug panel.
+      player.decoders = {
+        video: softwareVideo ? 'WebAssembly (FFmpeg)' : 'WebCodecs',
+        audio: !audioTrack
+          ? 'none'
+          : wasmAudio
+            ? 'WebAssembly (FFmpeg)'
+            : 'WebCodecs',
+      };
+      return player;
     } catch {
       input.dispose();
       return null;
@@ -145,6 +202,8 @@ export class WebCodecsPlayer extends EventTarget {
   #frameRequest = 0;
   #lastTimeupdate = 0;
   #destroyed = false;
+  #framesDrawn = 0;
+  #framesLate = 0;
 
   constructor(input, videoTrack, audioTrack, start, end) {
     super();
@@ -181,6 +240,11 @@ export class WebCodecsPlayer extends EventTarget {
   }
   get ended() {
     return this.#ended;
+  }
+  // Frames drawn, and how many of those were late (drawn as soon as decoded,
+  // a sign the decoder can't keep up).
+  get stats() {
+    return { framesDrawn: this.#framesDrawn, framesLate: this.#framesLate };
   }
   get hasAudio() {
     return Boolean(this.#audioSink);
@@ -271,6 +335,7 @@ export class WebCodecsPlayer extends EventTarget {
 
   #draw(frame) {
     this.#context.drawImage(frame.canvas, 0, 0);
+    this.#framesDrawn++;
   }
 
   async #startVideo() {
@@ -300,6 +365,7 @@ export class WebCodecsPlayer extends EventTarget {
           return;
         }
         this.#draw(frame);
+        if (this.#playing) this.#framesLate++;
       }
     } catch (error) {
       this.#fail(error);

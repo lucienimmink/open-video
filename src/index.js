@@ -70,6 +70,18 @@ let subtitlesVisible = true;
 let pointerTimer = null;
 
 const webCodecsSupported = 'VideoDecoder' in window && 'AudioDecoder' in window;
+
+// Debug flag: technical notices and a panel with details about the playing
+// video. Turn on with ?debug in the URL (?debug=0 turns it off) or Shift+D;
+// the setting is remembered.
+const DEBUG_KEY = 'debug';
+{
+  const value = new URLSearchParams(location.search).get('debug');
+  if (value !== null)
+    localStorage.setItem(DEBUG_KEY, value === '0' ? '0' : '1');
+}
+let debug = localStorage.getItem(DEBUG_KEY) === '1';
+let fileInfo = null;
 const loadWebCodecs = () => import('./webcodecs.js');
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -262,6 +274,7 @@ async function load(file, handle) {
   saveCurrentPosition();
   stopWebCodecs();
   currentFile = file;
+  loadFileInfo(file);
   clearSubtitles(video);
   document.body.classList.remove('idle');
   document.activeElement?.blur();
@@ -308,7 +321,9 @@ async function startWebCodecs(file) {
   video.play().catch(() => {});
   await player.load();
   await player.play();
-  showMessage('Playing with WebCodecs', { tone: 'info', timeout: 3000 });
+  if (debug) {
+    showMessage('Playing with WebCodecs', { tone: 'info', timeout: 3000 });
+  }
   return true;
 }
 
@@ -563,6 +578,105 @@ window.addEventListener('pointermove', () => {
   );
 });
 
+// --- Debug panel ---------------------------------------------------------------
+
+const statsPanel = $('.stats');
+const statsList = statsPanel.querySelector('dl');
+
+const formatBitrate = bps =>
+  !bps
+    ? '–'
+    : bps >= 1e6
+      ? `${(bps / 1e6).toFixed(2)} Mbit/s`
+      : `${Math.round(bps / 1e3)} kbit/s`;
+const formatBytes = bytes =>
+  bytes >= 1e9
+    ? `${(bytes / 1e9).toFixed(2)} GB`
+    : `${(bytes / 1e6).toFixed(1)} MB`;
+
+async function loadFileInfo(file) {
+  fileInfo = null;
+  if (!debug || !webCodecsSupported) return;
+  const { describeFile } = await loadWebCodecs();
+  const info = await describeFile(file);
+  if (file === currentFile) fileInfo = info;
+}
+
+function renderStats() {
+  const visible =
+    debug && currentFile && !document.body.classList.contains('idle');
+  statsPanel.hidden = !visible;
+  if (!visible) return;
+
+  const rows = [
+    ['File', `${currentFile.name} (${formatBytes(currentFile.size)})`],
+  ];
+  if (fileInfo) rows.push(['Container', fileInfo.container]);
+  rows.push(['Engine', player ? 'WebCodecs player' : 'Browser <video>']);
+  if (player) {
+    rows.push(['Video decoder', player.decoders.video]);
+    rows.push(['Audio decoder', player.decoders.audio]);
+  }
+
+  const v = fileInfo?.video;
+  rows.push([
+    'Video',
+    v
+      ? `${v.codec} · ${v.width}×${v.height} · ${v.frameRate.toFixed(2)} fps · ${formatBitrate(v.bitrate)}${v.hdr ? ' · HDR' : ''}`
+      : `${media.videoWidth}×${media.videoHeight}`,
+  ]);
+  const a = fileInfo?.audio;
+  if (a) {
+    rows.push([
+      'Audio',
+      `${a.codec} · ${a.channels} ch · ${(a.sampleRate / 1000).toFixed(1)} kHz · ${formatBitrate(a.bitrate)}`,
+    ]);
+  }
+  if (fileInfo?.trackCount > 2)
+    rows.push(['Tracks', String(fileInfo.trackCount)]);
+
+  if (player) {
+    const { framesDrawn, framesLate } = player.stats;
+    rows.push(['Frames', `${framesDrawn} drawn · ${framesLate} late`]);
+  } else if (video.getVideoPlaybackQuality) {
+    const q = video.getVideoPlaybackQuality();
+    rows.push([
+      'Frames',
+      `${q.totalVideoFrames} decoded · ${q.droppedVideoFrames} dropped`,
+    ]);
+  }
+  rows.push([
+    'Position',
+    `${formatTime(media.currentTime)} / ${formatTime(media.duration || 0)}${media.paused ? ' (paused)' : ''}`,
+  ]);
+  rows.push([
+    'Output',
+    `${innerWidth}×${innerHeight} @${devicePixelRatio}x · ${video.style.objectFit} · volume ${Math.round(video.volume * 100)}%${video.muted ? ' (muted)' : ''}`,
+  ]);
+
+  statsList.replaceChildren(
+    ...rows.flatMap(([term, value]) => {
+      const dt = document.createElement('dt');
+      dt.textContent = term;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      return [dt, dd];
+    }),
+  );
+}
+setInterval(renderStats, 500);
+
+function toggleDebug() {
+  debug = !debug;
+  localStorage.setItem(DEBUG_KEY, debug ? '1' : '0');
+  if (debug && currentFile) loadFileInfo(currentFile);
+  renderStats();
+  showMessage(`Debug info ${debug ? 'on' : 'off'}`, {
+    tone: 'info',
+    timeout: 2000,
+  });
+}
+
 // --- Keyboard and media keys ---------------------------------------------------
 
 // Seeks and shows the new position. Also used by the media keys.
@@ -695,6 +809,10 @@ const toggleShortcuts = (show = shortcutsOverlay.hidden) => {
 };
 
 const appActions = {
+  // Hidden: not in the shortcut list, it's for debugging.
+  D() {
+    toggleDebug();
+  },
   '?'() {
     toggleShortcuts();
   },

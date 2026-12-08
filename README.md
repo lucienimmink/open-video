@@ -14,7 +14,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
 - **Choose audio output**: send the sound to a different speaker or headset than the system default.
-- **Plays more formats with WebCodecs**: files the browser's own player can't open are decoded in the app instead. This covers MPEG-TS recordings (`.ts`, `.m2ts`, `.mts`) and videos with AC-3 / E-AC-3 (Dolby Digital) audio, common in `.mkv` and `.mp4` movie files. A short "Playing with WebCodecs" notice shows when this happens.
+- **Plays more formats with WebCodecs**: files the browser's own player can't open are decoded in the app instead. This covers MPEG-TS recordings (`.ts`, `.m2ts`, `.mts`) and videos with AC-3 / E-AC-3 (Dolby Digital) audio, common in `.mkv` and `.mp4` movie files. This happens automatically; turn on [debug info](#debug-info) to see when.
 - **H.265 / HEVC everywhere**: on devices without a hardware HEVC decoder (common on Linux), HEVC video is decoded in software, using FFmpeg's decoder compiled to WebAssembly. This needs a one-time build step; see [Software HEVC decoder](#software-hevc-decoder).
 - **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
@@ -77,6 +77,10 @@ pnpm build     # production build in dist/
 pnpm preview   # serve the production build
 pnpm format    # format with Prettier
 ```
+
+### Debug info
+
+Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show technical details: a panel with the container, codecs, resolution, frame rate, bitrates, which decoder is in use (browser, WebCodecs or WebAssembly) and frame counts, plus notices such as "Playing with WebCodecs". The setting is remembered; `?debug=0` or <kbd>Shift</kbd>+<kbd>D</kbd> turns it off.
 
 ### Project layout
 
