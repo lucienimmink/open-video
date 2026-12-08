@@ -6,31 +6,58 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 
 ## Features
 
-- **Open a video** by clicking the window, dropping a file on it, or (once installed) opening a file with it from your operating system.
+- **Open videos** with the Open video button, by dropping them anywhere in the window, or (once installed) from your operating system's "Open with" menu.
+- **Play a folder**: open or drop a folder and its videos play in order, one after the other.
+- **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
+- **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
+- **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
+- **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
+- **Fullscreen on any screen**: pick which connected display to go fullscreen on.
+- **Choose audio output**: send the sound to a different speaker or headset than the system default.
+- **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen.
-- **Keyboard controls**:
-
-  | Key   | Action                        |
-  | ----- | ----------------------------- |
-  | Space | Play / pause                  |
-  | ← / → | Seek back / forward 5 seconds |
-  | ↑ / ↓ | Volume up / down              |
-
 - **Works offline** after the first visit.
+
+### Keyboard shortcuts
+
+| Key               | Action                              |
+| ----------------- | ----------------------------------- |
+| Space             | Play / pause                        |
+| ← / →             | Seek back / forward 5 seconds       |
+| ↑ / ↓             | Volume up / down                    |
+| Shift+N / Shift+P | Next / previous video in the folder |
+| C                 | Subtitles on / off                  |
+| P                 | Picture-in-picture                  |
+| F                 | Fullscreen                          |
+| S                 | Fullscreen on a chosen screen       |
+| A                 | Choose audio output                 |
+| O                 | Open video                          |
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`. The browser has to be able to decode the file, so `.avi` and some `.mkv` files may not play.
 
 ## Browser support
 
-Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or selected file works in any modern browser. Installing the app, opening files from the operating system, sharing to the app and the title-bar layout need a Chromium-based browser.
+Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or selected file works in any modern browser; the other features need a Chromium-based browser and are skipped or explained where they're missing.
 
-| Feature                | API                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| Open files from the OS | [File Handling](https://developer.chrome.com/docs/capabilities/web-apis/file-handling)            |
-| Reuse the open window  | [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler)                   |
-| Share to the app       | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)      |
-| Title-bar layout       | [Window Controls Overlay](https://developer.chrome.com/docs/capabilities/window-controls-overlay) |
+| Feature                          | API                                                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Open files from the OS           | [File Handling](https://developer.chrome.com/docs/capabilities/web-apis/file-handling)                    |
+| Reuse the open window            | [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler)                           |
+| Folders, recently played         | [File System Access](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access)          |
+| Media keys and OS media controls | [Media Session](https://developer.mozilla.org/docs/Web/API/Media_Session_API)                             |
+| Picture-in-picture               | [Document Picture-in-Picture](https://developer.chrome.com/docs/web-platform/document-picture-in-picture) |
+| Fullscreen on a chosen screen    | [Window Management](https://developer.chrome.com/docs/capabilities/web-apis/window-management)            |
+| Choose audio output              | [Audio Output Devices](https://developer.mozilla.org/docs/Web/API/Audio_Output_Devices_API)               |
+| Playback checks                  | [Media Capabilities](https://developer.mozilla.org/docs/Web/API/Media_Capabilities_API)                   |
+| Share to the app                 | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)              |
+| Title-bar layout                 | [Window Controls Overlay](https://developer.chrome.com/docs/capabilities/window-controls-overlay)         |
+
+### Permission prompts
+
+- **Choosing a screen** (S) asks for permission to see your connected displays.
+- **Choosing an audio output** (A) asks for microphone permission in Chrome and Edge: they only list output devices after that permission is granted. The microphone is released immediately and nothing is recorded.
+- **Recently played** files may ask to re-allow access when reopened, unless the browser remembers file permissions for the installed app.
 
 ## Development
 
@@ -46,14 +73,22 @@ pnpm format    # format with Prettier
 
 ### Project layout
 
-| Path                  | Purpose                                                          |
-| --------------------- | ---------------------------------------------------------------- |
-| `index.html`          | The page                                                         |
-| `src/index.js`        | Player logic: file loading, keyboard controls, window sizing     |
-| `src/sw.js`           | Service worker: offline cache and share-target handling          |
-| `src/video-types.js`  | Accepted video formats, used by the manifest and the file picker |
-| `src/share-target.js` | Constants shared by the page and the service worker              |
-| `vite.config.js`      | Vite and PWA manifest config                                     |
+| Path                   | Purpose                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `index.html`           | The page                                                                       |
+| `src/index.js`         | Player logic: playlist, file loading, keyboard controls                        |
+| `src/storage.js`       | Recently played and resume positions (IndexedDB)                               |
+| `src/pip.js`           | Picture-in-picture                                                             |
+| `src/media-session.js` | Media keys and OS media controls                                               |
+| `src/subtitles.js`     | Subtitle loading (`.srt` is converted to WebVTT)                               |
+| `src/capabilities.js`  | Codec detection and decoding checks                                            |
+| `src/screens.js`       | Fullscreen and screen choice                                                   |
+| `src/audio-output.js`  | Audio output choice                                                            |
+| `src/dialog.js`        | Small helper for the modal dialogs                                             |
+| `src/sw.js`            | Service worker: offline cache and share-target handling                        |
+| `src/video-types.js`   | Accepted video and subtitle formats, used by the manifest and the file pickers |
+| `src/share-target.js`  | Constants shared by the page and the service worker                            |
+| `vite.config.js`       | Vite and PWA manifest config                                                   |
 
 To add a video format, add it to `src/video-types.js`; the file picker, file handlers and share target all pick it up.
 

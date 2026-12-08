@@ -15,17 +15,78 @@
     <link rel="icon" href="/logo-192x192.png" type="image/png" />
     <title>Open Video</title>
   </head>
-  <body>
+  <body class="idle">
     <video controls autoplay></video>
-    <div class="error-banner">
-      <div class="error-message">
-        <span class="error-text"
-          >Start by selecting or dropping a video file</span
-        >
-        <input title="Select file" type="file" />
+    <div class="titlebar"></div>
+
+    <main class="start">
+      <img src="/logo-192x192.png" alt="" width="96" height="96" />
+      <h1>Open Video</h1>
+      <p>Drop videos, subtitles or a folder anywhere in this window, or</p>
+      <div class="actions">
+        <button type="button" data-action="open-files">Open video</button>
+        <button type="button" data-action="open-folder">Open folder</button>
       </div>
+      <input type="file" multiple hidden />
+
+      <section class="recent hidden" aria-labelledby="recent-heading">
+        <h2 id="recent-heading">Recently played</h2>
+        <ol class="recent-list"></ol>
+      </section>
+
+      <details class="shortcuts">
+        <summary>Keyboard shortcuts</summary>
+        <dl>
+          <dt>Space</dt>
+          <dd>Play / pause</dd>
+          <dt>← →</dt>
+          <dd>Seek 5 seconds</dd>
+          <dt>↑ ↓</dt>
+          <dd>Volume</dd>
+          <dt>Shift+N / Shift+P</dt>
+          <dd>Next / previous video in the folder</dd>
+          <dt>C</dt>
+          <dd>Subtitles on / off</dd>
+          <dt>P</dt>
+          <dd>Picture-in-picture</dd>
+          <dt>F</dt>
+          <dd>Fullscreen</dd>
+          <dt>S</dt>
+          <dd>Fullscreen on another screen</dd>
+          <dt>A</dt>
+          <dd>Choose audio output</dd>
+          <dt>O</dt>
+          <dd>Open video</dd>
+        </dl>
+      </details>
+    </main>
+
+    <div class="banner hidden" role="status">
+      <span class="banner-text"></span>
     </div>
-    <div class="key-feedback"></div>
+    <div class="key-feedback" aria-hidden="true"></div>
+
+    <dialog class="audio-dialog">
+      <form method="dialog">
+        <h2>Audio output</h2>
+        <select aria-label="Audio output"></select>
+        <menu>
+          <button value="cancel">Cancel</button>
+          <button value="ok">Use this output</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="screen-dialog">
+      <form method="dialog">
+        <h2>Play fullscreen on</h2>
+        <menu class="screen-list"></menu>
+        <menu>
+          <button value="cancel">Cancel</button>
+        </menu>
+      </form>
+    </dialog>
+
     <script type="module" src="./src/index.js"></script>
   </body>
 </html>

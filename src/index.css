@@ -1,3 +1,7 @@
+:root {
+  color-scheme: dark;
+  --accent: #17a48b;
+}
 html {
   height: 100%;
   font-family:
@@ -8,6 +12,7 @@ body {
   margin: 0;
   padding: 0;
   background: #000;
+  color: #fff;
   overflow: hidden;
   height: 100%;
 }
@@ -17,15 +22,147 @@ video {
   object-fit: cover;
   transition: opacity 0.2s ease-in-out;
 }
-video.dropping {
+.idle video {
+  visibility: hidden;
+}
+.dropping video,
+.dropping .start {
   opacity: 0.25;
 }
 .hidden {
+  display: none !important;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Drag area for the window when the title bar is overlaid (WCO). */
+.titlebar {
+  position: fixed;
+  left: env(titlebar-area-x, 0);
+  top: env(titlebar-area-y, 0);
+  width: env(titlebar-area-width, 100%);
+  height: env(titlebar-area-height, 0);
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.start {
+  position: fixed;
+  inset: env(titlebar-area-height, 0) 0 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+  box-sizing: border-box;
+  text-align: center;
+  transition: opacity 0.2s ease-in-out;
+}
+body:not(.idle) .start {
   display: none;
 }
-.error-banner {
+.start h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+.start p {
+  margin: 0;
+  color: #bbb;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.actions button {
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.actions button + button {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.recent {
+  width: min(32rem, 100%);
+  text-align: start;
+}
+.recent h2 {
+  font-size: 1rem;
+  color: #bbb;
+}
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recent-list li {
+  display: flex;
+  border-top: 1px solid #333;
+}
+.recent-list button {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0.6rem 0.5rem;
+}
+.recent-list button:hover,
+.recent-list button:focus-visible {
+  background: #1c1c1c;
+}
+.recent-open {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-progress {
+  color: #888;
+  font-variant-numeric: tabular-nums;
+}
+.recent-remove {
+  color: #888 !important;
+}
+
+.shortcuts {
+  width: min(32rem, 100%);
+  text-align: start;
+  color: #bbb;
+}
+.shortcuts summary {
+  cursor: pointer;
+}
+.shortcuts dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.shortcuts dt {
+  font-weight: 600;
+  color: #fff;
+}
+.shortcuts dd {
+  margin: 0;
+}
+
+.banner {
   position: absolute;
   inset: 0 0 auto;
+  z-index: 2;
   background: #e00;
   color: #fff;
   padding: 0 0.2rem;
@@ -41,12 +178,8 @@ video.dropping {
   -webkit-app-region: drag;
   app-region: drag;
 }
-
-input[type='file'] {
-  opacity: 0;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+.banner.warning {
+  background: #b67100;
 }
 
 .key-feedback {
@@ -57,7 +190,53 @@ input[type='file'] {
   align-items: center;
   justify-content: center;
   background: rgb(0 0 0 / 8%);
-  font-size: 10em;
+  font-size: min(10em, 20vw);
+  font-weight: 700;
   pointer-events: none;
   opacity: 0;
+}
+
+dialog {
+  min-width: min(24rem, 90vw);
+  border: 1px solid #333;
+  border-radius: 0.75rem;
+  background: #1c1c1c;
+  color: #fff;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+dialog h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+dialog select {
+  width: 100%;
+  padding: 0.4rem;
+  font: inherit;
+}
+dialog menu {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+dialog button {
+  padding: 0.4rem 1rem;
+  border: 1px solid #444;
+  border-radius: 0.4rem;
+  background: #2a2a2a;
+  color: #fff;
+}
+dialog button[value='ok'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.screen-list {
+  flex-direction: column;
+  align-items: stretch;
+}
+.screen-list button {
+  text-align: start;
 }
