@@ -41,6 +41,11 @@ const recentSection = $('.recent');
 const recentList = $('.recent-list');
 const audioDialog = $('.audio-dialog');
 const screenDialog = $('.screen-dialog');
+const subtitleOverlay = $('.subtitle-overlay');
+const controls = $('.wc-controls');
+const playButton = $('.wc-play');
+const seekBar = $('.wc-seek');
+const timeLabel = $('.wc-time');
 
 const SEEK_STEP = 5;
 const VOLUME_STEP = 0.05;
@@ -56,6 +61,15 @@ let currentUrl = null;
 let lastSaved = 0;
 let feedbackAnimation = null;
 let bannerTimer = null;
+// What is playing: the <video> element, or a WebCodecsPlayer for files the
+// element can't play by itself (see webcodecs.js).
+let media = video;
+let player = null;
+let subtitlesVisible = true;
+let pointerTimer = null;
+
+const webCodecsSupported = 'VideoDecoder' in window && 'AudioDecoder' in window;
+const loadWebCodecs = () => import('./webcodecs.js');
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const toFile = source => (source instanceof File ? source : source.getFile());
@@ -71,15 +85,16 @@ function formatTime(seconds) {
 
 // --- Messages and feedback ---------------------------------------------------
 
-function showMessage(text, { warning = false, timeout = 0 } = {}) {
+function showMessage(text, { tone = 'error', timeout = 0 } = {}) {
   clearTimeout(bannerTimer);
   bannerText.textContent = text;
-  banner.classList.toggle('warning', warning);
+  banner.dataset.tone = tone;
   banner.classList.remove('hidden');
   if (timeout) bannerTimer = setTimeout(hideMessage, timeout);
 }
 const hideMessage = () => banner.classList.add('hidden');
-const showWarning = text => showMessage(text, { warning: true, timeout: 5000 });
+const showWarning = text =>
+  showMessage(text, { tone: 'warning', timeout: 5000 });
 
 const report = promise =>
   promise.catch(error => {
@@ -95,7 +110,7 @@ function flash(symbol) {
     { duration: 1000, fill: 'forwards', easing: 'ease-in' },
   );
   feedbackAnimation.onfinish = () => {
-    video.controls = true;
+    video.controls = media === video;
   };
 }
 
@@ -202,7 +217,7 @@ async function playIndex(i) {
   if (!entry) return;
   index = i;
   try {
-    load(await toFile(entry.source), handleOf(entry.source));
+    await load(await toFile(entry.source), handleOf(entry.source));
   } catch (error) {
     showMessage(`Couldn't open ${entry.source.name}: ${error.message}`);
     showStart();
@@ -214,6 +229,10 @@ async function playIndex(i) {
 async function loadSubtitles(source) {
   try {
     await addSubtitles(video, await toFile(source));
+    // With WebCodecs the element's clock isn't the video's, so cues are
+    // rendered by renderSubtitles() instead.
+    if (media !== video) video.textTracks[0].mode = 'hidden';
+    subtitlesVisible = true;
     return true;
   } catch {
     showWarning(`Couldn't load subtitles from ${source.name}`);
@@ -221,14 +240,11 @@ async function loadSubtitles(source) {
   }
 }
 
-function load(file, handle) {
+async function load(file, handle) {
   saveCurrentPosition();
+  stopWebCodecs();
   currentFile = file;
-  if (currentUrl) URL.revokeObjectURL(currentUrl);
-  currentUrl = URL.createObjectURL(file);
   clearSubtitles(video);
-  video.src = currentUrl; // `autoplay` attribute starts playback
-  video.controls = true;
   document.body.classList.remove('idle');
   document.activeElement?.blur();
   hideMessage();
@@ -238,15 +254,63 @@ function load(file, handle) {
     hasPrevious: index > 0,
     hasNext: index < playlist.length - 1,
   });
+
+  if (webCodecsSupported) {
+    const { needsWebCodecs } = await loadWebCodecs();
+    if ((await needsWebCodecs(file)) && (await startWebCodecs(file))) return;
+  }
+  if (file !== currentFile) return;
+  if (currentUrl) URL.revokeObjectURL(currentUrl);
+  currentUrl = URL.createObjectURL(file);
+  video.src = currentUrl; // `autoplay` attribute starts playback
+  video.controls = true;
+}
+
+// Plays `file` with WebCodecs. Resolves false if it can't be played that way.
+async function startWebCodecs(file) {
+  const { WebCodecsPlayer } = await loadWebCodecs();
+  const opened = await WebCodecsPlayer.open(file);
+  if (!opened) return false;
+  if (file !== currentFile) {
+    opened.destroy();
+    return true;
+  }
+  player = opened;
+  media = player;
+  for (const [type, handler] of Object.entries(mediaEvents)) {
+    player.addEventListener(type, handler);
+  }
+  if (currentUrl) URL.revokeObjectURL(currentUrl);
+  currentUrl = null;
+  video.removeAttribute('src');
+  video.srcObject = player.stream;
+  video.controls = false;
+  for (const track of video.textTracks) track.mode = 'hidden';
+  document.body.classList.add('webcodecs');
+  video.play().catch(() => {});
+  await player.load();
+  await player.play();
+  showMessage('Playing with WebCodecs', { tone: 'info', timeout: 3000 });
+  return true;
+}
+
+function stopWebCodecs() {
+  if (!player) return;
+  player.destroy();
+  player = null;
+  media = video;
+  video.srcObject = null;
+  document.body.classList.remove('webcodecs');
+  subtitleOverlay.hidden = true;
 }
 
 const previous = () => index > 0 && playIndex(index - 1);
 const next = () => index < playlist.length - 1 && playIndex(index + 1);
 
 function saveCurrentPosition() {
-  if (!currentFile || !Number.isFinite(video.duration)) return;
-  const position = video.ended ? 0 : video.currentTime;
-  savePosition(currentFile, position, video.duration).catch(() => {});
+  if (!currentFile || !Number.isFinite(media.duration)) return;
+  const position = media.ended ? 0 : media.currentTime;
+  savePosition(currentFile, position, media.duration).catch(() => {});
 }
 
 // --- Video events --------------------------------------------------------------
@@ -255,58 +319,97 @@ function resizeToVideo() {
   if (document.fullscreenElement || isPictureInPicture()) return;
   const chromeHeight = window.outerHeight - window.innerHeight;
   window.resizeTo(
-    Math.min(screen.availWidth, video.videoWidth),
-    Math.min(screen.availHeight, video.videoHeight + chromeHeight),
+    Math.min(screen.availWidth, media.videoWidth),
+    Math.min(screen.availHeight, media.videoHeight + chromeHeight),
   );
 }
 
-video.addEventListener('loadedmetadata', async () => {
+async function onLoadedMetadata() {
   const file = currentFile;
   document.title = file.name;
   resizeToVideo();
+  updateControls();
 
   const position = await getPosition(file).catch(() => 0);
   if (file !== currentFile) return;
-  if (position > SEEK_STEP && position < video.duration - 2 * SEEK_STEP) {
-    video.currentTime = position;
+  if (position > SEEK_STEP && position < media.duration - 2 * SEEK_STEP) {
+    media.currentTime = position;
     flash('↩️');
   }
 
   const result = await checkDecoding(file, {
-    width: video.videoWidth,
-    height: video.videoHeight,
-    duration: video.duration,
+    width: media.videoWidth,
+    height: media.videoHeight,
+    duration: media.duration,
   });
   if (file === currentFile && result?.supported && !result.smooth) {
     showWarning(
-      `${result.codec} at ${video.videoWidth}×${video.videoHeight} may not play smoothly on this device`,
+      `${result.codec} at ${media.videoWidth}×${media.videoHeight} may not play smoothly on this device`,
     );
   }
-});
-video.addEventListener('error', async () => {
+}
+
+async function onError() {
   const file = currentFile;
   if (!file) return;
+  // The element couldn't play it; WebCodecs may still manage.
+  if (media === video && webCodecsSupported && (await startWebCodecs(file)))
+    return;
   const message = await describePlaybackError(file, video);
   if (file !== currentFile) return;
   showMessage(message);
   showStart();
-});
-video.addEventListener('pause', () => {
-  document.title = `Paused: ${currentFile.name}`;
-  saveCurrentPosition();
-});
-video.addEventListener('play', () => {
-  document.title = currentFile.name;
-});
-video.addEventListener('timeupdate', () => {
+}
+
+function onPlayStateChange() {
+  document.title = media.paused
+    ? `Paused: ${currentFile.name}`
+    : currentFile.name;
+  document.body.classList.toggle('paused', media.paused);
+  mediaSession.updateState();
+  mediaSession.updatePosition();
+  updateControls();
+  if (media.paused) saveCurrentPosition();
+}
+
+function onTimeUpdate() {
+  updateControls();
+  renderSubtitles();
   if (Date.now() - lastSaved < SAVE_INTERVAL) return;
   lastSaved = Date.now();
   saveCurrentPosition();
-});
-video.addEventListener('ended', () => {
+}
+
+function onSeeked() {
+  mediaSession.updatePosition();
+  updateControls();
+  renderSubtitles();
+}
+
+function onEnded() {
   saveCurrentPosition();
   next();
-});
+}
+
+// Events from the <video> element, or from the WebCodecs player. With
+// WebCodecs, the element's own events are about its stream and are ignored.
+const forCurrentMedia = handler => event => {
+  if (event.target === media) handler(event);
+};
+const mediaEvents = Object.fromEntries(
+  Object.entries({
+    loadedmetadata: onLoadedMetadata,
+    error: onError,
+    play: onPlayStateChange,
+    pause: onPlayStateChange,
+    timeupdate: onTimeUpdate,
+    seeked: onSeeked,
+    ended: onEnded,
+  }).map(([type, handler]) => [type, forCurrentMedia(handler)]),
+);
+for (const [type, handler] of Object.entries(mediaEvents)) {
+  video.addEventListener(type, handler);
+}
 window.addEventListener('pagehide', saveCurrentPosition);
 
 // --- Opening files -------------------------------------------------------------
@@ -392,19 +495,65 @@ async function consumeSharedFile() {
 }
 if (new URLSearchParams(location.search).has('shared')) consumeSharedFile();
 
+// --- WebCodecs mode: subtitles and controls ----------------------------------
+
+function renderSubtitles() {
+  const track = video.textTracks[0];
+  const lines = [];
+  if (player && subtitlesVisible && track?.cues) {
+    const time = player.currentTime;
+    for (const cue of track.cues) {
+      if (cue.startTime <= time && time < cue.endTime)
+        lines.push(cue.getCueAsHTML().textContent);
+    }
+  }
+  subtitleOverlay.textContent = lines.join('\n');
+  subtitleOverlay.hidden = !lines.length;
+}
+
+function updateControls() {
+  if (!player) return;
+  playButton.textContent = player.paused ? '▶️' : '⏸';
+  playButton.ariaLabel = player.paused ? 'Play' : 'Pause';
+  seekBar.max = player.duration;
+  if (document.activeElement !== seekBar) seekBar.value = player.currentTime;
+  timeLabel.textContent = `${formatTime(player.currentTime)} / ${formatTime(player.duration)}`;
+}
+
+playButton.addEventListener('click', () => {
+  if (player?.paused) player.play();
+  else player?.pause();
+  playButton.blur();
+});
+seekBar.addEventListener('input', () => {
+  timeLabel.textContent = `${formatTime(seekBar.valueAsNumber)} / ${formatTime(player.duration)}`;
+});
+seekBar.addEventListener('change', () => {
+  if (player) player.currentTime = seekBar.valueAsNumber;
+  seekBar.blur();
+});
+window.addEventListener('pointermove', () => {
+  document.body.classList.add('pointer-active');
+  clearTimeout(pointerTimer);
+  pointerTimer = setTimeout(
+    () => document.body.classList.remove('pointer-active'),
+    2500,
+  );
+});
+
 // --- Keyboard and media keys ---------------------------------------------------
 
 const seekBy = seconds => {
-  video.currentTime = clamp(
-    video.currentTime + seconds,
+  media.currentTime = clamp(
+    media.currentTime + seconds,
     0,
-    video.duration || 0,
+    media.duration || 0,
   );
 };
 
-const pipOptions = { video, extras: [feedback], onKeydown };
+const pipOptions = { video, extras: [feedback, subtitleOverlay], onKeydown };
 
-const mediaSession = setupMediaSession(video, {
+const mediaSession = setupMediaSession(() => media, {
   seekBy,
   previous,
   next,
@@ -430,11 +579,11 @@ const playerActions = {
     return '🔉';
   },
   ' '() {
-    if (video.paused) {
-      video.play().catch(() => {});
+    if (media.paused) {
+      media.play().catch(() => {});
       return '▶️';
     }
-    video.pause();
+    media.pause();
     return '⏸';
   },
   N() {
@@ -449,6 +598,11 @@ const playerActions = {
     else report(togglePictureInPicture(pipOptions));
   },
   c() {
+    if (player && video.textTracks.length) {
+      subtitlesVisible = !subtitlesVisible;
+      renderSubtitles();
+      return subtitlesVisible ? '💬' : 'CC off';
+    }
     const showing = toggleSubtitles(video);
     if (showing === null)
       showWarning('No subtitles: drop a .srt or .vtt file on the video');

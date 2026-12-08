@@ -9,6 +9,8 @@ export const VIDEO_TYPES = {
   'video/x-matroska': ['.mkv'],
   'video/x-m4v': ['.m4v'],
   'video/mpeg': ['.mpeg', '.mpg'],
+  // Played with WebCodecs; browsers can't open MPEG-TS themselves.
+  'video/mp2t': ['.ts', '.m2ts', '.mts'],
 };
 
 export const SUBTITLE_TYPES = {

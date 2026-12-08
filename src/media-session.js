@@ -1,6 +1,10 @@
 // Media Session API: media keys, headset buttons and the OS media controls.
-export function setupMediaSession(video, handlers) {
-  if (!('mediaSession' in navigator)) return { update() {} };
+// `getMedia` returns what is playing: the <video> element, or the WebCodecs
+// player (which mimics it).
+export function setupMediaSession(getMedia, handlers) {
+  if (!('mediaSession' in navigator)) {
+    return { update() {}, updatePosition() {}, updateState() {} };
+  }
   const session = navigator.mediaSession;
   const setAction = (action, handler) => {
     try {
@@ -10,8 +14,8 @@ export function setupMediaSession(video, handlers) {
     }
   };
 
-  setAction('play', () => video.play());
-  setAction('pause', () => video.pause());
+  setAction('play', () => getMedia().play());
+  setAction('pause', () => getMedia().pause());
   setAction('seekbackward', ({ seekOffset }) =>
     handlers.seekBy(-(seekOffset ?? 5)),
   );
@@ -19,22 +23,11 @@ export function setupMediaSession(video, handlers) {
     handlers.seekBy(seekOffset ?? 5),
   );
   setAction('seekto', ({ seekTime, fastSeek }) => {
-    if (fastSeek && 'fastSeek' in video) video.fastSeek(seekTime);
-    else video.currentTime = seekTime;
+    const media = getMedia();
+    if (fastSeek && 'fastSeek' in media) media.fastSeek(seekTime);
+    else media.currentTime = seekTime;
   });
   setAction('enterpictureinpicture', handlers.enterPictureInPicture);
-
-  const updatePosition = () => {
-    if (!Number.isFinite(video.duration)) return;
-    session.setPositionState({
-      duration: video.duration,
-      playbackRate: video.playbackRate,
-      position: Math.min(video.currentTime, video.duration),
-    });
-  };
-  for (const type of ['loadedmetadata', 'seeked', 'ratechange', 'play']) {
-    video.addEventListener(type, updatePosition);
-  }
 
   return {
     update({ title, hasPrevious, hasNext }) {
@@ -47,6 +40,20 @@ export function setupMediaSession(video, handlers) {
       });
       setAction('previoustrack', hasPrevious ? handlers.previous : null);
       setAction('nexttrack', hasNext ? handlers.next : null);
+    },
+    updatePosition() {
+      const media = getMedia();
+      if (!Number.isFinite(media.duration)) return;
+      session.setPositionState({
+        duration: media.duration,
+        playbackRate: media.playbackRate,
+        position: Math.min(media.currentTime, media.duration),
+      });
+    },
+    // Set explicitly: with WebCodecs the <video> element keeps "playing" its
+    // stream while the player is paused.
+    updateState() {
+      session.playbackState = getMedia().paused ? 'paused' : 'playing';
     },
   };
 }

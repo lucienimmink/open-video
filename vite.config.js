@@ -3,6 +3,11 @@ import { ACCEPT, VIDEO_TYPES } from './src/video-types.js';
 import { SHARE_ACTION } from './src/share-target.js';
 
 export default {
+  build: {
+    // The AC-3 decoder (WebAssembly, ~1.2 MB) is one chunk by design. It is
+    // only loaded for files with AC-3 / E-AC-3 audio.
+    chunkSizeWarningLimit: 1300,
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',

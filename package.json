@@ -33,5 +33,9 @@
       "version": ">=12",
       "onFail": "error"
     }
+  },
+  "dependencies": {
+    "@mediabunny/ac3": "^1.66.5",
+    "mediabunny": "^1.66.5"
   }
 }

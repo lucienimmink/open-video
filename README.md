@@ -14,6 +14,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
 - **Choose audio output**: send the sound to a different speaker or headset than the system default.
+- **Plays more formats with WebCodecs**: files the browser's own player can't open are decoded in the app instead. This covers MPEG-TS recordings (`.ts`, `.m2ts`, `.mts`) and videos with AC-3 / E-AC-3 (Dolby Digital) audio, common in `.mkv` and `.mp4` movie files. A short "Playing with WebCodecs" notice shows when this happens.
 - **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen.
@@ -34,24 +35,27 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | A                 | Choose audio output                 |
 | O                 | Open video                          |
 
-Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`. The browser has to be able to decode the file, so `.avi` and some `.mkv` files may not play.
+Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
+
+Not everything in these containers will play. WebCodecs uses the same video decoders as the browser, so it adds formats, not codecs. Videos using codecs the browser can't decode won't play either way: MPEG-2 (most `.mpeg`/`.mpg` files), DivX/Xvid (most `.avi` files), or HEVC on devices without hardware support. DTS and TrueHD audio aren't supported.
 
 ## Browser support
 
 Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or selected file works in any modern browser; the other features need a Chromium-based browser and are skipped or explained where they're missing.
 
-| Feature                          | API                                                                                                       |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Open files from the OS           | [File Handling](https://developer.chrome.com/docs/capabilities/web-apis/file-handling)                    |
-| Reuse the open window            | [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler)                           |
-| Folders, recently played         | [File System Access](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access)          |
-| Media keys and OS media controls | [Media Session](https://developer.mozilla.org/docs/Web/API/Media_Session_API)                             |
-| Picture-in-picture               | [Document Picture-in-Picture](https://developer.chrome.com/docs/web-platform/document-picture-in-picture) |
-| Fullscreen on a chosen screen    | [Window Management](https://developer.chrome.com/docs/capabilities/web-apis/window-management)            |
-| Choose audio output              | [Audio Output Devices](https://developer.mozilla.org/docs/Web/API/Audio_Output_Devices_API)               |
-| Playback checks                  | [Media Capabilities](https://developer.mozilla.org/docs/Web/API/Media_Capabilities_API)                   |
-| Share to the app                 | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)              |
-| Title-bar layout                 | [Window Controls Overlay](https://developer.chrome.com/docs/capabilities/window-controls-overlay)         |
+| Feature                          | API                                                                                                             |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Open files from the OS           | [File Handling](https://developer.chrome.com/docs/capabilities/web-apis/file-handling)                          |
+| Reuse the open window            | [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler)                                 |
+| Folders, recently played         | [File System Access](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access)                |
+| Media keys and OS media controls | [Media Session](https://developer.mozilla.org/docs/Web/API/Media_Session_API)                                   |
+| Picture-in-picture               | [Document Picture-in-Picture](https://developer.chrome.com/docs/web-platform/document-picture-in-picture)       |
+| Fullscreen on a chosen screen    | [Window Management](https://developer.chrome.com/docs/capabilities/web-apis/window-management)                  |
+| Choose audio output              | [Audio Output Devices](https://developer.mozilla.org/docs/Web/API/Audio_Output_Devices_API)                     |
+| Play more formats                | [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API), via [Mediabunny](https://mediabunny.dev) |
+| Playback checks                  | [Media Capabilities](https://developer.mozilla.org/docs/Web/API/Media_Capabilities_API)                         |
+| Share to the app                 | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)                    |
+| Title-bar layout                 | [Window Controls Overlay](https://developer.chrome.com/docs/capabilities/window-controls-overlay)               |
 
 ### Permission prompts
 
@@ -81,6 +85,7 @@ pnpm format    # format with Prettier
 | `src/pip.js`           | Picture-in-picture                                                             |
 | `src/media-session.js` | Media keys and OS media controls                                               |
 | `src/subtitles.js`     | Subtitle loading (`.srt` is converted to WebVTT)                               |
+| `src/webcodecs.js`     | WebCodecs player for files the `<video>` element can't open                    |
 | `src/capabilities.js`  | Codec detection and decoding checks                                            |
 | `src/screens.js`       | Fullscreen and screen choice                                                   |
 | `src/audio-output.js`  | Audio output choice                                                            |

@@ -1,0 +1,323 @@
+// WebCodecs playback for files the <video> element can't open by itself:
+// containers it doesn't read (MPEG-TS) and audio it can't decode (AC-3 and
+// E-AC-3, decoded in WebAssembly). Mediabunny demuxes the file and drives the
+// WebCodecs decoders.
+//
+// Decoded frames are drawn on a canvas and audio goes through Web Audio. Both
+// are piped into the page's <video> element as a MediaStream, so fullscreen,
+// picture-in-picture, volume and audio output selection keep working as they
+// do for native playback. Transport (play, pause, seek, time) goes through
+// this player, which mimics the parts of HTMLMediaElement the app uses.
+import {
+  ALL_FORMATS,
+  AudioBufferSink,
+  BlobSource,
+  CanvasSink,
+  Input,
+} from 'mediabunny';
+
+// Audio codecs browsers can't decode natively but Mediabunny can, with the
+// @mediabunny/ac3 extension.
+const WASM_AUDIO_CODECS = new Set(['ac3', 'eac3']);
+const NATIVE_CONTAINERS = new Set(['mp4', 'webm', 'matroska', 'quicktime']);
+// How far ahead audio is scheduled.
+const AUDIO_LOOKAHEAD = 1;
+const TIMEUPDATE_INTERVAL = 250;
+
+let ac3Registered = null;
+const registerAc3 = () =>
+  (ac3Registered ??= import('@mediabunny/ac3').then(m =>
+    m.registerAc3Decoder(),
+  ));
+
+const openInput = file =>
+  new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+
+// Decides, from the file's headers, whether it needs WebCodecs. Native
+// playback is preferred whenever it works.
+export async function needsWebCodecs(file) {
+  const input = openInput(file);
+  try {
+    if (!(await input.canRead())) return false;
+    const format = (await input.getFormat()).name.toLowerCase();
+    const audio = await input.getPrimaryAudioTrack();
+    if (audio && WASM_AUDIO_CODECS.has(await audio.getCodec())) return true;
+    return ![...NATIVE_CONTAINERS].some(name => format.includes(name));
+  } catch {
+    return false;
+  } finally {
+    input.dispose();
+  }
+}
+
+export class WebCodecsPlayer extends EventTarget {
+  // Returns a player, or null when the file can't be played this way.
+  static async open(file) {
+    const input = openInput(file);
+    try {
+      if (!(await input.canRead())) throw new Error('Unreadable');
+      const videoTrack = await input.getPrimaryVideoTrack();
+      if (!videoTrack || !(await videoTrack.canDecode()))
+        throw new Error('No video');
+      let audioTrack = await input.getPrimaryAudioTrack();
+      if (audioTrack && WASM_AUDIO_CODECS.has(await audioTrack.getCodec()))
+        await registerAc3();
+      if (audioTrack && !(await audioTrack.canDecode())) audioTrack = null;
+
+      const tracks = audioTrack ? [videoTrack, audioTrack] : [videoTrack];
+      const start = await input.getFirstTimestamp(tracks);
+      const end = await input.computeDuration(tracks);
+      return new WebCodecsPlayer(input, videoTrack, audioTrack, start, end);
+    } catch {
+      input.dispose();
+      return null;
+    }
+  }
+
+  #input;
+  #videoSink;
+  #audioSink;
+  #canvas = document.createElement('canvas');
+  #context = this.#canvas.getContext('2d');
+  #audioContext = new AudioContext();
+  #audioOutput = this.#audioContext.createMediaStreamDestination();
+  #start;
+  #end;
+  #playing = false;
+  #ended = false;
+  // Media time (in the file's own timestamps) at #contextStart.
+  #position;
+  #contextStart = 0;
+  #videoIterator = null;
+  #nextFrame = null;
+  #audioIterator = null;
+  #audioNodes = new Set();
+  #generation = 0;
+  #frameRequest = 0;
+  #lastTimeupdate = 0;
+  #destroyed = false;
+
+  constructor(input, videoTrack, audioTrack, start, end) {
+    super();
+    this.#input = input;
+    this.#start = start;
+    this.#end = end;
+    this.#position = start;
+    this.#canvas.width = videoTrack.displayWidth;
+    this.#canvas.height = videoTrack.displayHeight;
+    this.#videoSink = new CanvasSink(videoTrack, { poolSize: 2 });
+    this.#audioSink = audioTrack ? new AudioBufferSink(audioTrack) : null;
+    this.#audioContext.suspend();
+  }
+
+  // The stream to show in the <video> element.
+  get stream() {
+    return new MediaStream([
+      ...this.#canvas.captureStream().getVideoTracks(),
+      ...this.#audioOutput.stream.getAudioTracks(),
+    ]);
+  }
+
+  get videoWidth() {
+    return this.#canvas.width;
+  }
+  get videoHeight() {
+    return this.#canvas.height;
+  }
+  get duration() {
+    return this.#end - this.#start;
+  }
+  get paused() {
+    return !this.#playing;
+  }
+  get ended() {
+    return this.#ended;
+  }
+  get hasAudio() {
+    return Boolean(this.#audioSink);
+  }
+  get playbackRate() {
+    return 1;
+  }
+  get currentTime() {
+    return this.#mediaTime() - this.#start;
+  }
+  set currentTime(value) {
+    this.#seek(value + this.#start);
+  }
+  fastSeek(value) {
+    this.currentTime = value;
+  }
+
+  // Draws the first frame and announces the metadata.
+  async load() {
+    await this.#startVideo();
+    this.#emit('loadedmetadata');
+  }
+
+  async play() {
+    if (this.#playing || this.#destroyed) return;
+    if (this.#ended) {
+      this.#ended = false;
+      this.#position = this.#start;
+      await this.#startVideo();
+    }
+    await this.#audioContext.resume();
+    this.#contextStart = this.#audioContext.currentTime;
+    this.#playing = true;
+    this.#startAudio();
+    this.#frameRequest = requestAnimationFrame(this.#render);
+    this.#emit('play');
+  }
+
+  pause() {
+    if (!this.#playing) return;
+    this.#position = this.#mediaTime();
+    this.#playing = false;
+    cancelAnimationFrame(this.#frameRequest);
+    this.#stopAudio();
+    this.#audioContext.suspend();
+    this.#emit('pause');
+  }
+
+  destroy() {
+    this.#destroyed = true;
+    this.pause();
+    this.#generation++;
+    this.#videoIterator?.return();
+    this.#audioContext.close();
+    this.#input.dispose();
+  }
+
+  #emit(type) {
+    this.dispatchEvent(new Event(type));
+  }
+
+  // Decoding loops end with an error once the player is destroyed (the input
+  // is disposed under them); only report errors while still in use.
+  #fail(error) {
+    if (this.#destroyed) return;
+    this.error = error;
+    this.pause();
+    this.#emit('error');
+  }
+
+  #mediaTime() {
+    if (!this.#playing) return this.#position;
+    const elapsed = this.#audioContext.currentTime - this.#contextStart;
+    return Math.min(this.#position + elapsed, this.#end);
+  }
+
+  async #seek(time) {
+    const target = Math.min(Math.max(time, this.#start), this.#end);
+    const wasPlaying = this.#playing;
+    if (wasPlaying) this.pause();
+    this.#ended = false;
+    this.#position = target;
+    await this.#startVideo();
+    this.#emit('seeked');
+    this.#emit('timeupdate');
+    if (wasPlaying) await this.play();
+  }
+
+  #draw(frame) {
+    this.#context.drawImage(frame.canvas, 0, 0);
+  }
+
+  async #startVideo() {
+    const generation = ++this.#generation;
+    try {
+      await this.#videoIterator?.return();
+      this.#videoIterator = this.#videoSink.canvases(this.#position);
+      const first = (await this.#videoIterator.next()).value;
+      if (generation !== this.#generation) return;
+      if (first) this.#draw(first);
+      this.#nextFrame = null;
+    } catch (error) {
+      this.#fail(error);
+      return;
+    }
+    this.#queueNextFrame(generation);
+  }
+
+  // Fetches the next frame to show, drawing (and dropping) any that are late.
+  async #queueNextFrame(generation) {
+    try {
+      while (generation === this.#generation) {
+        const frame = (await this.#videoIterator.next()).value;
+        if (!frame || generation !== this.#generation) return;
+        if (frame.timestamp > this.#mediaTime()) {
+          this.#nextFrame = frame;
+          return;
+        }
+        this.#draw(frame);
+      }
+    } catch (error) {
+      this.#fail(error);
+    }
+  }
+
+  #render = () => {
+    if (!this.#playing) return;
+    const time = this.#mediaTime();
+    if (this.#nextFrame && this.#nextFrame.timestamp <= time) {
+      this.#draw(this.#nextFrame);
+      this.#nextFrame = null;
+      this.#queueNextFrame(this.#generation);
+    }
+    const now = performance.now();
+    if (now - this.#lastTimeupdate >= TIMEUPDATE_INTERVAL) {
+      this.#lastTimeupdate = now;
+      this.#emit('timeupdate');
+    }
+    if (time >= this.#end) {
+      this.pause();
+      this.#ended = true;
+      this.#emit('ended');
+      return;
+    }
+    this.#frameRequest = requestAnimationFrame(this.#render);
+  };
+
+  async #startAudio() {
+    if (!this.#audioSink) return;
+    const generation = this.#generation;
+    const iterator = this.#audioSink.buffers(this.#position);
+    this.#audioIterator = iterator;
+    try {
+      for await (const { buffer, timestamp } of iterator) {
+        if (!this.#playing || generation !== this.#generation) break;
+        this.#schedule(buffer, timestamp);
+        // Stay at most AUDIO_LOOKAHEAD seconds ahead of playback.
+        while (
+          this.#playing &&
+          timestamp - this.#mediaTime() > AUDIO_LOOKAHEAD
+        ) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      }
+    } catch (error) {
+      this.#fail(error);
+    }
+  }
+
+  #schedule(buffer, timestamp) {
+    const startAt = this.#contextStart + timestamp - this.#position;
+    const now = this.#audioContext.currentTime;
+    const offset = Math.max(0, now - startAt);
+    if (offset >= buffer.duration) return; // Too late; skip it.
+    const node = this.#audioContext.createBufferSource();
+    node.buffer = buffer;
+    node.connect(this.#audioOutput);
+    node.start(Math.max(startAt, now), offset);
+    this.#audioNodes.add(node);
+    node.onended = () => this.#audioNodes.delete(node);
+  }
+
+  #stopAudio() {
+    this.#audioIterator?.return();
+    this.#audioIterator = null;
+    for (const node of this.#audioNodes) node.stop();
+    this.#audioNodes.clear();
+  }
+}

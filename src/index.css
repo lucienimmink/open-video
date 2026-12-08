@@ -178,8 +178,64 @@ body:not(.idle) .start {
   -webkit-app-region: drag;
   app-region: drag;
 }
-.banner.warning {
+.banner[data-tone='warning'] {
   background: #b67100;
+}
+.banner[data-tone='info'] {
+  background: #333;
+}
+
+/* WebCodecs mode: own subtitles and controls (see webcodecs.js). */
+.subtitle-overlay {
+  position: fixed;
+  inset: auto 5% 4.5rem;
+  z-index: 3;
+  text-align: center;
+  white-space: pre-line;
+  font-size: clamp(1rem, 3.2vw, 2.25rem);
+  line-height: 1.3;
+  color: #fff;
+  text-shadow:
+    0 0 4px #000,
+    0 0 2px #000;
+  pointer-events: none;
+}
+.subtitle-overlay[hidden] {
+  display: none;
+}
+.wc-controls {
+  display: none;
+}
+.webcodecs .wc-controls {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1rem 0.75rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+.webcodecs.pointer-active .wc-controls,
+.webcodecs.paused .wc-controls,
+.wc-controls:focus-within {
+  opacity: 1;
+}
+.wc-play {
+  border: 0;
+  background: none;
+  font-size: 1.4rem;
+  padding: 0;
+}
+.wc-seek {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.wc-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
 }
 
 .key-feedback {
