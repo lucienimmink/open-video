@@ -23,18 +23,19 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 
 ### Keyboard shortcuts
 
-| Key               | Action                              |
-| ----------------- | ----------------------------------- |
-| Space             | Play / pause                        |
-| ← / →             | Seek back / forward 5 seconds       |
-| ↑ / ↓             | Volume up / down                    |
-| Shift+N / Shift+P | Next / previous video in the folder |
-| C                 | Subtitles on / off                  |
-| P                 | Picture-in-picture                  |
-| F                 | Fullscreen                          |
-| S                 | Fullscreen on a chosen screen       |
-| A                 | Choose audio output                 |
-| O                 | Open video                          |
+| Key               | Action                                                      |
+| ----------------- | ----------------------------------------------------------- |
+| Space             | Play / pause                                                |
+| ← / →             | Seek back / forward 5 seconds                               |
+| ↑ / ↓             | Volume up / down                                            |
+| Shift+N / Shift+P | Next / previous video in the folder                         |
+| Z                 | Fill window (crop) / fit (black bars) / stretch; remembered |
+| C                 | Subtitles on / off                                          |
+| P                 | Picture-in-picture                                          |
+| F                 | Fullscreen                                                  |
+| S                 | Fullscreen on a chosen screen                               |
+| A                 | Choose audio output                                         |
+| O                 | Open video                                                  |
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 

@@ -571,6 +571,29 @@ const MUTED_KEY = 'muted';
   if (Number.isFinite(volume)) video.volume = clamp(volume, 0, 1);
   video.muted = localStorage.getItem(MUTED_KEY) === 'true';
 }
+// How the video fills the window: Z cycles through these, and the choice is
+// remembered. Applies to the WebCodecs stream and picture-in-picture too,
+// since they show in the same element.
+const FIT_KEY = 'object-fit';
+const FIT_MODES = [
+  { fit: 'cover', symbol: '🔍', label: 'Fill window (crop)' },
+  { fit: 'contain', symbol: '🖼️', label: 'Fit (black bars)' },
+  { fit: 'fill', symbol: '↔️', label: 'Stretch' },
+];
+const setFit = mode => {
+  video.style.objectFit = mode.fit;
+  localStorage.setItem(FIT_KEY, mode.fit);
+};
+const cycleFit = () => {
+  const current = FIT_MODES.findIndex(m => m.fit === video.style.objectFit);
+  const mode = FIT_MODES[(current + 1) % FIT_MODES.length];
+  setFit(mode);
+  flash(mode.symbol, mode.label);
+};
+setFit(
+  FIT_MODES.find(m => m.fit === localStorage.getItem(FIT_KEY)) ?? FIT_MODES[0],
+);
+
 video.addEventListener('volumechange', () => {
   localStorage.setItem(VOLUME_KEY, String(video.volume));
   localStorage.setItem(MUTED_KEY, String(video.muted));
@@ -617,6 +640,9 @@ const playerActions = {
     if (!pictureInPictureSupported)
       showWarning("This browser doesn't support picture-in-picture");
     else report(togglePictureInPicture(pipOptions));
+  },
+  z() {
+    cycleFit();
   },
   c() {
     if (player && video.textTracks.length) {
