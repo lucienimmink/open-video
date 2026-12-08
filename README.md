@@ -2,7 +2,9 @@
 
 Play videos from your computer in a web browser. A small PWA that showcases [Project Fugu](https://developer.chrome.com/docs/capabilities) APIs.
 
-![Open-video playing a video](public/screenshot-wide.png)
+![The start screen, with recently played videos](public/screenshot-wide-start.png)
+
+![Playing a video, with the on-screen volume display](public/screenshot-wide.png)
 
 ## Features
 
