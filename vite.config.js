@@ -1,16 +1,32 @@
 import { VitePWA } from 'vite-plugin-pwa';
+import { ACCEPT, VIDEO_TYPES } from './src/video-types.js';
+import { SHARE_ACTION } from './src/share-target.js';
 
 export default {
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
+      includeAssets: ['favicon.ico'],
+      devOptions: {
+        enabled: true,
+        type: 'module',
+      },
       manifest: {
+        id: '/',
+        start_url: '/',
+        scope: '/',
         name: 'Open Video',
-        display: 'fullscreen',
-        orientation: 'natural',
         short_name: 'Open Video',
         description: 'Open Video using the browser.',
-        theme_color: '#ffffff',
+        lang: 'en',
+        display: 'fullscreen',
+        display_override: ['window-controls-overlay', 'standalone'],
+        orientation: 'natural',
+        theme_color: '#000000',
+        background_color: '#000000',
         launch_handler: {
           client_mode: 'focus-existing',
         },
@@ -18,28 +34,52 @@ export default {
         file_handlers: [
           {
             action: '/',
-            accept: {
-              'video/mp4': ['.mp4'],
-              'video/webm': ['.webm'],
-              'video/ogg': ['.ogv'],
-              'video/x-msvideo': ['.avi'],
-              'video/x-matroska': ['.mkv'],
-              'video/x-m4v': ['.m4v'],
-              'video/x-mpeg': ['.mpeg'],
-              'video/x-mpeg2': ['.mpg'],
-            },
+            accept: VIDEO_TYPES,
+            launch_type: 'single-client',
           },
         ],
+        share_target: {
+          action: SHARE_ACTION,
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            files: [{ name: 'video', accept: ACCEPT }],
+          },
+        },
         icons: [
           {
             src: 'logo-192x192.png',
             sizes: '192x192',
             type: 'image/png',
+            purpose: 'any',
           },
           {
             src: 'logo-512x512.png',
             sizes: '512x512',
             type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+        screenshots: [
+          {
+            src: 'screenshot-wide.png',
+            sizes: '1280x720',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Playing a video',
+          },
+          {
+            src: 'screenshot-narrow.png',
+            sizes: '720x1280',
+            type: 'image/png',
+            form_factor: 'narrow',
+            label: 'Playing a video',
           },
         ],
       },

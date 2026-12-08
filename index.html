@@ -10,18 +10,19 @@
       name="description"
       content="Open local video files using the browser."
     />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/logo-192x192.png" type="image/png" />
     <title>Open Video</title>
   </head>
   <body>
-    <video controls="true" autoplay="true"></video>
+    <video controls autoplay></video>
     <div class="error-banner">
       <div class="error-message">
-        Start by selecting or dropping a video file
-        <input
-          title="Select file"
-          type="file"
-          accept="video/mp4, video/webm, video/ogg, video/x-msvideo, video/x-matroska, video/x-m4v, video/x-mpeg, video/x-mpeg2"
-        />
+        <span class="error-text"
+          >Start by selecting or dropping a video file</span
+        >
+        <input title="Select file" type="file" />
       </div>
     </div>
     <div class="key-feedback"></div>

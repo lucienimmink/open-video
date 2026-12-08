@@ -1,6 +1,7 @@
 html {
   height: 100%;
-  font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+  font-family:
+    system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
 }
 body {
@@ -24,9 +25,7 @@ video.dropping {
 }
 .error-banner {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  inset: 0 0 auto;
   background: #e00;
   color: #fff;
   padding: 0 0.2rem;
@@ -35,7 +34,7 @@ video.dropping {
   height: 33px;
   line-height: 33px;
   text-align: center;
-  max-width: calc(env(titlebar-area-width, 100%));
+  max-width: env(titlebar-area-width, 100%);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -46,23 +45,18 @@ video.dropping {
 input[type='file'] {
   opacity: 0;
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 1;
 }
 
 .key-feedback {
   position: fixed;
   z-index: 9999;
-  top: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0 0 0 / 8%);
+  background: rgb(0 0 0 / 8%);
   font-size: 10em;
   pointer-events: none;
   opacity: 0;
