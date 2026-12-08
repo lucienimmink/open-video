@@ -15,6 +15,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
 - **Choose audio output**: send the sound to a different speaker or headset than the system default.
 - **Plays more formats with WebCodecs**: files the browser's own player can't open are decoded in the app instead. This covers MPEG-TS recordings (`.ts`, `.m2ts`, `.mts`) and videos with AC-3 / E-AC-3 (Dolby Digital) audio, common in `.mkv` and `.mp4` movie files. A short "Playing with WebCodecs" notice shows when this happens.
+- **H.265 / HEVC everywhere**: on devices without a hardware HEVC decoder (common on Linux), HEVC video is decoded in software, using FFmpeg's decoder compiled to WebAssembly. This needs a one-time build step; see [Software HEVC decoder](#software-hevc-decoder).
 - **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen.
@@ -37,7 +38,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
-Not everything in these containers will play. WebCodecs uses the same video decoders as the browser, so it adds formats, not codecs. Videos using codecs the browser can't decode won't play either way: MPEG-2 (most `.mpeg`/`.mpg` files), DivX/Xvid (most `.avi` files), or HEVC on devices without hardware support. DTS and TrueHD audio aren't supported.
+Not everything in these containers will play. WebCodecs uses the same video decoders as the browser, so it adds formats, not codecs. Videos using codecs the browser can't decode won't play either way: MPEG-2 (most `.mpeg`/`.mpg` files), DivX/Xvid (most `.avi` files), DTS and TrueHD audio aren't supported.
 
 ## Browser support
 
@@ -86,6 +87,8 @@ pnpm format    # format with Prettier
 | `src/media-session.js` | Media keys and OS media controls                                               |
 | `src/subtitles.js`     | Subtitle loading (`.srt` is converted to WebVTT)                               |
 | `src/webcodecs.js`     | WebCodecs player for files the `<video>` element can't open                    |
+| `src/hevc/`            | Software HEVC decoder: Mediabunny integration, Web Worker, build output        |
+| `wasm/hevc/`           | HEVC decoder source bridge (`bridge.c`) and build script                       |
 | `src/capabilities.js`  | Codec detection and decoding checks                                            |
 | `src/screens.js`       | Fullscreen and screen choice                                                   |
 | `src/audio-output.js`  | Audio output choice                                                            |
@@ -96,6 +99,30 @@ pnpm format    # format with Prettier
 | `vite.config.js`       | Vite and PWA manifest config                                                   |
 
 To add a video format, add it to `src/video-types.js`; the file picker, file handlers and share target all pick it up.
+
+### Software HEVC decoder
+
+Browsers only decode HEVC in hardware. For devices without that, the app can decode it in software with FFmpeg's HEVC decoder, compiled to WebAssembly (with SIMD) and run in a Web Worker. Hardware decoding is always used where it works.
+
+The decoder is built from source and committed as `src/hevc/build/hevc.js`. Without that file the app still builds and runs; HEVC then only plays with hardware decoding. To build it you need [Emscripten](https://emscripten.org/docs/getting_started/downloads.html), or Docker/Podman:
+
+```sh
+# With Emscripten installed
+source /path/to/emsdk/emsdk_env.sh
+wasm/hevc/build.sh
+
+# Or in a container
+podman run --rm -v "$PWD":/src -w /src docker.io/emscripten/emsdk:latest wasm/hevc/build.sh
+```
+
+The script fetches FFmpeg (pinned to `n9.1`), builds only the HEVC decoder, and links it with `wasm/hevc/bridge.c`.
+
+Limits of software decoding:
+
+- It runs on one CPU core. Expect 1080p to play smoothly on a recent desktop CPU; 4K usually won't.
+- 10-bit video is shown as 8-bit, and HDR isn't tone-mapped, so HDR videos look washed out.
+- Only 4:2:0 video (practically all HEVC files) is supported.
+- HEVC is covered by patents. Before distributing this decoder publicly, check whether you need a license.
 
 ## License
 

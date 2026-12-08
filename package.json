@@ -15,6 +15,7 @@
   },
   "name": "@lucienimmink/open-video",
   "version": "1.0.0",
+  "type": "module",
   "description": "Open videos in a browser",
   "author": "Lucien Immink",
   "license": "MIT",

@@ -8,12 +8,20 @@ export default {
     // only loaded for files with AC-3 / E-AC-3 audio.
     chunkSizeWarningLimit: 1300,
   },
+  worker: {
+    // The HEVC worker loads its decoder with a dynamic import.
+    format: 'es',
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.js',
+      injectManifest: {
+        // Precache the WebAssembly decoders too, so they work offline.
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+      },
       includeAssets: ['favicon.ico'],
       devOptions: {
         enabled: true,

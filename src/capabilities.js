@@ -76,7 +76,9 @@ export async function describePlaybackError(file, video) {
     return `This browser can't play ${extensionOf(file.name) || file.type} files`;
   }
   const result = await checkDecoding(file);
-  if (result && !result.supported) {
+  // Chromium on Linux can report HEVC as supported without being able to
+  // decode it, so a failed HEVC file is taken as unsupported.
+  if (result && (!result.supported || result.codec === 'HEVC')) {
     return `This browser can't decode ${result.codec} video (${file.name})`;
   }
   return `Error occurred while trying to play ${file.name}`;

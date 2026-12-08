@@ -1,6 +1,7 @@
 // WebCodecs playback for files the <video> element can't open by itself:
-// containers it doesn't read (MPEG-TS) and audio it can't decode (AC-3 and
-// E-AC-3, decoded in WebAssembly). Mediabunny demuxes the file and drives the
+// containers it doesn't read (MPEG-TS), audio it can't decode (AC-3 and
+// E-AC-3, decoded in WebAssembly) and HEVC video on devices without a
+// hardware decoder (decoded in WebAssembly, see src/hevc/). Mediabunny demuxes the file and drives the
 // WebCodecs decoders.
 //
 // Decoded frames are drawn on a canvas and audio goes through Web Audio. Both
@@ -13,6 +14,7 @@ import {
   AudioBufferSink,
   BlobSource,
   CanvasSink,
+  EncodedPacketSink,
   Input,
 } from 'mediabunny';
 
@@ -30,6 +32,45 @@ const registerAc3 = () =>
     m.registerAc3Decoder(),
   ));
 
+// HEVC without a hardware decoder: decode in software (src/hevc/), if that
+// decoder has been built. Registered only when needed, so hardware decoding
+// always wins where it exists.
+async function useSoftwareHevc(videoTrack) {
+  if ((await videoTrack.getCodec()) !== 'hevc') return false;
+  if (await canDecodeNatively(videoTrack)) return false;
+  const { registerHevcDecoder } = await import('./hevc/decoder.js');
+  return registerHevcDecoder();
+}
+
+// Decodes the first keyframe to find out for sure. Asking isn't enough:
+// Mediabunny's canDecode() and Chromium's isConfigSupported() can both say
+// yes to HEVC on Linux, after which configure() fails.
+async function canDecodeNatively(videoTrack) {
+  const config = await videoTrack.getDecoderConfig();
+  if (!config || !(await VideoDecoder.isConfigSupported(config)).supported)
+    return false;
+  const packet = await new EncodedPacketSink(videoTrack).getFirstKeyPacket();
+  if (!packet) return false;
+  let decoded = false;
+  const decoder = new VideoDecoder({
+    output: frame => {
+      decoded = true;
+      frame.close();
+    },
+    error: () => {},
+  });
+  try {
+    decoder.configure(config);
+    decoder.decode(packet.toEncodedVideoChunk());
+    await decoder.flush();
+    return decoded;
+  } catch {
+    return false;
+  } finally {
+    if (decoder.state !== 'closed') decoder.close();
+  }
+}
+
 const openInput = file =>
   new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
 
@@ -42,6 +83,8 @@ export async function needsWebCodecs(file) {
     const format = (await input.getFormat()).name.toLowerCase();
     const audio = await input.getPrimaryAudioTrack();
     if (audio && WASM_AUDIO_CODECS.has(await audio.getCodec())) return true;
+    const video = await input.getPrimaryVideoTrack();
+    if (video && (await useSoftwareHevc(video))) return true;
     return ![...NATIVE_CONTAINERS].some(name => format.includes(name));
   } catch {
     return false;
@@ -57,7 +100,13 @@ export class WebCodecsPlayer extends EventTarget {
     try {
       if (!(await input.canRead())) throw new Error('Unreadable');
       const videoTrack = await input.getPrimaryVideoTrack();
-      if (!videoTrack || !(await videoTrack.canDecode()))
+      if (
+        !videoTrack ||
+        !(
+          (await useSoftwareHevc(videoTrack)) ||
+          (await canDecodeNatively(videoTrack))
+        )
+      )
         throw new Error('No video');
       let audioTrack = await input.getPrimaryAudioTrack();
       if (audioTrack && WASM_AUDIO_CODECS.has(await audioTrack.getCodec()))
