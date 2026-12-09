@@ -1,6 +1,12 @@
 import { VitePWA } from 'vite-plugin-pwa';
 import { ACCEPT, VIDEO_TYPES } from './src/shared/video-types.js';
 import { SHARE_ACTION } from './src/shared/share-target.js';
+import {
+  APP_SHORTCUTS,
+  SHORTCUT_ICON_SIZE,
+  shortcutIconPath,
+  shortcutURL,
+} from './src/shared/app-shortcuts.js';
 
 export default {
   build: {
@@ -51,6 +57,17 @@ export default {
             launch_type: 'single-client',
           },
         ],
+        shortcuts: APP_SHORTCUTS.map(({ action, icon, ...shortcut }) => ({
+          ...shortcut,
+          url: shortcutURL(action),
+          icons: [
+            {
+              src: shortcutIconPath(action),
+              sizes: `${SHORTCUT_ICON_SIZE}x${SHORTCUT_ICON_SIZE}`,
+              type: 'image/png',
+            },
+          ],
+        })),
         share_target: {
           action: SHARE_ACTION,
           method: 'POST',

@@ -16,7 +16,21 @@ test('has a complete manifest', async ({ page, request }) => {
   );
   expect(manifest.file_handlers[0].accept).toHaveProperty('video/mp4');
   expect(manifest.share_target).toMatchObject({ method: 'POST' });
-  for (const { src } of [...manifest.icons, ...manifest.screenshots]) {
+  expect(manifest.shortcuts.map(shortcut => shortcut.url)).toEqual([
+    '/?action=previous',
+    '/?action=play-pause',
+    '/?action=next',
+    '/?action=mute',
+    '/?action=open-file',
+    '/?action=open-folder',
+  ]);
+  const shortcutIcons = manifest.shortcuts.flatMap(shortcut => shortcut.icons);
+  expect(shortcutIcons).toHaveLength(manifest.shortcuts.length);
+  for (const { src } of [
+    ...manifest.icons,
+    ...manifest.screenshots,
+    ...shortcutIcons,
+  ]) {
     expect((await request.get(src)).ok(), src).toBe(true);
   }
 });

@@ -1,5 +1,5 @@
 // The ways files reach the player: file and folder pickers, drag and drop,
-// the OS (file handlers) and other apps (share target).
+// and other apps (share target). Files from the OS: see ./launch.js.
 import { start } from './dom.js';
 import { flash, report } from './messages.js';
 import { appendSources, playDirectory, playSources } from './playback.js';
@@ -106,14 +106,6 @@ async function playDropped(dataTransfer) {
   else playSources(handles.every(Boolean) ? handles : files);
 }
 
-// Files opened with the installed app from the OS (file handlers).
-function setupLaunchQueue() {
-  if (!('launchQueue' in window)) return;
-  window.launchQueue.setConsumer(({ files }) => {
-    if (files?.length) playSources(files);
-  });
-}
-
 // Web Share Target: the service worker stashed the shared file in a cache.
 async function playSharedFile() {
   history.replaceState(null, '', '/');
@@ -131,6 +123,5 @@ async function playSharedFile() {
 export function setupOpenFiles() {
   setupPickers();
   setupDragAndDrop();
-  setupLaunchQueue();
   if (new URLSearchParams(location.search).has('shared')) playSharedFile();
 }

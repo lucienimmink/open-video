@@ -22,6 +22,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Plays more formats with WebCodecs**: files the browser's own player can't open are decoded in the app instead. This covers MPEG-TS recordings (`.ts`, `.m2ts`, `.mts`) and videos with AC-3 / E-AC-3 (Dolby Digital) audio, common in `.mkv` and `.mp4` movie files. This happens automatically; turn on [debug info](#debug-info) to see when.
 - **H.265 / HEVC everywhere**: on devices without a hardware HEVC decoder (common on Linux), HEVC video is decoded in software, using FFmpeg's decoder compiled to WebAssembly. This needs a one-time build step; see [Software HEVC decoder](#software-hevc-decoder).
 - **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
+- **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next, mute/unmute, open file and open folder. They control the running app instead of opening a new window.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
 - **Works offline** after the first visit.
@@ -85,19 +86,20 @@ Playing MPEG-TS or AC-3 files with WebCodecs takes about 3 MB of JavaScript memo
 
 Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or selected file works in any modern browser; the other features need a Chromium-based browser and are skipped or explained where they're missing.
 
-| Feature                          | API                                                                                                             |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Open files from the OS           | [File Handling](https://developer.chrome.com/docs/capabilities/web-apis/file-handling)                          |
-| Reuse the open window            | [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler)                                 |
-| Folders, recently played         | [File System Access](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access)                |
-| Media keys and OS media controls | [Media Session](https://developer.mozilla.org/docs/Web/API/Media_Session_API)                                   |
-| Picture-in-picture               | [Document Picture-in-Picture](https://developer.chrome.com/docs/web-platform/document-picture-in-picture)       |
-| Fullscreen on a chosen screen    | [Window Management](https://developer.chrome.com/docs/capabilities/web-apis/window-management)                  |
-| Choose audio output              | [Audio Output Devices](https://developer.mozilla.org/docs/Web/API/Audio_Output_Devices_API)                     |
-| Play more formats                | [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API), via [Mediabunny](https://mediabunny.dev) |
-| Playback checks                  | [Media Capabilities](https://developer.mozilla.org/docs/Web/API/Media_Capabilities_API)                         |
-| Share to the app                 | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)                    |
-| Title-bar layout                 | [Window Controls Overlay](https://developer.chrome.com/docs/capabilities/window-controls-overlay)               |
+| Feature                          | API                                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open files from the OS           | [File Handling](https://developer.chrome.com/docs/capabilities/web-apis/file-handling)                                                                           |
+| Reuse the open window            | [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler)                                                                                  |
+| Folders, recently played         | [File System Access](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access)                                                                 |
+| Media keys and OS media controls | [Media Session](https://developer.mozilla.org/docs/Web/API/Media_Session_API)                                                                                    |
+| Picture-in-picture               | [Document Picture-in-Picture](https://developer.chrome.com/docs/web-platform/document-picture-in-picture)                                                        |
+| Fullscreen on a chosen screen    | [Window Management](https://developer.chrome.com/docs/capabilities/web-apis/window-management)                                                                   |
+| Choose audio output              | [Audio Output Devices](https://developer.mozilla.org/docs/Web/API/Audio_Output_Devices_API)                                                                      |
+| Play more formats                | [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API), via [Mediabunny](https://mediabunny.dev)                                                  |
+| Playback checks                  | [Media Capabilities](https://developer.mozilla.org/docs/Web/API/Media_Capabilities_API)                                                                          |
+| App shortcuts                    | [Manifest shortcuts](https://developer.mozilla.org/docs/Web/Manifest/shortcuts), [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler) |
+| Share to the app                 | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)                                                                     |
+| Title-bar layout                 | [Window Controls Overlay](https://developer.chrome.com/docs/capabilities/window-controls-overlay)                                                                |
 
 ### Permission prompts
 
@@ -112,18 +114,19 @@ Requires Node 26 and [pnpm](https://pnpm.io) 12. Volta users get the pinned vers
 
 ```sh
 pnpm install
-pnpm start        # dev server, service worker enabled
-pnpm build        # production build in dist/
-pnpm preview      # serve the production build
-pnpm format       # format with Prettier
-pnpm test         # unit and end-to-end tests
-pnpm screenshots  # retake the screenshots
+pnpm start          # dev server, service worker enabled
+pnpm build          # production build in dist/
+pnpm preview        # serve the production build
+pnpm format         # format with Prettier
+pnpm test           # unit and end-to-end tests
+pnpm screenshots    # retake the screenshots
+pnpm shortcut-icons # redraw the app shortcut icons
 ```
 
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
@@ -132,6 +135,8 @@ The tests need an installed Chrome or Chromium: Playwright's own Chromium can't 
 ### Screenshots
 
 `pnpm screenshots` retakes the screenshots in `public/` (used by the web app manifest and this README) and `docs/screenshots/` (this README only), with the same browser and server as the end-to-end tests. The script is `tests/screenshots/screenshots.spec.js`. It needs [FFmpeg](https://ffmpeg.org) once, to render the Mandelbrot video into `.tmp/screenshots/`.
+
+`pnpm shortcut-icons` redraws the app shortcut icons in `public/shortcuts/` from the app's own icons (`src/lib/icons.js`), in the same browser. Run it after changing a shortcut (`src/shared/app-shortcuts.js`) or its icon.
 
 ### Debug info
 
@@ -153,7 +158,8 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/keyboard.js`         | Keyboard shortcuts and the shortcut overlay                                             |
 | `src/app/mouse.js`            | Mouse input on the video: click, double-click, wheel for volume                         |
 | `src/app/media-keys.js`       | Media keys and OS media controls                                                        |
-| `src/app/open-files.js`       | File and folder pickers, drag and drop, file handlers, share target                     |
+| `src/app/open-files.js`       | File and folder pickers, drag and drop, share target                                    |
+| `src/app/launch.js`           | Launches of the installed app: file handlers and app shortcuts                          |
 | `src/app/start-screen.js`     | Start screen and recently played files                                                  |
 | `src/app/subtitle-overlay.js` | Subtitle rendering                                                                      |
 | `src/app/messages.js`         | Banner messages and the on-screen display                                               |
@@ -162,7 +168,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/preferences.js`      | Remembered settings (volume, fit, debug)                                                |
 | `src/app/dom.js`              | The page's elements                                                                     |
 | `src/lib/`                    | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
-| `src/shared/`                 | Video formats and share-target constants, shared by the page, service worker and config |
+| `src/shared/`                 | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
 | `src/webcodecs/`              | WebCodecs player for files the `<video>` element can't open                             |
 | `src/webcodecs/hevc/`         | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
 | `wasm/hevc/`                  | HEVC decoder source bridge (`bridge.c`) and build script                                |

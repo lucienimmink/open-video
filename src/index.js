@@ -14,6 +14,7 @@ import { handleKeydown, setupKeyboard } from './app/keyboard.js';
 import { setupStats } from './app/stats.js';
 import { handleWheel, setupMouse } from './app/mouse.js';
 import { setupPlaylist } from './app/playlist.js';
+import { setupLaunch } from './app/launch.js';
 
 setupMessages();
 setupPlayback();
@@ -32,3 +33,4 @@ setupStats();
 setupPlaylist();
 setupStartScreen();
 setupOpenFiles();
+setupLaunch();
