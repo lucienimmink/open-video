@@ -5,7 +5,8 @@ import { flash, report } from './messages.js';
 import * as commands from './commands.js';
 import { SEEK_STEP, VOLUME_STEP } from './commands.js';
 import { next, previous } from './playback.js';
-import { openFiles } from './open-files.js';
+import { addFiles, openFiles, openFolder } from './open-files.js';
+import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleDebug } from './stats.js';
 
 // Shortcuts that need a video. An action may return an icon to flash.
@@ -20,6 +21,8 @@ const playerActions = {
   p: commands.togglePictureInPicture,
   z: commands.cycleFit,
   c: commands.toggleSubtitles,
+  l: () => togglePlaylist(),
+  '+': () => report(addFiles()),
   1: () => commands.sizeToVideo(0.75),
   2: () => commands.sizeToVideo(1),
   3: () => commands.sizeToVideo(1.5),
@@ -31,6 +34,7 @@ const appActions = {
   D: toggleDebug, // not in the shortcut list: it's for debugging
   '?': () => toggleShortcuts(),
   o: () => report(openFiles()),
+  O: () => report(openFolder()),
   f: commands.toggleFullscreen,
   s: commands.chooseScreen,
   a: commands.chooseAudioOutput,
@@ -49,6 +53,10 @@ export function handleKeydown(event) {
   if (document.querySelector('dialog[open]')) return;
   if (event.key === 'Escape' && !shortcutsOverlay.hidden) {
     toggleShortcuts(false);
+    return;
+  }
+  if (event.key === 'Escape' && isPlaylistOpen()) {
+    togglePlaylist(false);
     return;
   }
   if (inFormControl(event.target)) return;

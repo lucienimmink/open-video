@@ -1,25 +1,33 @@
 // Playback history in IndexedDB: resume positions for every file, plus the
-// file handle (when there is one) so recent files can be reopened.
+// file handle (when there is one) so recent files can be reopened; and the
+// playlist, so it can be continued after a restart.
 const DB_NAME = 'open-video';
 const STORE = 'files';
+const STATE_STORE = 'state';
+const PLAYLIST_KEY = 'playlist';
 const RECENT_LIMIT = 10;
 const HISTORY_LIMIT = 100;
 
 let dbPromise;
 const openDb = () =>
   (dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () =>
-      request.result.createObjectStore(STORE, { keyPath: 'key' });
+    const request = indexedDB.open(DB_NAME, 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      for (const name of [STORE, STATE_STORE]) {
+        if (!db.objectStoreNames.contains(name))
+          db.createObjectStore(name, { keyPath: 'key' });
+      }
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   }));
 
-async function run(mode, fn) {
+async function run(mode, fn, storeName = STORE) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
-    const request = fn(tx.objectStore(STORE));
+    const tx = db.transaction(storeName, mode);
+    const request = fn(tx.objectStore(storeName));
     tx.oncomplete = () => resolve(request?.result);
     tx.onerror = tx.onabort = () => reject(tx.error);
   });
@@ -67,3 +75,36 @@ export const recentFiles = async () =>
     .slice(0, RECENT_LIMIT);
 
 export const forgetFile = key => run('readwrite', store => store.delete(key));
+
+// --- Playlist ----------------------------------------------------------------
+
+// Saves the playlist: entries of { source, subtitle, folder } handles, and
+// the index of the one playing. Files without a handle can't be reopened
+// later, so they are left out.
+export function savePlaylist(entries, index) {
+  const current = entries[index];
+  const saved = entries
+    .filter(entry => !(entry.source instanceof File))
+    .map(({ source, subtitle, folder }) => ({
+      source,
+      subtitle: subtitle instanceof File ? undefined : subtitle,
+      folder,
+    }));
+  if (!saved.length) return clearPlaylist();
+  const savedIndex = Math.max(
+    0,
+    saved.findIndex(entry => entry.source === current?.source),
+  );
+  return run(
+    'readwrite',
+    store =>
+      store.put({ key: PLAYLIST_KEY, entries: saved, index: savedIndex }),
+    STATE_STORE,
+  );
+}
+
+export const loadPlaylist = () =>
+  run('readonly', store => store.get(PLAYLIST_KEY), STATE_STORE);
+
+export const clearPlaylist = () =>
+  run('readwrite', store => store.delete(PLAYLIST_KEY), STATE_STORE);

@@ -10,6 +10,8 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 
 - **Open videos** with the Open video button, by dropping them anywhere in the window, or (once installed) from your operating system's "Open with" menu.
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other.
+- **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
+- **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
 - **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
 - **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume.
@@ -32,7 +34,10 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | ← / →             | Seek back / forward 5 seconds                               |
 | ↑ / ↓             | Volume up / down                                            |
 | Mouse wheel       | Volume up / down                                            |
-| Shift+N / Shift+P | Next / previous video in the folder                         |
+| Shift+N / Shift+P | Next / previous video in the playlist                       |
+| L                 | Show / hide the playlist                                    |
+| +                 | Add videos to the end of the playlist                       |
+| Alt+↑ / Alt+↓     | Move the focused video up / down in the playlist            |
 | Z                 | Fill window (crop) / fit (black bars) / stretch; remembered |
 | 1 / 2 / 3 / 4     | Window size 75% / 100% / 150% / 200% of the video           |
 | C                 | Subtitles on / off                                          |
@@ -41,6 +46,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | S                 | Fullscreen on a chosen screen                               |
 | A                 | Choose audio output                                         |
 | O                 | Open video                                                  |
+| Shift+O           | Open folder                                                 |
 | ?                 | Show / hide this list of shortcuts (Esc also hides it)      |
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
@@ -92,6 +98,7 @@ Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or s
 - **Choosing a screen** (S) asks for permission to see your connected displays.
 - **Choosing an audio output** (A) asks for microphone permission in Chrome and Edge: they only list output devices after that permission is granted. The microphone is released immediately and nothing is recorded.
 - **Recently played** files may ask to re-allow access when reopened, unless the browser remembers file permissions for the installed app.
+- **Continuing a playlist** asks the same, once for each folder the videos came from and once for each video opened on its own. Videos opened without file access (dropped from an archive, shared from another app, or picked in a browser without File System Access) can't be reopened, so they aren't saved in the playlist.
 
 ## Development
 
@@ -109,7 +116,7 @@ pnpm test      # unit and end-to-end tests
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, remembered settings, debug info, and the installed app (manifest, offline use, share target).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
@@ -129,6 +136,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/playback.js`         | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions   |
 | `src/app/commands.js`         | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback   |
 | `src/app/controls.js`         | The control bar                                                                         |
+| `src/app/playlist.js`         | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist |
 | `src/app/keyboard.js`         | Keyboard shortcuts and the shortcut overlay                                             |
 | `src/app/mouse.js`            | Mouse input on the video: click, double-click, wheel for volume                         |
 | `src/app/media-keys.js`       | Media keys and OS media controls                                                        |

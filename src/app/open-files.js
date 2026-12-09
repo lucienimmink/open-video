@@ -1,8 +1,8 @@
 // The ways files reach the player: file and folder pickers, drag and drop,
 // the OS (file handlers) and other apps (share target).
 import { start } from './dom.js';
-import { report } from './messages.js';
-import { playDirectory, playSources } from './playback.js';
+import { flash, report } from './messages.js';
+import { appendSources, playDirectory, playSources } from './playback.js';
 import {
   ACCEPT_WITH_SUBTITLES,
   SUBTITLE_TYPES,
@@ -10,12 +10,11 @@ import {
 } from '../shared/video-types.js';
 import { SHARED_CACHE, SHARED_KEY } from '../shared/share-target.js';
 
-export async function openFiles() {
-  if (!('showOpenFilePicker' in window)) {
-    start.fileInput.click();
-    return;
-  }
-  const handles = await window.showOpenFilePicker({
+// What the fallback file input does with its files: play or add them.
+let inputAppends = false;
+
+const pickFiles = () =>
+  window.showOpenFilePicker({
     id: 'videos',
     multiple: true,
     types: [
@@ -25,27 +24,56 @@ export async function openFiles() {
       },
     ],
   });
-  playSources(handles);
+
+function openFileInput(append) {
+  inputAppends = append;
+  start.fileInput.click();
 }
 
-async function openFolder() {
+export async function openFiles() {
+  if (!('showOpenFilePicker' in window)) return openFileInput(false);
+  playSources(await pickFiles());
+}
+
+export const folderPickerSupported = 'showDirectoryPicker' in window;
+
+export async function openFolder() {
+  if (!folderPickerSupported) {
+    throw new Error('This browser can’t open folders: drop one instead');
+  }
   await playDirectory(await window.showDirectoryPicker({ id: 'video-folder' }));
 }
+
+// Adds videos to the end of the playlist.
+export async function addFiles() {
+  if (!('showOpenFilePicker' in window)) return openFileInput(true);
+  announceAdded(appendSources(await pickFiles()));
+}
+
+const announceAdded = count =>
+  count &&
+  flash('list-add', count === 1 ? 'Added 1 video' : `Added ${count} videos`);
 
 function setupPickers() {
   const { fileInput, openFiles: filesButton, openFolder: folderButton } = start;
   fileInput.accept = ACCEPT_WITH_SUBTITLES.join(',');
   fileInput.addEventListener('change', () => {
-    playSources([...fileInput.files]);
+    const files = [...fileInput.files];
+    if (inputAppends) announceAdded(appendSources(files));
+    else playSources(files);
     fileInput.value = '';
   });
   filesButton.addEventListener('click', () => report(openFiles()));
-  folderButton.hidden = !('showDirectoryPicker' in window);
+  folderButton.hidden = !folderPickerSupported;
   folderButton.addEventListener('click', () => report(openFolder()));
 }
 
+// Only files from outside count: dragging a playlist row is not a drop.
+const hasFiles = dataTransfer => dataTransfer?.types.includes('Files');
+
 function setupDragAndDrop() {
   window.addEventListener('dragover', event => {
+    if (!hasFiles(event.dataTransfer)) return;
     event.preventDefault();
     document.body.classList.add('dropping');
   });
@@ -53,6 +81,7 @@ function setupDragAndDrop() {
     if (!event.relatedTarget) document.body.classList.remove('dropping');
   });
   window.addEventListener('drop', event => {
+    if (!hasFiles(event.dataTransfer)) return;
     event.preventDefault();
     document.body.classList.remove('dropping');
     report(playDropped(event.dataTransfer));

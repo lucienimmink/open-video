@@ -11,13 +11,15 @@ export function setupMediaKeys() {
     next,
     enterPictureInPicture,
   });
-  session.on('load', () =>
+  // Reordering the playlist can change what is next.
+  session.on('load playlistchange', () => {
+    if (!session.file) return;
     mediaSession.update({
       title: session.file.name,
       hasPrevious: session.hasPrevious,
       hasNext: session.hasNext,
-    }),
-  );
+    });
+  });
   session.on('play pause', () => {
     mediaSession.updateState();
     mediaSession.updatePosition();

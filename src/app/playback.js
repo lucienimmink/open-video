@@ -8,6 +8,7 @@ import { getPosition, rememberFile, savePosition } from '../lib/storage.js';
 import { addSubtitles, clearSubtitles } from '../lib/subtitles.js';
 import { checkDecoding, describePlaybackError } from '../lib/capabilities.js';
 import { formatTime } from '../lib/format.js';
+import { moved, shuffled } from '../lib/playlist-order.js';
 import { loadWebCodecs, webCodecsSupported } from '../webcodecs/index.js';
 
 const MEDIA_EVENTS = [
@@ -36,27 +37,89 @@ const handleOf = source => (source instanceof File ? null : source);
 
 // --- Playlist ------------------------------------------------------------
 
-// Plays a list of handles or Files: videos become the playlist, subtitle
-// files are paired with the video of the same name. Subtitles on their own
-// are added to the video that is playing.
-export function playSources(sources) {
+// Turns handles or Files into playlist entries: videos, each with the
+// subtitle file of the same name, if any. `folder` is the directory handle
+// they came from, kept so access to them can be asked for in one go after a
+// restart.
+function toEntries(sources, folder) {
   const subtitles = sources.filter(source => isSubtitle(source.name));
-  const videos = sources.filter(source => !isSubtitle(source.name));
-  if (!videos.length) {
-    if (subtitles.length && session.file) {
-      loadSubtitles(subtitles[0]).then(ok => ok && flash('subtitles'));
-    }
-    return;
+  return sources
+    .filter(source => !isSubtitle(source.name))
+    .map(source => ({
+      source,
+      subtitle: matchSubtitle(source, subtitles),
+      folder,
+    }));
+}
+
+// Subtitles on their own are added to the video that is playing. Returns
+// whether the sources were only subtitles.
+function onlySubtitles(sources) {
+  if (sources.some(source => !isSubtitle(source.name))) return false;
+  if (sources.length && session.file) {
+    loadSubtitles(sources[0]).then(ok => ok && flash('subtitles'));
   }
-  session.playlist = videos.map(source => ({
-    source,
-    subtitle: matchSubtitle(source, subtitles),
-  }));
+  return true;
+}
+
+// Plays a list of handles or Files: the videos become the playlist.
+export function playSources(sources, { folder } = {}) {
+  if (onlySubtitles(sources)) return;
+  setPlaylist(toEntries(sources, folder));
   playIndex(0);
 }
 
+// Adds videos to the end of the playlist; plays them if nothing is playing.
+// Returns how many videos were added.
+export function appendSources(sources, { folder } = {}) {
+  if (onlySubtitles(sources)) return 0;
+  const entries = toEntries(sources, folder);
+  if (!session.file) {
+    setPlaylist(entries);
+    playIndex(0);
+  } else {
+    setPlaylist([...session.playlist, ...entries]);
+  }
+  return entries.length;
+}
+
+// Plays a saved playlist from the entry at `index`.
+export function playEntries(entries, index) {
+  setPlaylist(entries);
+  playIndex(index);
+}
+
+// Changes the playlist, keeping the entry that plays (if it is still there).
+function setPlaylist(entries) {
+  const current = session.playlist[session.index];
+  session.playlist = entries;
+  session.index = entries.indexOf(current);
+  session.emit('playlistchange');
+}
+
+export function moveEntry(from, to) {
+  setPlaylist(moved(session.playlist, from, to));
+}
+
+// Shuffles the playlist, with the video that plays first.
+export function shufflePlaylist() {
+  setPlaylist(shuffled(session.playlist, session.playlist[session.index]));
+}
+
+// Removes an entry. Removing the one that plays goes on with the next one,
+// or the previous one at the end of the list; removing the last one stops.
+export function removeEntry(index) {
+  const removingCurrent = index === session.index;
+  setPlaylist(session.playlist.filter((_, i) => i !== index));
+  if (!removingCurrent) return;
+  if (!session.playlist.length) stopPlayback();
+  else playIndex(Math.min(index, session.playlist.length - 1));
+}
+
+export const playEntry = index => playIndex(index);
+
 // Plays the videos in a folder, in name order, with their subtitles.
-export async function playDirectory(directory) {
+export async function playDirectory(directory, { append = false } = {}) {
   const entries = [];
   for await (const entry of directory.values()) {
     if (entry.kind !== 'file') continue;
@@ -66,7 +129,10 @@ export async function playDirectory(directory) {
     showMessage(`No videos found in ${directory.name}`);
     return;
   }
-  playSources(entries.sort((a, b) => collator.compare(a.name, b.name)));
+  const sorted = entries.sort((a, b) => collator.compare(a.name, b.name));
+  return append
+    ? appendSources(sorted, { folder: directory })
+    : playSources(sorted, { folder: directory });
 }
 
 // Both return whether there was a video to go to.
@@ -91,6 +157,7 @@ async function playIndex(index) {
   const entry = session.playlist[index];
   if (!entry) return;
   session.index = index;
+  session.emit('playlistchange');
   try {
     await load(await toFile(entry.source), handleOf(entry.source));
   } catch (error) {
@@ -172,6 +239,20 @@ async function startWebCodecs(file, { preferSoftware = false, position } = {}) {
   if (position) player.currentTime = position;
   await player.play();
   return true;
+}
+
+// Stops playing and goes back to the start screen.
+function stopPlayback() {
+  saveCurrentPosition();
+  stopWebCodecs();
+  session.file = null;
+  session.index = -1;
+  setObjectUrl(null);
+  video.removeAttribute('src');
+  video.load();
+  clearSubtitles(video);
+  session.emit('playlistchange');
+  session.emit('stop');
 }
 
 function stopWebCodecs() {

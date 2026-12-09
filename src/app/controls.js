@@ -156,7 +156,7 @@ export function setupControls() {
   setupButtons();
   setupSliders();
   session.on(
-    'loadedmetadata durationchange play pause timeupdate seeked subtitleschange',
+    'loadedmetadata durationchange play pause timeupdate seeked subtitleschange playlistchange',
     updateControls,
   );
   document.addEventListener('fullscreenchange', updateControls);

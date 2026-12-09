@@ -16,6 +16,9 @@ export const start = {
   fileInput: $('input[type=file]'),
   openFiles: $('[data-action=open-files]'),
   openFolder: $('[data-action=open-folder]'),
+  savedPlaylist: $('.saved-playlist'),
+  savedPlaylistOpen: $('.saved-playlist-open'),
+  savedPlaylistForget: $('.saved-playlist-forget'),
   recent: $('.recent'),
   recentList: $('.recent-list'),
   shortcuts: $('.shortcuts dl'),
@@ -32,6 +35,7 @@ export const controls = {
   next: $('.control-next'),
   mute: $('.control-mute'),
   subtitles: $('.control-subtitles'),
+  playlist: $('.control-playlist'),
   pip: $('.control-pip'),
   fullscreen: $('.control-fullscreen'),
 };
@@ -43,3 +47,12 @@ export const dialogs = {
 
 export const stats = $('.stats');
 export const shortcutsOverlay = $('.shortcuts-overlay');
+
+export const playlistPanel = {
+  root: $('.playlist-panel'),
+  count: $('.playlist-count'),
+  shuffle: $('.playlist-shuffle'),
+  add: $('.playlist-add'),
+  close: $('.playlist-close'),
+  list: $('.playlist-list'),
+};

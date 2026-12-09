@@ -7,12 +7,13 @@
 //   stop             playback ended for good: back to the start screen
 //   enginechange     switched between the <video> element and WebCodecs
 //   subtitleschange  subtitles were added, shown or hidden
+//   playlistchange   the playlist, or the entry that plays, changed
 import { video } from './dom.js';
 
 class Session extends EventTarget {
   // Videos to play in order. An entry's source is a FileSystemFileHandle,
   // or a File when the browser gave no handle; `subtitle` is the matching
-  // subtitle source, if any.
+  // subtitle source, if any; `folder` the directory handle it came from.
   playlist = [];
   index = -1;
   file = null;

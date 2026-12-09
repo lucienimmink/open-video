@@ -267,14 +267,17 @@ body:not(.idle) .start {
   gap: 12px;
   margin: 24px 0 36px;
 }
+.saved-playlist,
 .recent,
 .shortcuts {
   width: min(560px, 100%);
   text-align: start;
 }
+.saved-playlist,
 .recent {
   margin-bottom: 24px;
 }
+.saved-playlist h2,
 .recent h2 {
   margin: 0 0 12px;
 }
@@ -293,6 +296,7 @@ body:not(.idle) .start {
 .boxed-list > li + li {
   box-shadow: inset 0 1px var(--separator);
 }
+.saved-playlist-list li,
 .recent-list li {
   display: flex;
   align-items: center;
@@ -597,6 +601,126 @@ body:not(.idle):not(.pointer-active):not(.paused) {
   box-shadow:
     0 0 0 1px rgb(0 0 6 / 15%),
     0 1px 3px rgb(0 0 6 / 30%);
+}
+
+/* --- Playlist panel (L) ----------------------------------------------------- */
+
+.playlist-panel {
+  position: fixed;
+  top: calc(env(titlebar-area-height, 0px) + 12px);
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 24px));
+  /* Leaves room for the control bar below. */
+  max-height: calc(100vh - env(titlebar-area-height, 0px) - 84px);
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: var(--radius-card);
+  background: var(--osd-bg);
+  color: var(--osd-fg);
+  backdrop-filter: blur(12px);
+}
+.playlist-panel[hidden],
+.idle .playlist-panel {
+  display: none;
+}
+.playlist-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 6px 10px;
+}
+.playlist-heading {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.playlist-heading h2 {
+  margin: 0;
+}
+.playlist-header button[hidden] {
+  display: none;
+}
+.playlist-list {
+  overflow: auto;
+  border-radius: var(--radius-button);
+  background: none;
+  box-shadow: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
+}
+.playlist-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--radius-button);
+}
+.playlist-list li + li {
+  box-shadow: none;
+}
+.playlist-list li:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.playlist-list li.dragging {
+  opacity: 0.4;
+}
+.playlist-list li.drop-before {
+  box-shadow: inset 0 2px var(--accent-bg);
+}
+.playlist-list li.drop-after {
+  box-shadow: inset 0 -2px var(--accent-bg);
+}
+.playlist-handle {
+  display: flex;
+  padding: 0 2px 0 6px;
+  opacity: var(--dim-opacity);
+  cursor: grab;
+}
+.playlist-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 400;
+  text-align: start;
+}
+.playlist-open:hover,
+.playlist-open:active {
+  background: transparent;
+}
+.playlist-open[aria-current] .row-title {
+  font-weight: 700;
+}
+/* The OSD is dark in both schemes: the dark scheme's accent. */
+.playlist-open[aria-current] .row-subtitle {
+  color: #78aeed;
+  opacity: 1;
+}
+.playlist-remove {
+  margin-inline-end: 4px;
+  opacity: 0;
+}
+.playlist-list li:hover .playlist-remove,
+.playlist-remove:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .playlist-remove {
+    opacity: 1;
+  }
+}
+.playlist-panel button {
+  color: inherit;
 }
 
 /* --- Debug panel (?debug / Shift+D) --------------------------------------------- */

@@ -51,6 +51,24 @@
       </div>
       <input type="file" multiple hidden />
 
+      <section class="saved-playlist hidden" aria-labelledby="playlist-heading">
+        <h2 id="playlist-heading" class="heading">Playlist</h2>
+        <ul class="saved-playlist-list boxed-list">
+          <li>
+            <button type="button" class="recent-open saved-playlist-open">
+              <span class="row-title">Continue playlist</span>
+              <span class="row-subtitle"></span>
+            </button>
+            <button
+              type="button"
+              class="recent-remove saved-playlist-forget flat circular"
+              aria-label="Forget the playlist"
+              title="Forget the playlist"
+            ></button>
+          </li>
+        </ul>
+      </section>
+
       <section class="recent hidden" aria-labelledby="recent-heading">
         <h2 id="recent-heading" class="heading">Recently played</h2>
         <ol class="recent-list boxed-list"></ol>
@@ -68,7 +86,11 @@
           <dt>Mouse wheel</dt>
           <dd>Volume</dd>
           <dt><kbd>Shift</kbd> <kbd>N</kbd> / <kbd>P</kbd></dt>
-          <dd>Next / previous video in the folder</dd>
+          <dd>Next / previous video in the playlist</dd>
+          <dt><kbd>L</kbd></dt>
+          <dd>Show / hide the playlist</dd>
+          <dt><kbd>+</kbd></dt>
+          <dd>Add videos to the playlist</dd>
           <dt><kbd>Z</kbd></dt>
           <dd>Fill / fit / stretch the video</dd>
           <dt><kbd>1</kbd> – <kbd>4</kbd></dt>
@@ -85,6 +107,8 @@
           <dd>Choose audio output</dd>
           <dt><kbd>O</kbd></dt>
           <dd>Open video</dd>
+          <dt><kbd>Shift</kbd> <kbd>O</kbd></dt>
+          <dd>Open folder</dd>
           <dt><kbd>?</kbd></dt>
           <dd>Show / hide keyboard shortcuts</dd>
         </dl>
@@ -154,12 +178,50 @@
       ></button>
       <button
         type="button"
+        class="control-playlist flat circular"
+        aria-label="Playlist"
+        title="Playlist (L)"
+        aria-expanded="false"
+      ></button>
+      <button
+        type="button"
         class="control-pip flat circular"
         aria-label="Picture-in-picture"
         title="Picture-in-picture (P)"
       ></button>
       <button type="button" class="control-fullscreen flat circular"></button>
     </div>
+    <aside
+      class="playlist-panel"
+      aria-labelledby="playlist-panel-heading"
+      hidden
+    >
+      <header class="playlist-header">
+        <div class="playlist-heading">
+          <h2 id="playlist-panel-heading" class="title-4">Playlist</h2>
+          <span class="playlist-count row-subtitle"></span>
+        </div>
+        <button
+          type="button"
+          class="playlist-shuffle flat circular"
+          aria-label="Shuffle"
+          title="Shuffle"
+        ></button>
+        <button
+          type="button"
+          class="playlist-add flat circular"
+          aria-label="Add videos"
+          title="Add videos (+)"
+        ></button>
+        <button
+          type="button"
+          class="playlist-close flat circular"
+          aria-label="Close"
+          title="Close (L)"
+        ></button>
+      </header>
+      <ol class="playlist-list boxed-list"></ol>
+    </aside>
     <section
       class="shortcuts-overlay"
       aria-labelledby="shortcuts-overlay-heading"

@@ -36,6 +36,14 @@ const ICONS = {
     '<path d="M6 2v3a1 1 0 0 1-1 1H2M14 6h-3a1 1 0 0 1-1-1V2M10 14v-3a1 1 0 0 1 1-1h3M2 10h3a1 1 0 0 1 1 1v3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   'picture-in-picture':
     '<rect x="1" y="2.5" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="8" width="5" height="3.5" rx="1"/>',
+  playlist:
+    '<path d="M1.5 3.5h9M1.5 7.5h9M1.5 11.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10 10v5l4.5-2.5z"/>',
+  'list-add':
+    '<path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  shuffle:
+    '<path d="M1.5 4.5h2.5c3.5 0 4.5 7 8 7h2M1.5 11.5h2.5c1.3 0 2.2-1 3-2.3M9.5 6.8c.8-1.3 1.7-2.3 3-2.3h1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 2v5l2.5-2.5zM12.5 9v5l2.5-2.5z"/>',
+  'drag-handle':
+    '<circle cx="6" cy="3.5" r="1.25"/><circle cx="10" cy="3.5" r="1.25"/><circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="6" cy="12.5" r="1.25"/><circle cx="10" cy="12.5" r="1.25"/>',
   check:
     '<path d="M3 8.5l3.5 3.5L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   close:

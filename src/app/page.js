@@ -39,6 +39,7 @@ function onLoadedMetadata() {
 }
 
 function onPlayStateChange() {
+  if (!session.file) return;
   const { paused } = session.media;
   document.title = paused ? `Paused: ${session.file.name}` : session.file.name;
   document.body.classList.toggle('paused', paused);

@@ -13,6 +13,7 @@ import { setupMediaKeys } from './app/media-keys.js';
 import { handleKeydown, setupKeyboard } from './app/keyboard.js';
 import { setupStats } from './app/stats.js';
 import { handleWheel, setupMouse } from './app/mouse.js';
+import { setupPlaylist } from './app/playlist.js';
 
 setupMessages();
 setupPlayback();
@@ -28,5 +29,6 @@ setupMediaKeys();
 setupKeyboard();
 setupMouse();
 setupStats();
+setupPlaylist();
 setupStartScreen();
 setupOpenFiles();
