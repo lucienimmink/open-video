@@ -127,3 +127,35 @@ test('A lists the audio outputs', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('1 to 4 size the window to the video', async ({ page }) => {
+  // A browser tab can't be resized, so record what the app asks for.
+  await page.evaluate(() => {
+    window.resizeCalls = [];
+    window.resizeTo = (width, height) =>
+      window.resizeCalls.push([width, height]);
+  });
+  const lastSize = () =>
+    page.evaluate(() => {
+      const [width, height] = window.resizeCalls.at(-1);
+      return [width, height - (window.outerHeight - window.innerHeight)];
+    });
+  const { videoWidth, videoHeight } = await page.evaluate(() => {
+    const { videoWidth, videoHeight } = document.querySelector('video');
+    return { videoWidth, videoHeight };
+  });
+  for (const [key, scale, label] of [
+    ['1', 0.75, 'Size 75%'],
+    ['2', 1, 'Size 100%'],
+    ['3', 1.5, 'Size 150%'],
+  ]) {
+    await page.keyboard.press(key);
+    await expect(osd(page)).toHaveText(label);
+    expect(await lastSize()).toEqual([
+      Math.round(videoWidth * scale),
+      Math.round(videoHeight * scale),
+    ]);
+  }
+  await page.keyboard.press('4');
+  await expect(osd(page)).toHaveText('Size 200%');
+});

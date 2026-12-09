@@ -20,6 +20,10 @@ const playerActions = {
   p: commands.togglePictureInPicture,
   z: commands.cycleFit,
   c: commands.toggleSubtitles,
+  1: () => commands.sizeToVideo(0.75),
+  2: () => commands.sizeToVideo(1),
+  3: () => commands.sizeToVideo(1.5),
+  4: () => commands.sizeToVideo(2),
 };
 
 // Shortcuts that always work.

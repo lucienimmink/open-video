@@ -21,7 +21,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **H.265 / HEVC everywhere**: on devices without a hardware HEVC decoder (common on Linux), HEVC video is decoded in software, using FFmpeg's decoder compiled to WebAssembly. This needs a one-time build step; see [Software HEVC decoder](#software-hevc-decoder).
 - **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
-- **Sized to the video**: the window resizes to fit the video, up to the size of your screen.
+- **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
 - **Works offline** after the first visit.
 
 ### Keyboard shortcuts
@@ -34,6 +34,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | Mouse wheel       | Volume up / down                                            |
 | Shift+N / Shift+P | Next / previous video in the folder                         |
 | Z                 | Fill window (crop) / fit (black bars) / stretch; remembered |
+| 1 / 2 / 3 / 4     | Window size 75% / 100% / 150% / 200% of the video           |
 | C                 | Subtitles on / off                                          |
 | P                 | Picture-in-picture                                          |
 | F                 | Fullscreen                                                  |

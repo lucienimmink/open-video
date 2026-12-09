@@ -5,6 +5,7 @@ import { controls, dialogs, osd, subtitleOverlay, video } from './dom.js';
 import { session } from './session.js';
 import { flash, report, showWarning } from './messages.js';
 import { toggleSubtitles as toggleSubtitleTrack } from './playback.js';
+import { setVideoScale } from './page.js';
 import {
   FIT_MODES,
   loadFitMode,
@@ -71,6 +72,12 @@ export function cycleFit() {
   video.style.objectFit = mode.fit;
   saveFitMode(mode);
   flash(mode.icon, mode.label);
+}
+
+// Sizes the window to the video at a scale, and shows it (75%, 100%...).
+export function sizeToVideo(scale) {
+  setVideoScale(scale);
+  flash('fit-contain', `Size ${formatPercent(scale)}`);
 }
 
 export function toggleSubtitles() {
