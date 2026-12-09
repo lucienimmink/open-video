@@ -32,6 +32,7 @@ export async function enterPictureInPicture({
   extras = [],
   onKeydown,
   onPointerMove,
+  onWheel,
 }) {
   if (isPictureInPicture()) return;
   if (!('documentPictureInPicture' in window)) {
@@ -52,6 +53,7 @@ export async function enterPictureInPicture({
   pipWindow.document.body.append(...elements);
   pipWindow.addEventListener('keydown', onKeydown);
   if (onPointerMove) pipWindow.addEventListener('pointermove', onPointerMove);
+  if (onWheel) pipWindow.addEventListener('wheel', onWheel, { passive: false });
   pipWindow.addEventListener(
     'pagehide',
     () => {

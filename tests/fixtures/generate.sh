@@ -1,0 +1,27 @@
+#!/bin/sh
+# Generates the test videos with FFmpeg. They are committed, so the tests
+# don't need FFmpeg; run this only to change them.
+#   native.mp4  H.264 + AAC, 20 s: plays in the <video> element; long enough
+#               to test resuming (which skips the first 5 and last 10 s)
+#   sample.ts   MPEG-TS: the element can't open it, so it plays with WebCodecs
+#   ac3.mkv     H.264 + AC-3: AC-3 audio is decoded in WebAssembly
+#   hevc.mp4    H.265: hardware decoding, or the software (WebAssembly) decoder
+set -eu
+cd "$(dirname "$0")"
+
+VIDEO="testsrc2=size=320x180:rate=25"
+AUDIO="sine=frequency=440:sample_rate=48000"
+H264="-c:v libx264 -preset veryslow -crf 38 -pix_fmt yuv420p -g 25"
+ff() { ffmpeg -hide_banner -loglevel error -y "$@"; }
+
+ff -f lavfi -i "$VIDEO:duration=20" -f lavfi -i "$AUDIO:duration=20" \
+  $H264 -c:a aac -b:a 24k -ac 1 -movflags +faststart native.mp4
+ff -f lavfi -i "$VIDEO:duration=6" -f lavfi -i "$AUDIO:duration=6" \
+  $H264 -c:a aac -b:a 24k -ac 1 -f mpegts sample.ts
+ff -f lavfi -i "$VIDEO:duration=6" -f lavfi -i "$AUDIO:duration=6" \
+  $H264 -c:a ac3 -b:a 64k -ac 1 ac3.mkv
+ff -f lavfi -i "$VIDEO:duration=6" -f lavfi -i "$AUDIO:duration=6" \
+  -c:v libx265 -preset medium -crf 38 -pix_fmt yuv420p -tag:v hvc1 \
+  -x265-params log-level=error:keyint=25 \
+  -c:a aac -b:a 24k -ac 1 -movflags +faststart hevc.mp4
+ls -l native.mp4 sample.ts ac3.mkv hevc.mp4

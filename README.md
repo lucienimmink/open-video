@@ -12,7 +12,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other.
 - **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
-- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen.
+- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
@@ -31,6 +31,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | Space             | Play / pause                                                |
 | ← / →             | Seek back / forward 5 seconds                               |
 | ↑ / ↓             | Volume up / down                                            |
+| Mouse wheel       | Volume up / down                                            |
 | Shift+N / Shift+P | Next / previous video in the folder                         |
 | Z                 | Fill window (crop) / fit (black bars) / stretch; remembered |
 | C                 | Subtitles on / off                                          |
@@ -44,6 +45,28 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
 Not everything in these containers will play. WebCodecs uses the same video decoders as the browser, so it adds formats, not codecs. Videos using codecs the browser can't decode won't play either way: MPEG-2 (most `.mpeg`/`.mpg` files), DivX/Xvid (most `.avi` files), DTS and TrueHD audio aren't supported.
+
+## Footprint
+
+Open Video is small and light: no framework, no runtime dependencies besides [Mediabunny](https://mediabunny.dev), and nothing loaded before it's needed.
+
+| What                                 | Size (gzip)                                        |
+| ------------------------------------ | -------------------------------------------------- |
+| Start screen (HTML, CSS, JavaScript) | **16 KB** (48 KB uncompressed)                     |
+| File inspection, WebCodecs player    | 113 KB, loaded when the first video is opened      |
+| AC-3 / E-AC-3 audio decoder          | 305 KB, only for videos with Dolby Digital audio   |
+| Software HEVC decoder                | 377 KB, only for HEVC on devices without hardware  |
+| Installed for offline use            | 3.2 MB (everything above, uncompressed, and icons) |
+
+At run time, measured in Chromium on Linux with audio muted:
+
+| State                              | JavaScript memory | CPU (share of one core, all browser processes)     |
+| ---------------------------------- | ----------------- | -------------------------------------------------- |
+| Start screen                       | 1.1 MB            | idle                                               |
+| Playing 1080p30 H.264 (`<video>`)  | 2.0 MB            | 18%, decoded by the browser without the GPU        |
+| Playing 1080p30 HEVC (WebAssembly) | 3.8 MB            | about 40%, 0 dropped frames; 6% on the page itself |
+
+Playing MPEG-TS or AC-3 files with WebCodecs takes about 3 MB of JavaScript memory. The page is about 570 DOM elements, most of them icons. The measurements were made without a GPU; with hardware video decoding, the browser does less work. The software HEVC decoder runs in a Web Worker, so the controls stay responsive while it works.
 
 ## Browser support
 
@@ -79,7 +102,17 @@ pnpm start     # dev server, service worker enabled
 pnpm build     # production build in dist/
 pnpm preview   # serve the production build
 pnpm format    # format with Prettier
+pnpm test      # unit and end-to-end tests
 ```
+
+### Tests
+
+- **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, remembered settings, debug info, and the installed app (manifest, offline use, share target).
+
+The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
+
+The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (570 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
 
 ### Debug info
 
@@ -96,6 +129,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/commands.js`         | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback   |
 | `src/app/controls.js`         | The control bar                                                                         |
 | `src/app/keyboard.js`         | Keyboard shortcuts and the shortcut overlay                                             |
+| `src/app/mouse.js`            | Mouse input on the video: click, double-click, wheel for volume                         |
 | `src/app/media-keys.js`       | Media keys and OS media controls                                                        |
 | `src/app/open-files.js`       | File and folder pickers, drag and drop, file handlers, share target                     |
 | `src/app/start-screen.js`     | Start screen and recently played files                                                  |
@@ -111,6 +145,8 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/webcodecs/hevc/`         | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
 | `wasm/hevc/`                  | HEVC decoder source bridge (`bridge.c`) and build script                                |
 | `src/sw.js`                   | Service worker: offline cache and share-target handling                                 |
+| `tests/`                      | Unit tests, end-to-end tests and test videos                                            |
+| `playwright.config.js`        | End-to-end test config                                                                  |
 | `vite.config.js`              | Vite and PWA manifest config                                                            |
 
 To add a video format, add it to `src/shared/video-types.js`; the file picker, file handlers and share target all pick it up.

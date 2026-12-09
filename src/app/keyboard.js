@@ -3,12 +3,10 @@ import { shortcutsOverlay, start } from './dom.js';
 import { session } from './session.js';
 import { flash, report } from './messages.js';
 import * as commands from './commands.js';
+import { SEEK_STEP, VOLUME_STEP } from './commands.js';
 import { next, previous } from './playback.js';
 import { openFiles } from './open-files.js';
 import { toggleDebug } from './stats.js';
-
-const SEEK_STEP = 5;
-const VOLUME_STEP = 0.05;
 
 // Shortcuts that need a video. An action may return an icon to flash.
 const playerActions = {

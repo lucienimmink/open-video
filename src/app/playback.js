@@ -28,6 +28,8 @@ const collator = new Intl.Collator(undefined, { numeric: true });
 
 let objectUrl = null;
 let lastSaved = 0;
+// Whether the current file was retried with software decoding: tried once.
+let retriedInSoftware = false;
 
 const toFile = source => (source instanceof File ? source : source.getFile());
 const handleOf = source => (source instanceof File ? null : source);
@@ -127,6 +129,7 @@ async function load(file, handle) {
   saveCurrentPosition();
   stopWebCodecs();
   session.file = file;
+  retriedInSoftware = false;
   clearSubtitles(video);
   hideMessage();
   rememberFile(file, handle).catch(() => {});
@@ -146,10 +149,11 @@ function setObjectUrl(file) {
   objectUrl = file && URL.createObjectURL(file);
 }
 
-// Plays `file` with WebCodecs. Resolves false if it can't be played that way.
-async function startWebCodecs(file) {
+// Plays `file` with WebCodecs, from `position` if given. Resolves false if
+// it can't be played that way.
+async function startWebCodecs(file, { preferSoftware = false, position } = {}) {
   const { WebCodecsPlayer } = await loadWebCodecs();
-  const player = await WebCodecsPlayer.open(file);
+  const player = await WebCodecsPlayer.open(file, { preferSoftware });
   if (!player) return false;
   if (!session.isCurrent(file)) {
     player.destroy();
@@ -165,6 +169,7 @@ async function startWebCodecs(file) {
   session.emit('enginechange');
   video.play().catch(() => {});
   await player.load();
+  if (position) player.currentTime = position;
   await player.play();
   return true;
 }
@@ -221,14 +226,22 @@ async function warnIfNotSmooth(file) {
 async function onError() {
   const file = session.file;
   if (!file) return;
-  // The element couldn't play it; WebCodecs may still manage.
-  if (!session.usesWebCodecs && webCodecsSupported) {
-    if (await startWebCodecs(file)) return;
-  }
+  if (webCodecsSupported && (await retryWithWebCodecs(file))) return;
   const message = await describePlaybackError(file, video);
   if (!session.isCurrent(file)) return;
   showMessage(message);
   session.emit('stop');
+}
+
+// When the element can't play a file, WebCodecs may. When the browser's own
+// decoder fails (Chromium can claim HEVC support it lacks), HEVC is decoded
+// in software, once, from where it failed. Resolves whether it plays again.
+async function retryWithWebCodecs(file) {
+  if (retriedInSoftware) return false;
+  retriedInSoftware = true;
+  const position = session.media.currentTime;
+  stopWebCodecs();
+  return startWebCodecs(file, { preferSoftware: true, position });
 }
 
 function onEnded() {

@@ -18,6 +18,10 @@ import * as pip from '../lib/pip.js';
 import * as screens from '../lib/screens.js';
 import * as audioOutput from '../lib/audio-output.js';
 
+// How far one key press (or wheel notch) seeks or changes the volume.
+export const SEEK_STEP = 5;
+export const VOLUME_STEP = 0.05;
+
 export function togglePlay() {
   const { media } = session;
   if (media.paused) {
@@ -111,13 +115,14 @@ export function chooseAudioOutput() {
 // --- Setup -----------------------------------------------------------------
 
 // The picture-in-picture window takes the video with its overlays, and
-// passes keyboard and pointer input to the given handlers.
-export function setupCommands({ onKeydown, onPointerMove }) {
+// passes keyboard, pointer and wheel input to the given handlers.
+export function setupCommands({ onKeydown, onPointerMove, onWheel }) {
   pipOptions = {
     video,
     extras: [subtitleOverlay, controls.root, osd],
     onKeydown,
     onPointerMove,
+    onWheel,
   };
   restoreSettings();
 }

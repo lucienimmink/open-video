@@ -12,15 +12,21 @@ import { setupCommands } from './app/commands.js';
 import { setupMediaKeys } from './app/media-keys.js';
 import { handleKeydown, setupKeyboard } from './app/keyboard.js';
 import { setupStats } from './app/stats.js';
+import { handleWheel, setupMouse } from './app/mouse.js';
 
 setupMessages();
 setupPlayback();
 setupPage();
 setupSubtitleOverlay();
-setupCommands({ onKeydown: handleKeydown, onPointerMove: revealControls });
+setupCommands({
+  onKeydown: handleKeydown,
+  onPointerMove: revealControls,
+  onWheel: handleWheel,
+});
 setupControls();
 setupMediaKeys();
 setupKeyboard();
+setupMouse();
 setupStats();
 setupStartScreen();
 setupOpenFiles();

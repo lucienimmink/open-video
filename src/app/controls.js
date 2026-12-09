@@ -152,18 +152,9 @@ function setupSliders() {
   volume.addEventListener('change', () => volume.blur());
 }
 
-// Click the video to play or pause; double-click for fullscreen.
-function setupVideoClicks() {
-  video.addEventListener('click', () => {
-    if (session.file) commands.togglePlay();
-  });
-  video.addEventListener('dblclick', commands.toggleFullscreen);
-}
-
 export function setupControls() {
   setupButtons();
   setupSliders();
-  setupVideoClicks();
   session.on(
     'loadedmetadata durationchange play pause timeupdate seeked subtitleschange',
     updateControls,

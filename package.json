@@ -1,11 +1,15 @@
 {
   "scripts": {
     "build": "vite build",
-    "preview": "vite preview",
     "format": "prettier \"**/*.js\" \"**/*.css\" \"**/*.html\" --write --ignore-path .gitignore",
-    "start": "vite"
+    "preview": "vite preview",
+    "start": "vite",
+    "test": "pnpm test:unit && pnpm test:e2e",
+    "test:e2e": "playwright test",
+    "test:unit": "node --test \"tests/unit/*.test.js\""
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "prettier": "^3.10.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",

@@ -34,10 +34,11 @@ const registerAc3 = () =>
 
 // HEVC without a hardware decoder: decode in software (./hevc/), if that
 // decoder has been built. Registered only when needed, so hardware decoding
-// always wins where it exists.
-async function useSoftwareHevc(videoTrack) {
+// wins where it exists, unless software decoding is `preferred` because the
+// hardware decoder has already failed.
+async function useSoftwareHevc(videoTrack, preferred = false) {
   if ((await videoTrack.getCodec()) !== 'hevc') return false;
-  if (await canDecodeNatively(videoTrack)) return false;
+  if (!preferred && (await canDecodeNatively(videoTrack))) return false;
   const { registerHevcDecoder } = await import('./hevc/decoder.js');
   return registerHevcDecoder();
 }
@@ -139,13 +140,15 @@ export async function describeFile(file) {
 
 export class WebCodecsPlayer extends EventTarget {
   // Returns a player, or null when the file can't be played this way.
-  static async open(file) {
+  // `preferSoftware` decodes HEVC in software even when the browser claims
+  // it can: Chromium can pass the trial decode and still fail later.
+  static async open(file, { preferSoftware = false } = {}) {
     const input = openInput(file);
     try {
       if (!(await input.canRead())) throw new Error('Unreadable');
       const videoTrack = await input.getPrimaryVideoTrack();
       if (!videoTrack) throw new Error('No video');
-      const softwareVideo = await useSoftwareHevc(videoTrack);
+      const softwareVideo = await useSoftwareHevc(videoTrack, preferSoftware);
       if (!softwareVideo && !(await canDecodeNatively(videoTrack)))
         throw new Error('No decoder');
       let audioTrack = await input.getPrimaryAudioTrack();
