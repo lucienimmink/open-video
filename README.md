@@ -22,7 +22,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Plays more formats with WebCodecs**: files the browser's own player can't open are decoded in the app instead. This covers MPEG-TS recordings (`.ts`, `.m2ts`, `.mts`) and videos with AC-3 / E-AC-3 (Dolby Digital) audio, common in `.mkv` and `.mp4` movie files. This happens automatically; turn on [debug info](#debug-info) to see when.
 - **H.265 / HEVC everywhere**: on devices without a hardware HEVC decoder (common on Linux), HEVC video is decoded in software, using FFmpeg's decoder compiled to WebAssembly. This needs a one-time build step; see [Software HEVC decoder](#software-hevc-decoder).
 - **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
-- **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next, mute/unmute, open file and open folder. They control the running app instead of opening a new window.
+- **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next and mute/unmute. They control the running app instead of opening a new window.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
 - **Works offline** after the first visit.

@@ -7,10 +7,6 @@ const ICONS = {
   // Play and pause side by side, for the app shortcut that toggles them.
   'play-pause':
     '<path d="M1 3v10a.5.5 0 0 0 .77.42l7-5a.5.5 0 0 0 0-.84l-7-5A.5.5 0 0 0 1 3z"/><rect x="10" y="3" width="2" height="10" rx=".75"/><rect x="13.5" y="3" width="2" height="10" rx=".75"/>',
-  'document-open':
-    '<path d="M3.5 1.5h5.5l3.5 3.5v8.5a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.5 7v5l4-2.5z"/>',
-  'folder-open':
-    '<path d="M1.5 12.5v-9a1 1 0 0 1 1-1h3.5l1.5 1.5h5a1 1 0 0 1 1 1v1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.3 7h11.2a.75.75 0 0 1 .72.95l-1.4 5a1 1 0 0 1-.96.75H1.5z"/>',
   'seek-backward':
     '<path d="M7.5 3.5v9L1.5 8zM14.5 3.5v9l-6-4.5z" stroke-linejoin="round"/>',
   'seek-forward':

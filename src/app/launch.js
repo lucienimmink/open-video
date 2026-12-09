@@ -3,11 +3,10 @@
 // launch_handler focus-existing, a launch into a running app arrives here
 // instead of reloading the page.
 import { session } from './session.js';
-import { flash, report, showInfo, showWarning } from './messages.js';
+import { flash, showWarning } from './messages.js';
 import { video } from './dom.js';
 import { togglePlay, toggleMute } from './commands.js';
 import { next, playSources, previous } from './playback.js';
-import { openFiles, openFolder } from './open-files.js';
 import { volumeIcon } from '../lib/icons.js';
 import { ACTION_PARAM } from '../shared/app-shortcuts.js';
 
@@ -18,29 +17,11 @@ const playerActions = {
   next: () => next() && 'skip-forward',
 };
 
-// File pickers need a user gesture, which a launch doesn't give: without
-// one, the next click opens the picker.
-const withGesture = (label, pick) => () => {
-  if (navigator.userActivation?.isActive ?? true) return report(pick());
-  showInfo(`Click anywhere to ${label}`);
-  window.addEventListener(
-    'click',
-    event => {
-      event.preventDefault();
-      event.stopPropagation();
-      report(pick());
-    },
-    { capture: true, once: true },
-  );
-};
-
 const appActions = {
   mute: () => {
     toggleMute();
     return volumeIcon(video.muted ? 0 : video.volume);
   },
-  'open-file': withGesture('choose videos', openFiles),
-  'open-folder': withGesture('choose a folder', openFolder),
 };
 
 export function runAction(name) {

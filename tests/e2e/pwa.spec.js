@@ -21,8 +21,6 @@ test('has a complete manifest', async ({ page, request }) => {
     '/?action=play-pause',
     '/?action=next',
     '/?action=mute',
-    '/?action=open-file',
-    '/?action=open-folder',
   ]);
   const shortcutIcons = manifest.shortcuts.flatMap(shortcut => shortcut.icons);
   expect(shortcutIcons).toHaveLength(manifest.shortcuts.length);

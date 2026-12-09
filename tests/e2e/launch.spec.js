@@ -6,7 +6,6 @@ import {
   expect,
   mockPickers,
   openApp,
-  pickerFiles,
   pickerFolder,
   playerState,
   test,
@@ -72,26 +71,11 @@ test('playback shortcuts need a video', async ({ page }) => {
   await expect(banner(page)).toHaveText('Nothing is playing');
 });
 
-test('the open file shortcut starts the app and opens on a click', async ({
-  page,
-}) => {
+test('a shortcut can start the app', async ({ page }) => {
   await openApp(page);
-  await pickerFiles(page, video('native.mp4'));
-  await page.goto('/?action=open-file');
+  await page.goto('/?action=mute');
   await expect(page).toHaveURL(/\/$/);
-  await expect(banner(page)).toHaveText('Click anywhere to choose videos');
-  await page.mouse.click(10, 10);
-  await waitForPlayback(page);
-  await expect(page).toHaveTitle('native.mp4');
-});
-
-// A launch gives no user gesture, which the pickers need.
-test('the open folder shortcut opens on a click', async ({ page }) => {
-  await openApp(page);
-  await pickerFolder(page, ...episodes(1, 2));
-  await page.goto('/?action=open-folder');
-  await expect(banner(page)).toHaveText('Click anywhere to choose a folder');
-  await page.mouse.click(10, 10);
-  await waitForPlayback(page, 0);
-  await expect(page).toHaveTitle(/Episode 1\.mp4/);
+  await expect
+    .poll(async () => (await playerState(page)).muteIcon)
+    .toBe('volume-muted');
 });

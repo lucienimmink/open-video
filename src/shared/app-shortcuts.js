@@ -28,18 +28,6 @@ export const APP_SHORTCUTS = [
     name: 'Mute or unmute',
     short_name: 'Mute',
   },
-  {
-    action: 'open-file',
-    icon: 'document-open',
-    name: 'Open file',
-    short_name: 'Open file',
-  },
-  {
-    action: 'open-folder',
-    icon: 'folder-open',
-    name: 'Open folder',
-    short_name: 'Open folder',
-  },
 ];
 
 export const shortcutURL = action => `/?${ACTION_PARAM}=${action}`;
