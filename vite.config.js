@@ -22,7 +22,7 @@ export default {
         // Precache the WebAssembly decoders too, so they work offline.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
-      includeAssets: ['favicon.ico'],
+      includeAssets: ['favicon.ico', 'logo.svg'],
       devOptions: {
         enabled: true,
         type: 'module',
@@ -70,6 +70,12 @@ export default {
             src: 'logo-512x512.png',
             sizes: '512x512',
             type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'logo.svg',
+            sizes: 'any',
+            type: 'image/svg+xml',
             purpose: 'any',
           },
           {
