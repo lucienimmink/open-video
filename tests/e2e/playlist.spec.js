@@ -188,3 +188,17 @@ test('a single video is not offered as a playlist', async ({ page }) => {
   await expect(page.locator('.recent')).toBeVisible();
   await expect(page.locator('.saved-playlist')).toBeHidden();
 });
+
+test('the wheel scrolls the playlist, not the volume', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await openFolderOf(page, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+  await page.keyboard.press('l');
+  const list = page.locator('.playlist-list');
+  await list.hover();
+  await page.mouse.wheel(0, 200);
+  await expect
+    .poll(() => list.evaluate(element => element.scrollTop))
+    .toBeGreaterThan(0);
+  await expect(page.locator('.control-volume-slider')).toHaveValue('1');
+  await expect(page.locator('.key-feedback')).toBeEmpty();
+});
