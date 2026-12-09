@@ -3,6 +3,7 @@
     "build": "vite build",
     "format": "prettier \"**/*.js\" \"**/*.css\" \"**/*.html\" --write --ignore-path .gitignore",
     "preview": "vite preview",
+    "screenshots": "playwright test -c playwright.screenshots.config.js",
     "start": "vite",
     "test": "pnpm test:unit && pnpm test:e2e",
     "test:e2e": "playwright test",

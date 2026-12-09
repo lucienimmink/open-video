@@ -1,0 +1,163 @@
+// The screenshots in public/ (web app manifest and README) and
+// docs/screenshots/ (README only). Run with pnpm screenshots; needs FFmpeg
+// to render the video once, into .tmp/.
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  expect,
+  mockPickers,
+  openApp,
+  pickerFolder,
+  seekTo,
+  test,
+  video,
+  waitForPlayback,
+} from '../e2e/helpers.js';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const clip = `${root}.tmp/screenshots/mandelbrot.mp4`;
+const output = name =>
+  name.startsWith('screenshot-')
+    ? `${root}public/${name}`
+    : `${root}docs/screenshots/${name}`;
+
+const WIDE = { width: 1280, height: 720 };
+const NARROW = { width: 720, height: 1280 };
+// A frame with plenty of detail, once the zoom has gone in a while.
+const FRAME_TIME = 14;
+const EPISODES = [
+  'Seahorse Valley.mp4',
+  'Elephant Valley.mp4',
+  'Triple Spiral.mp4',
+  'Mini Mandelbrot.mp4',
+  'Feigenbaum Point.mp4',
+];
+
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(() => {
+  if (existsSync(clip)) return;
+  mkdirSync(`${root}.tmp/screenshots`, { recursive: true });
+  execFileSync('ffmpeg', [
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-y',
+    '-f',
+    'lavfi',
+    '-i',
+    'mandelbrot=size=1280x720:rate=10',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=frequency=220:sample_rate=48000',
+    '-t',
+    '30',
+    '-c:v',
+    'libx264',
+    '-crf',
+    '20',
+    '-pix_fmt',
+    'yuv420p',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '32k',
+    '-ac',
+    '1',
+    '-movflags',
+    '+faststart',
+    clip,
+  ]);
+});
+
+test.beforeEach(async ({ page }) => {
+  // The test files' "fixture" for the clip comes from .tmp/.
+  await page.route('**/__fixtures__/mandelbrot.mp4', route =>
+    route.fulfill({ path: clip }),
+  );
+  await mockPickers(page);
+});
+
+// Plays the folder of episodes (in name order) and stops on a good frame of
+// the second one: paused, which saves the position, with the controls
+// showing and the pause icon faded out.
+async function playFolder(page) {
+  await openApp(page);
+  await pickerFolder(
+    page,
+    ...EPISODES.map(name => video('mandelbrot.mp4', name)),
+  );
+  await page.keyboard.press('Shift+O');
+  await waitForPlayback(page, 0);
+  await page.keyboard.press('Shift+N');
+  await expect(page).toHaveTitle(/Feigenbaum Point/);
+  await waitForPlayback(page, 0);
+  await seekTo(page, FRAME_TIME);
+  await page.waitForTimeout(300);
+  await page.keyboard.press(' ');
+  await expect(page).toHaveTitle(/Paused/);
+  // Let the on-screen display fade out, and the pointer rest.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1200);
+}
+
+// The start screen with the playlist to continue and recently played files.
+async function startScreen(page) {
+  await playFolder(page);
+  await page.reload();
+  await expect(page.locator('.saved-playlist')).toBeVisible();
+  await expect(page.locator('.recent-list li')).not.toHaveCount(0);
+}
+
+for (const [form, viewport] of [
+  ['wide', WIDE],
+  ['narrow', NARROW],
+]) {
+  test(`${form}: start screen`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await startScreen(page);
+    await page.screenshot({ path: output(`screenshot-${form}-start.png`) });
+  });
+
+  test(`${form}: playing, with the volume display`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await playFolder(page);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    await page.screenshot({ path: output(`screenshot-${form}.png`) });
+  });
+}
+
+test('playlist panel', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await playFolder(page);
+  await page.keyboard.press('l');
+  await page.locator('.playlist-list li').nth(3).hover();
+  await page.screenshot({ path: output('playlist.png') });
+});
+
+test('keyboard shortcuts', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await playFolder(page);
+  await page.keyboard.press('?');
+  await page.screenshot({ path: output('shortcuts.png') });
+});
+
+test('start screen, dark', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await startScreen(page);
+  await page.screenshot({ path: output('start-dark.png') });
+});
+
+test('debug info', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await playFolder(page);
+  await page.keyboard.press('Shift+D');
+  await expect(page.locator('.stats')).toBeVisible();
+  await page.locator('.banner-close').click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: output('debug.png') });
+});

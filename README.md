@@ -2,9 +2,9 @@
 
 Play videos from your computer in a web browser. A small PWA that showcases [Project Fugu](https://developer.chrome.com/docs/capabilities) APIs.
 
-![The start screen, with recently played videos](public/screenshot-wide-start.png)
+![The start screen, with a playlist to continue and recently played videos](public/screenshot-wide-start.png)
 
-![Playing a video, with the on-screen volume display](public/screenshot-wide.png)
+![Playing a video, with the control bar and the on-screen volume display](public/screenshot-wide.png)
 
 ## Features
 
@@ -25,6 +25,10 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
 - **Works offline** after the first visit.
+
+![The playlist panel next to a playing video, with buttons to shuffle, add videos and close](docs/screenshots/playlist.png)
+
+![The start screen in dark mode](docs/screenshots/start-dark.png)
 
 ### Keyboard shortcuts
 
@@ -48,6 +52,8 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | O                 | Open video                                                  |
 | Shift+O           | Open folder                                                 |
 | ?                 | Show / hide this list of shortcuts (Esc also hides it)      |
+
+![The keyboard shortcuts overlay (?) over a paused video](docs/screenshots/shortcuts.png)
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
@@ -106,11 +112,12 @@ Requires Node 26 and [pnpm](https://pnpm.io) 12. Volta users get the pinned vers
 
 ```sh
 pnpm install
-pnpm start     # dev server, service worker enabled
-pnpm build     # production build in dist/
-pnpm preview   # serve the production build
-pnpm format    # format with Prettier
-pnpm test      # unit and end-to-end tests
+pnpm start        # dev server, service worker enabled
+pnpm build        # production build in dist/
+pnpm preview      # serve the production build
+pnpm format       # format with Prettier
+pnpm test         # unit and end-to-end tests
+pnpm screenshots  # retake the screenshots
 ```
 
 ### Tests
@@ -122,9 +129,15 @@ The browser is started with `--mute-audio`, so the tests make no sound; the app 
 
 The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (570 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
 
+### Screenshots
+
+`pnpm screenshots` retakes the screenshots in `public/` (used by the web app manifest and this README) and `docs/screenshots/` (this README only), with the same browser and server as the end-to-end tests. The script is `tests/screenshots/screenshots.spec.js`. It needs [FFmpeg](https://ffmpeg.org) once, to render the Mandelbrot video into `.tmp/screenshots/`.
+
 ### Debug info
 
 Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show technical details: a panel with the container, codecs, resolution, frame rate, bitrates, which decoder is in use (browser, WebCodecs or WebAssembly) and frame counts, plus notices such as "Playing with WebCodecs". The setting is remembered; `?debug=0` or <kbd>Shift</kbd>+<kbd>D</kbd> turns it off.
+
+![The debug info panel over a paused video: file, container, codecs, engine, frames and output](docs/screenshots/debug.png)
 
 ### Project layout
 
@@ -154,8 +167,9 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/webcodecs/hevc/`         | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
 | `wasm/hevc/`                  | HEVC decoder source bridge (`bridge.c`) and build script                                |
 | `src/sw.js`                   | Service worker: offline cache and share-target handling                                 |
-| `tests/`                      | Unit tests, end-to-end tests and test videos                                            |
-| `playwright.config.js`        | End-to-end test config                                                                  |
+| `tests/`                      | Unit tests, end-to-end tests, test videos and the screenshot script                     |
+| `docs/screenshots/`           | Screenshots for this README                                                             |
+| `playwright.config.js`        | End-to-end test config; `playwright.screenshots.config.js` for the screenshots          |
 | `vite.config.js`              | Vite and PWA manifest config                                                            |
 
 To add a video format, add it to `src/shared/video-types.js`; the file picker, file handlers and share target all pick it up.
