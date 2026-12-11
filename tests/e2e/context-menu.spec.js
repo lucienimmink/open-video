@@ -1,0 +1,123 @@
+// The context menu: right-click on the video, or the Menu key.
+import {
+  dropFiles,
+  expect,
+  openApp,
+  osd,
+  playerState,
+  stored,
+  subtitles,
+  test,
+  video,
+  waitForPlayback,
+} from './helpers.js';
+
+const menu = page => page.locator('.context-menu');
+const menuItem = (page, name) =>
+  menu(page).getByRole('menuitem', { name, exact: true });
+const openMenu = page =>
+  page.mouse
+    .click(400, 200, { button: 'right' })
+    .then(() => expect(menu(page)).toBeVisible());
+
+test.beforeEach(async ({ page }) => {
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page);
+});
+
+test('right-click opens the menu; an item acts and closes it', async ({
+  page,
+}) => {
+  await openMenu(page);
+  await expect(menuItem(page, 'Pause')).toBeVisible();
+  // One video: no previous / next.
+  await expect(menuItem(page, 'Next Video')).toHaveCount(0);
+  await menuItem(page, 'Pause').click();
+  await expect(menu(page)).toBeHidden();
+  await expect.poll(async () => (await playerState(page)).playing).toBe(false);
+  await openMenu(page);
+  await expect(menuItem(page, 'Play')).toBeVisible();
+});
+
+test('Escape or a click elsewhere closes it, without playing or pausing', async ({
+  page,
+}) => {
+  await openMenu(page);
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toBeHidden();
+
+  await openMenu(page);
+  await page.mouse.click(900, 500);
+  await expect(menu(page)).toBeHidden();
+  await expect.poll(async () => (await playerState(page)).playing).toBe(true);
+  // Keyboard shortcuts work again.
+  await page.keyboard.press(' ');
+  await expect.poll(async () => (await playerState(page)).playing).toBe(false);
+});
+
+test('works from the keyboard', async ({ page }) => {
+  await page.keyboard.press('Shift+F10');
+  await expect(menu(page)).toBeVisible();
+  await expect(menuItem(page, 'Pause')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menuItem(page, 'Show Playlist')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp'); // wraps to the last item
+  await expect(menuItem(page, 'Keyboard Shortcuts')).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(menu(page)).toBeHidden();
+  await expect(page.locator('.playlist-panel')).toBeVisible();
+});
+
+test('fit and window size can be chosen', async ({ page }) => {
+  await page.evaluate(() => {
+    window.resizeTo = () => {}; // a browser tab can't be resized
+  });
+  await openMenu(page);
+  const fit = menu(page).getByRole('group', { name: 'Fit' });
+  await expect(
+    fit.getByRole('menuitemradio', { name: 'Fill window (crop)' }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await fit.getByRole('menuitemradio', { name: 'Stretch' }).click();
+  await expect(osd(page)).toHaveText('Stretch');
+  await expect.poll(async () => (await playerState(page)).fit).toBe('fill');
+  await expect.poll(() => stored(page, 'object-fit')).toBe('fill');
+
+  await openMenu(page);
+  await menu(page)
+    .getByRole('menuitemradio', { name: 'Window size 150%' })
+    .click();
+  await expect(osd(page)).toHaveText('Size 150%');
+  await openMenu(page);
+  await expect(
+    menu(page).getByRole('menuitemradio', { name: 'Window size 150%' }),
+  ).toHaveAttribute('aria-checked', 'true');
+});
+
+test('shows subtitles only when there are some', async ({ page }) => {
+  await openMenu(page);
+  const item = menu(page).getByRole('menuitemcheckbox', { name: 'Subtitles' });
+  await expect(item).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await dropFiles(page, subtitles('native.srt', 'Text'));
+  await expect(page.locator('.subtitle-overlay')).toHaveText('Text');
+  await openMenu(page);
+  await expect(item).toHaveAttribute('aria-checked', 'true');
+  await item.click();
+  await expect(page.locator('.subtitle-overlay')).toBeHidden();
+});
+
+test('the control bar and the start screen keep the browser menu', async ({
+  page,
+}) => {
+  await page.locator('.control-seek').click({ button: 'right' });
+  await expect(menu(page)).toBeHidden();
+
+  await openApp(page);
+  await page.mouse.click(640, 300, { button: 'right' });
+  await expect(menu(page)).toBeHidden();
+});

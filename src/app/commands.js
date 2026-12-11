@@ -68,7 +68,11 @@ export function toggleMute() {
 // picture-in-picture too, since they show in the same element.
 export function cycleFit() {
   const current = FIT_MODES.findIndex(m => m.fit === video.style.objectFit);
-  const mode = FIT_MODES[(current + 1) % FIT_MODES.length];
+  setFit(FIT_MODES[(current + 1) % FIT_MODES.length].fit);
+}
+
+export function setFit(fit) {
+  const mode = FIT_MODES.find(m => m.fit === fit);
   video.style.objectFit = mode.fit;
   saveFitMode(mode);
   flash(mode.icon, mode.label);

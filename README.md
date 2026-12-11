@@ -14,7 +14,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
 - **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
-- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume.
+- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action and its shortcut.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
@@ -39,6 +39,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | ← / →             | Seek back / forward 5 seconds                               |
 | ↑ / ↓             | Volume up / down                                            |
 | Mouse wheel       | Volume up / down                                            |
+| Right-click       | Menu with every action (also the Menu key or Shift+F10)     |
 | Shift+N / Shift+P | Next / previous video in the playlist                       |
 | L                 | Show / hide the playlist                                    |
 | +                 | Add videos to the end of the playlist                       |
@@ -55,6 +56,8 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | ?                 | Show / hide this list of shortcuts (Esc also hides it)      |
 
 ![The keyboard shortcuts overlay (?) over a paused video](docs/screenshots/shortcuts.png)
+
+![The right-click menu over a paused video: playback, playlist, fit and window size, fullscreen and opening files, each with its shortcut](docs/screenshots/context-menu.png)
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
@@ -126,11 +129,11 @@ pnpm shortcut-icons # redraw the app shortcut icons
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
-The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (570 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
+The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. The tests serve the app on port 4174; set `PLAYWRIGHT_PORT` to use another, for example when Windows has reserved that port (`netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ranges). File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (570 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
 
 ### Screenshots
 
@@ -157,6 +160,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/playlist.js`         | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist |
 | `src/app/keyboard.js`         | Keyboard shortcuts and the shortcut overlay                                             |
 | `src/app/mouse.js`            | Mouse input on the video: click, double-click, wheel for volume                         |
+| `src/app/context-menu.js`     | The right-click menu on the video                                                       |
 | `src/app/media-keys.js`       | Media keys and OS media controls                                                        |
 | `src/app/open-files.js`       | File and folder pickers, drag and drop, share target                                    |
 | `src/app/launch.js`           | Launches of the installed app: file handlers and app shortcuts                          |

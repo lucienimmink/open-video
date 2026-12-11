@@ -40,7 +40,7 @@ const appActions = {
   a: commands.chooseAudioOutput,
 };
 
-const toggleShortcuts = (show = shortcutsOverlay.hidden) => {
+export const toggleShortcuts = (show = shortcutsOverlay.hidden) => {
   shortcutsOverlay.hidden = !show;
 };
 

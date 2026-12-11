@@ -137,6 +137,15 @@ test('playlist panel', async ({ page }) => {
   await page.screenshot({ path: output('playlist.png') });
 });
 
+test('context menu', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await playFolder(page);
+  await page.mouse.click(420, 120, { button: 'right' });
+  await expect(page.locator('.context-menu')).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Show Playlist' }).hover();
+  await page.screenshot({ path: output('context-menu.png') });
+});
+
 test('keyboard shortcuts', async ({ page }) => {
   await page.setViewportSize(WIDE);
   await playFolder(page);

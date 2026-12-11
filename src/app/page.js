@@ -27,6 +27,8 @@ function resizeToVideo() {
   );
 }
 
+export const getVideoScale = () => videoScale;
+
 // Sizes the window to the video at a scale (0.75, 1, 1.5, 2...).
 export function setVideoScale(scale) {
   videoScale = scale;

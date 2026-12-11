@@ -15,7 +15,9 @@ const BROWSERS = [
 const executablePath =
   process.env.CHROMIUM_PATH ?? BROWSERS.find(path => existsSync(path));
 
-const PORT = 4174;
+// PLAYWRIGHT_PORT picks another port, for when Windows reserves this one
+// (netsh interface ipv4 show excludedportrange protocol=tcp).
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4174);
 
 export default defineConfig({
   testDir: 'tests/e2e',
