@@ -1,0 +1,53 @@
+# Response headers on Netlify (https://docs.netlify.com/routing/headers/).
+# `vite preview` serves them too (see vite.config.js), so the end-to-end
+# tests run under the same policy as the live site.
+#
+# A header must not be set by two rules that match the same path: Netlify
+# would combine the values. So Cache-Control is only set on specific paths;
+# everything else keeps Netlify's default (public, max-age=0,
+# must-revalidate), which is right for index.html, sw.js and the manifest:
+# a new deploy is picked up on the next visit. Netlify already compresses
+# with Brotli and sends HSTS.
+
+# Security, for every path. The content security policy allows only this
+# site's own files. WebAssembly (the HEVC and AC-3 decoders) needs
+# 'wasm-unsafe-eval', which allows compiling WebAssembly but not eval() of
+# strings. Mediabunny starts its workers from blob: URLs, and videos play
+# from blob: URLs. The microphone permission is how Chrome lists audio
+# outputs (A).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), browsing-topics=(), microphone=(self)
+
+# Built files have a content hash in their name: a new version gets a new
+# name, so they can be cached for good.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Icons and screenshots keep their names, so they're cached for a day and
+# then refreshed in the background. The service worker keeps its own copy
+# for offline use.
+/favicon.ico
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/logo.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/logo-192x192.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/logo-512x512.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/maskable-512x512.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/shortcuts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/screenshot-*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# The web app manifest's own type; Netlify serves .webmanifest files as
+# application/octet-stream otherwise.
+/manifest.webmanifest
+  Content-Type: application/manifest+json

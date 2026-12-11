@@ -177,6 +177,8 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/webcodecs/hevc/`         | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
 | `wasm/hevc/`                  | HEVC decoder source bridge (`bridge.c`) and build script                                |
 | `src/sw.js`                   | Service worker: offline cache and share-target handling                                 |
+| `public/_headers`             | Response headers on Netlify: security policy, caching, the manifest's type              |
+| `scripts/netlify-headers.js`  | Reads `public/_headers` for `vite preview`                                              |
 | `tests/`                      | Unit tests, end-to-end tests, test videos and the screenshot script                     |
 | `docs/screenshots/`           | Screenshots for this README                                                             |
 | `playwright.config.js`        | End-to-end test config; `playwright.screenshots.config.js` for the screenshots          |
@@ -207,6 +209,22 @@ Limits of software decoding:
 - 10-bit video is shown as 8-bit, and HDR isn't tone-mapped, so HDR videos look washed out.
 - Only 4:2:0 video (practically all HEVC files) is supported.
 - HEVC is covered by patents. Before distributing this decoder publicly, check whether you need a license.
+
+## Deployment
+
+The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
+
+- **Content security policy**: the page only loads this site's own scripts, styles, images and workers; no inline scripts or styles, no `eval()`. Exceptions it needs: `'wasm-unsafe-eval'` to compile the WebAssembly decoders, and `blob:` URLs for videos and for Mediabunny's workers.
+- **Other security headers**: no framing by other sites, no MIME sniffing, no referrer, an isolated browsing context (`Cross-Origin-Opener-Policy`), files only for this site (`Cross-Origin-Resource-Policy`), and no camera, location, payment or USB access (`Permissions-Policy`; the microphone stays allowed, see [Permission prompts](#permission-prompts)).
+- **Caching**: built files in `/assets/` have a content hash in their name and are cached for a year as immutable. Icons and screenshots are cached for a day, then refreshed in the background. `index.html`, `sw.js` and the manifest keep Netlify's default, checked on every visit, so a new deploy shows up right away.
+
+`pnpm preview` sends the same headers (a small plugin in `vite.config.js`), so the end-to-end tests run under the same policy as the live site; a test fails when the policy blocks anything. The dev server (`pnpm start`) doesn't: its hot reloading needs inline scripts. A new feature that loads something from elsewhere needs its source added to the policy.
+
+To check the live headers:
+
+```sh
+curl -sI https://play-video-app.netlify.app/
+```
 
 ## License
 

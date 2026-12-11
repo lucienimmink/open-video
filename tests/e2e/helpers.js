@@ -31,17 +31,24 @@ const fixturePath = url =>
   fileURLToPath(new URL(new URL(url).pathname.split('/').pop(), FIXTURES));
 
 // Every test gets a page that serves the test videos under /__fixtures__/
-// and fails on uncaught errors in the app.
+// and fails on uncaught errors in the app, and on anything the content
+// security policy (public/_headers, served by vite preview) blocks.
 export const test = base.extend({
   page: async ({ page }, use) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (/Content Security Policy/i.test(message.text()))
+        errors.push(message.text());
+    });
     await page.addInitScript(defineTestFiles, TYPES);
     await page.route('**/__fixtures__/*', route =>
       route.fulfill({ path: fixturePath(route.request().url()) }),
     );
     await use(page);
-    expect(errors, 'uncaught errors in the page').toEqual([]);
+    expect(errors, 'uncaught errors or blocked content in the page').toEqual(
+      [],
+    );
   },
 });
 export { expect };

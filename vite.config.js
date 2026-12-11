@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
+import { headersFor, parseHeaders } from './scripts/netlify-headers.js';
 import { ACCEPT, VIDEO_TYPES } from './src/shared/video-types.js';
 import { SHARE_ACTION } from './src/shared/share-target.js';
 import {
@@ -7,6 +9,22 @@ import {
   shortcutIconPath,
   shortcutURL,
 } from './src/shared/app-shortcuts.js';
+
+// `vite preview` sends the headers the site gets on Netlify
+// (public/_headers), so the end-to-end tests run under its security policy.
+// Not the dev server: its hot reloading needs inline scripts.
+const netlifyHeaders = () => ({
+  name: 'netlify-headers',
+  configurePreviewServer(server) {
+    const rules = parseHeaders(readFileSync('public/_headers', 'utf8'));
+    server.middlewares.use((request, response, next) => {
+      const path = new URL(request.url, 'http://localhost').pathname;
+      for (const [name, value] of headersFor(rules, path))
+        response.setHeader(name, value);
+      next();
+    });
+  },
+});
 
 export default {
   build: {
@@ -19,6 +37,7 @@ export default {
     format: 'es',
   },
   plugins: [
+    netlifyHeaders(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',

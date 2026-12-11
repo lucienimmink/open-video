@@ -11,19 +11,21 @@ export const pictureInPictureSupported =
 export const isPictureInPicture = () =>
   Boolean(pipWindow || document.pictureInPictureElement);
 
+// Stylesheets with a file are linked: the content security policy (see
+// public/_headers), which the window shares with the page, blocks inline
+// styles. Only inline ones (the dev server's) are copied as text.
 function copyStyles(target) {
   for (const sheet of document.styleSheets) {
-    try {
-      const style = target.createElement('style');
-      style.textContent = [...sheet.cssRules].map(r => r.cssText).join('\n');
-      target.head.append(style);
-    } catch {
-      if (!sheet.href) continue;
+    if (sheet.href) {
       const link = target.createElement('link');
       link.rel = 'stylesheet';
       link.href = sheet.href;
       target.head.append(link);
+      continue;
     }
+    const style = target.createElement('style');
+    style.textContent = [...sheet.cssRules].map(r => r.cssText).join('\n');
+    target.head.append(style);
   }
 }
 
