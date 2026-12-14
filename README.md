@@ -183,6 +183,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `docs/screenshots/`           | Screenshots for this README                                                             |
 | `playwright.config.js`        | End-to-end test config; `playwright.screenshots.config.js` for the screenshots          |
 | `vite.config.js`              | Vite and PWA manifest config                                                            |
+| `pnpm-workspace.yaml`         | pnpm settings: overrides for vulnerable versions deeper in the dependency tree          |
 
 To add a video format, add it to `src/shared/video-types.js`; the file picker, file handlers and share target all pick it up.
 
