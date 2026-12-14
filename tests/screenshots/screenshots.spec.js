@@ -98,6 +98,8 @@ async function playFolder(page) {
   await page.waitForTimeout(300);
   await page.keyboard.press(' ');
   await expect(page).toHaveTitle(/Paused/);
+  // Without the toast with the file name.
+  await page.locator('.banner-close').click();
   // Let the on-screen display fade out, and the pointer rest.
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1200);

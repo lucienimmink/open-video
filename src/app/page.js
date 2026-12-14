@@ -1,7 +1,14 @@
-// The page around the video: window title, window size and the state
-// classes on <body> that the styles use.
+// The page around the video: window title, a toast with the file name,
+// window size and the state classes on <body> that the styles use.
 import { session } from './session.js';
+import { showNotice } from './messages.js';
 import { isPictureInPicture } from '../lib/pip.js';
+
+const NAME_TOAST_TIME = 3000;
+
+// The file whose name was shown: a retry with another decoder loads the
+// same file again.
+let announced = null;
 
 // The window size relative to the video (1 = one screen pixel per video
 // pixel). Kept for the next video in this session.
@@ -36,8 +43,13 @@ export function setVideoScale(scale) {
 }
 
 function onLoadedMetadata() {
-  document.title = session.file.name;
+  const { file } = session;
+  document.title = file.name;
   resizeToVideo();
+  if (announced !== file) {
+    announced = file;
+    showNotice(file.name, NAME_TOAST_TIME);
+  }
 }
 
 function onPlayStateChange() {

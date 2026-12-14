@@ -23,6 +23,12 @@ export const showWarning = text =>
 export const showInfo = (text, timeout) =>
   showMessage(text, { tone: 'info', timeout });
 
+// Like showInfo, but only when no other message shows: news that can wait
+// shouldn't hide an error, a warning or another notice.
+export function showNotice(text, timeout) {
+  if (banner.root.classList.contains('hidden')) showInfo(text, timeout);
+}
+
 // Shows what went wrong in a user action. Cancelling (a picker, a
 // permission prompt) is not an error.
 export const report = promise =>

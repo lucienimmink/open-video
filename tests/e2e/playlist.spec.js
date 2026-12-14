@@ -2,6 +2,7 @@
 // (playing, removing, reordering, shuffling) and continuing it after a
 // restart. The pickers are mocked (see mockPickers in helpers.js).
 import {
+  banner,
   dropFiles,
   expect,
   mockPickers,
@@ -201,4 +202,12 @@ test('the wheel scrolls the playlist, not the volume', async ({ page }) => {
     .toBeGreaterThan(0);
   await expect(page.locator('.control-volume-slider')).toHaveValue('1');
   await expect(page.locator('.key-feedback')).toBeEmpty();
+});
+
+test('a toast names each video as it starts', async ({ page }) => {
+  await openFolderOf(page, 1, 2);
+  await expect(banner(page)).toHaveText('Episode 1.mp4');
+  await expect(banner(page)).toBeHidden({ timeout: 5000 });
+  await page.keyboard.press('Shift+N');
+  await expect(banner(page)).toHaveText('Episode 2.mp4');
 });

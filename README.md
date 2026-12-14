@@ -9,7 +9,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 ## Features
 
 - **Open videos** with the Open video button, by dropping them anywhere in the window, or (once installed) from your operating system's "Open with" menu.
-- **Play a folder**: open or drop a folder and its videos play in order, one after the other.
+- **Play a folder**: open or drop a folder and its videos play in order, one after the other. A toast shows the name of each video as it starts.
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
 - **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
@@ -113,7 +113,7 @@ Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or s
 
 ## Development
 
-Requires Node 26 and [pnpm](https://pnpm.io) 12. Volta users get the pinned versions automatically. npm is blocked; use pnpm.
+Requires [pnpm](https://pnpm.io) 12; its [standalone install](https://pnpm.io/installation) needs no Node.js. pnpm also manages Node.js: `pnpm install` downloads the version pinned in `package.json` (`devEngines.runtime`), and every `pnpm` command and script runs with it, whatever Node.js is installed on the system. npm is blocked; use pnpm.
 
 ```sh
 pnpm install
