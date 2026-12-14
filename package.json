@@ -42,7 +42,7 @@
     }
   },
   "dependencies": {
-    "@mediabunny/ac3": "1.66.5",
+    "@mediabunny/ac3": "1.66.7",
     "mediabunny": "1.66.5"
   }
 }
