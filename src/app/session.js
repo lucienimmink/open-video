@@ -6,15 +6,14 @@
 //   load             a new file starts loading
 //   stop             playback ended for good: back to the start screen
 //   enginechange     switched between the <video> element and WebCodecs
-//   subtitleschange  subtitles were added, chosen, shown or hidden
-//   trackschange     another audio or video track was chosen
+//   subtitleschange  subtitles were added, shown or hidden
 //   playlistchange   the playlist, or the entry that plays, changed
 import { video } from './dom.js';
 
 class Session extends EventTarget {
   // Videos to play in order. An entry's source is a FileSystemFileHandle,
-  // or a File when the browser gave no handle; `subtitles` are the subtitle
-  // files named after it, and `folder` the directory handle it came from.
+  // or a File when the browser gave no handle; `subtitle` is the matching
+  // subtitle source, if any; `folder` the directory handle it came from.
   playlist = [];
   index = -1;
   file = null;
@@ -22,10 +21,6 @@ class Session extends EventTarget {
   // the element can't play by itself (see ../webcodecs/player.js). Both have
   // the same transport API: play(), pause(), currentTime, duration, ...
   media = video;
-  // The video's subtitle files: { label, language, track (a TextTrack) }.
-  // subtitleIndex is the chosen one; it shows when subtitlesVisible.
-  subtitles = [];
-  subtitleIndex = -1;
   subtitlesVisible = true;
 
   get usesWebCodecs() {

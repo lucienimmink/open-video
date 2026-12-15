@@ -21,8 +21,6 @@ const playerActions = {
   p: commands.togglePictureInPicture,
   z: commands.cycleFit,
   c: commands.toggleSubtitles,
-  C: commands.cycleSubtitles,
-  A: commands.cycleAudioTrack,
   l: () => togglePlaylist(),
   '+': () => report(addFiles()),
   1: () => commands.sizeToVideo(0.75),

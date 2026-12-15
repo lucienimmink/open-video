@@ -198,12 +198,11 @@ async function reopen(entries) {
   const kept = [];
   for (const entry of entries) {
     if (!(await allowed(entry.source))) continue;
-    // Playlists saved before several subtitle files per video had one.
-    const saved = entry.subtitles ?? (entry.subtitle ? [entry.subtitle] : []);
-    const subtitles = [];
-    for (const subtitle of saved)
-      if (await allowed(subtitle)) subtitles.push(subtitle);
-    kept.push({ source: entry.source, subtitles, folder: entry.folder });
+    const subtitle =
+      entry.subtitle && (await allowed(entry.subtitle))
+        ? entry.subtitle
+        : undefined;
+    kept.push({ ...entry, subtitle });
   }
   return kept;
 }

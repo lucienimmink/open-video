@@ -9,10 +9,6 @@
 // picture-in-picture, volume and audio output selection keep working as they
 // do for native playback. Transport (play, pause, seek, time) goes through
 // this player, which mimics the parts of HTMLMediaElement the app uses.
-//
-// Files with more than one audio or video track play here too: the <video>
-// element can't switch tracks in Chrome. The player lists them and switches
-// while playing (selectAudioTrack, selectVideoTrack).
 import {
   ALL_FORMATS,
   AudioBufferSink,
@@ -88,8 +84,6 @@ export async function needsWebCodecs(file) {
     const format = (await input.getFormat()).name.toLowerCase();
     const audio = await input.getPrimaryAudioTrack();
     if (audio && WASM_AUDIO_CODECS.has(await audio.getCodec())) return true;
-    if ((await input.getAudioTracks()).length > 1) return true;
-    if ((await input.getVideoTracks()).length > 1) return true;
     const video = await input.getPrimaryVideoTrack();
     if (video && (await useSoftwareHevc(video))) return true;
     return ![...NATIVE_CONTAINERS].some(name => format.includes(name));
@@ -144,37 +138,6 @@ export async function describeFile(file) {
   }
 }
 
-// What the app needs to know about a track, to list it.
-async function describeTrack(track, number) {
-  const info = {
-    track,
-    number,
-    name: await track.getName(),
-    language: await track.getLanguageCode(),
-    codec: await track.getCodec(),
-    disposition: await track.getDisposition(),
-  };
-  if (track.isAudioTrack()) {
-    info.channels = await track.getNumberOfChannels();
-  } else {
-    info.width = await track.getDisplayWidth();
-    info.height = await track.getDisplayHeight();
-  }
-  return info;
-}
-
-const describeTracks = tracks =>
-  Promise.all(tracks.map((track, i) => describeTrack(track, i + 1)));
-
-// Whether an audio track can be played, registering the WebAssembly AC-3
-// decoder first if it needs it.
-async function canPlayAudio(track) {
-  if (WASM_AUDIO_CODECS.has(await track.getCodec())) await registerAc3();
-  return track.canDecode();
-}
-
-const decoderName = wasm => (wasm ? 'WebAssembly (FFmpeg)' : 'WebCodecs');
-
 export class WebCodecsPlayer extends EventTarget {
   // Returns a player, or null when the file can't be played this way.
   // `preferSoftware` decodes HEVC in software even when the browser claims
@@ -189,27 +152,29 @@ export class WebCodecsPlayer extends EventTarget {
       if (!softwareVideo && !(await canDecodeNatively(videoTrack)))
         throw new Error('No decoder');
       let audioTrack = await input.getPrimaryAudioTrack();
-      if (audioTrack && !(await canPlayAudio(audioTrack))) audioTrack = null;
+      const wasmAudio =
+        audioTrack && WASM_AUDIO_CODECS.has(await audioTrack.getCodec());
+      if (wasmAudio) await registerAc3();
+      if (audioTrack && !(await audioTrack.canDecode())) audioTrack = null;
 
       const tracks = audioTrack ? [videoTrack, audioTrack] : [videoTrack];
       const start = await input.getFirstTimestamp(tracks);
       const end = await input.computeDuration(tracks);
-      const videoTracks = await describeTracks(await input.getVideoTracks());
-      const audioTracks = await describeTracks(await input.getAudioTracks());
-      const player = new WebCodecsPlayer(input, {
-        videoTracks,
-        audioTracks,
-        videoIndex: videoTracks.findIndex(info => info.track === videoTrack),
-        audioIndex: audioTracks.findIndex(info => info.track === audioTrack),
+      const player = new WebCodecsPlayer(
+        input,
+        videoTrack,
+        audioTrack,
         start,
         end,
-      });
+      );
       // For the debug panel.
       player.decoders = {
-        video: decoderName(softwareVideo),
-        audio: audioTrack
-          ? decoderName(WASM_AUDIO_CODECS.has(await audioTrack.getCodec()))
-          : 'none',
+        video: softwareVideo ? 'WebAssembly (FFmpeg)' : 'WebCodecs',
+        audio: !audioTrack
+          ? 'none'
+          : wasmAudio
+            ? 'WebAssembly (FFmpeg)'
+            : 'WebCodecs',
       };
       return player;
     } catch {
@@ -219,10 +184,6 @@ export class WebCodecsPlayer extends EventTarget {
   }
 
   #input;
-  #videoTracks;
-  #audioTracks;
-  #videoIndex;
-  #audioIndex;
   #videoSink;
   #audioSink;
   #canvas = document.createElement('canvas');
@@ -247,85 +208,17 @@ export class WebCodecsPlayer extends EventTarget {
   #framesDrawn = 0;
   #framesLate = 0;
 
-  constructor(
-    input,
-    { videoTracks, audioTracks, videoIndex, audioIndex, start, end },
-  ) {
+  constructor(input, videoTrack, audioTrack, start, end) {
     super();
     this.#input = input;
-    this.#videoTracks = videoTracks;
-    this.#audioTracks = audioTracks;
-    this.#videoIndex = videoIndex;
-    this.#audioIndex = audioIndex;
     this.#start = start;
     this.#end = end;
     this.#position = start;
-    const video = videoTracks[videoIndex];
-    this.#canvas.width = video.width;
-    this.#canvas.height = video.height;
-    this.#videoSink = new CanvasSink(video.track, { poolSize: 2 });
-    const audio = audioTracks[audioIndex];
-    this.#audioSink = audio ? new AudioBufferSink(audio.track) : null;
+    this.#canvas.width = videoTrack.displayWidth;
+    this.#canvas.height = videoTrack.displayHeight;
+    this.#videoSink = new CanvasSink(videoTrack, { poolSize: 2 });
+    this.#audioSink = audioTrack ? new AudioBufferSink(audioTrack) : null;
     this.#audioContext.suspend();
-  }
-
-  // The file's tracks: { number, name, language, codec, disposition,
-  // channels or width and height, selected }.
-  get videoTracks() {
-    return this.#listTracks(this.#videoTracks, this.#videoIndex);
-  }
-  get audioTracks() {
-    return this.#listTracks(this.#audioTracks, this.#audioIndex);
-  }
-
-  #listTracks(tracks, selectedIndex) {
-    return tracks.map(({ track, ...info }, index) => ({
-      ...info,
-      selected: index === selectedIndex,
-    }));
-  }
-
-  // Switches to another audio track, at the same moment. Resolves whether
-  // it plays: false when it can't be decoded.
-  async selectAudioTrack(index) {
-    const info = this.#audioTracks[index];
-    if (!info) return false;
-    if (index === this.#audioIndex) return true;
-    if (!(await canPlayAudio(info.track))) return false;
-    this.#stopAudio();
-    this.#restartClock();
-    this.#audioIndex = index;
-    this.#audioSink = new AudioBufferSink(info.track);
-    this.decoders.audio = decoderName(WASM_AUDIO_CODECS.has(info.codec));
-    if (this.#playing) this.#startAudio();
-    return true;
-  }
-
-  // Switches to another video track, at the same moment. Resolves whether
-  // it plays.
-  async selectVideoTrack(index) {
-    const info = this.#videoTracks[index];
-    if (!info) return false;
-    if (index === this.#videoIndex) return true;
-    const software = await useSoftwareHevc(info.track);
-    if (!software && !(await canDecodeNatively(info.track))) return false;
-    this.#restartClock();
-    this.#videoIndex = index;
-    this.#canvas.width = info.width;
-    this.#canvas.height = info.height;
-    this.#videoSink = new CanvasSink(info.track, { poolSize: 2 });
-    this.decoders.video = decoderName(software);
-    await this.#startVideo();
-    this.#emit('resize');
-    return true;
-  }
-
-  // Makes now the clock's reference point, without moving it: what's
-  // started from #position next continues where playback is.
-  #restartClock() {
-    if (!this.#playing) return;
-    this.#position = this.#mediaTime();
-    this.#contextStart = this.#audioContext.currentTime;
   }
 
   // The stream to show in the <video> element.

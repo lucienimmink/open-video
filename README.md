@@ -12,9 +12,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other. A toast shows the name of each video as it starts.
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
-- **Subtitles**: `.vtt` and `.srt` files named after the video are picked up automatically, as many as there are: `Movie.srt`, `Movie.en.srt`, `Movie.nl.forced.srt`. The language and words like "forced" or "sdh" in the name become their label ("Dutch · Forced"). Your browser's language is shown first; choose others, or none, in the right-click menu or with Shift+C. You can also drop a subtitle file onto a playing video, which adds it and shows it. Subtitles embedded in MKV or MP4 files aren't shown yet.
-- **Audio and video tracks**: videos with more than one audio track (languages, commentary) or video track can switch between them while playing, from the right-click menu or with Shift+A for audio. The tracks are labelled with their language, name, codec and channels ("English · AC-3 5.1"). Such files play with WebCodecs, since the browser's own player can't switch tracks.
-- **Remembered choices**: a subtitle or audio language you choose is chosen again for the next video in the playlist when it has that language; subtitles turned off stay off.
+- **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
 - **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action and its shortcut.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
@@ -49,12 +47,10 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | Z                 | Fill window (crop) / fit (black bars) / stretch; remembered |
 | 1 / 2 / 3 / 4     | Window size 75% / 100% / 150% / 200% of the video           |
 | C                 | Subtitles on / off                                          |
-| Shift+C           | Next subtitles (then off)                                   |
 | P                 | Picture-in-picture                                          |
 | F                 | Fullscreen                                                  |
 | S                 | Fullscreen on a chosen screen                               |
 | A                 | Choose audio output                                         |
-| Shift+A           | Next audio track                                            |
 | O                 | Open video                                                  |
 | Shift+O           | Open folder                                                 |
 | ?                 | Show / hide this list of shortcuts (Esc also hides it)      |
@@ -133,11 +129,11 @@ pnpm shortcut-icons # redraw the app shortcut icons
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles and choosing between subtitle files, switching audio and video tracks, the control bar, the context menu, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
-The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. The tests serve the app on port 4174; set `PLAYWRIGHT_PORT` to use another, for example when Windows has reserved that port (`netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ranges). File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (750 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
+The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. The tests serve the app on port 4174; set `PLAYWRIGHT_PORT` to use another, for example when Windows has reserved that port (`netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ranges). File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (570 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
 
 ### Screenshots
 
@@ -170,13 +166,11 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/launch.js`           | Launches of the installed app: file handlers and app shortcuts                          |
 | `src/app/start-screen.js`     | Start screen and recently played files                                                  |
 | `src/app/subtitle-overlay.js` | Subtitle rendering                                                                      |
-| `src/app/tracks.js`           | Choosing subtitles and audio and video tracks, and remembering the choice               |
 | `src/app/messages.js`         | Banner messages and the on-screen display                                               |
 | `src/app/page.js`             | Window title, window size and page state classes                                        |
 | `src/app/stats.js`            | Debug info panel                                                                        |
 | `src/app/preferences.js`      | Remembered settings (volume, fit, debug)                                                |
 | `src/app/dom.js`              | The page's elements                                                                     |
-| `src/lib/track-labels.js`     | Track labels: language names, codecs, channels ("English · AC-3 5.1")                   |
 | `src/lib/`                    | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
 | `src/shared/`                 | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
 | `src/webcodecs/`              | WebCodecs player for files the `<video>` element can't open                             |

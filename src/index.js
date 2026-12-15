@@ -15,12 +15,10 @@ import { setupStats } from './app/stats.js';
 import { handleWheel, setupMouse } from './app/mouse.js';
 import { setupPlaylist } from './app/playlist.js';
 import { setupContextMenu } from './app/context-menu.js';
-import { setupTracks } from './app/tracks.js';
 import { setupLaunch } from './app/launch.js';
 
 setupMessages();
 setupPlayback();
-setupTracks();
 setupPage();
 setupSubtitleOverlay();
 setupCommands({

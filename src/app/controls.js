@@ -66,7 +66,7 @@ function updateTimeline() {
 
 function updateToggles() {
   const { subtitles, pip, fullscreen } = controls;
-  subtitles.hidden = !session.subtitles.length;
+  subtitles.hidden = !video.textTracks.length;
   subtitles.classList.toggle('checked', session.subtitlesVisible);
   subtitles.ariaPressed = String(session.subtitlesVisible);
   pip.hidden = !pictureInPictureSupported;
