@@ -1798,8 +1798,8 @@ packages:
   path-parse@1.0.7:
     resolution: {integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==}
 
-  path-scurry@4.1.1:
-    resolution: {integrity: sha512-OUNyapo6VSWqXnt5z4+jhcd6/f8wYPXsxSPPkZXCI6fNHj+2AQk4wmc1KzDMVTKdSMNFjUbTOQGam3WNMIQ+LQ==}
+  path-scurry@4.1.2:
+    resolution: {integrity: sha512-oq4e9nNEdqaaFQVKfx2agcXj8kQbUq0R3dHXYuI5vOUfDKgCamsNKqvpeEaCTJa2MkYSvsfH9s2RH0CSIzoBug==}
     engines: {node: 20 || >=22}
 
   picocolors@1.1.1:
@@ -3421,7 +3421,7 @@ snapshots:
   glob@15.0.3:
     dependencies:
       minimatch: 11.0.13
-      path-scurry: 4.1.1
+      path-scurry: 4.1.2
 
   globalthis@1.0.4:
     dependencies:
@@ -3706,7 +3706,7 @@ snapshots:
 
   path-parse@1.0.7: {}
 
-  path-scurry@4.1.1: {}
+  path-scurry@4.1.2: {}
 
   picocolors@1.1.1: {}
 
