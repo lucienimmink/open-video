@@ -3,9 +3,10 @@
 import { video } from './dom.js';
 import { session } from './session.js';
 import { flash, hideMessage, showMessage, showWarning } from './messages.js';
+import { addSubtitleFile, chooseSubtitles, pickSubtitles } from './tracks.js';
 import { isSubtitle, isVideo } from '../shared/video-types.js';
 import { getPosition, rememberFile, savePosition } from '../lib/storage.js';
-import { addSubtitles, clearSubtitles } from '../lib/subtitles.js';
+import { clearSubtitles } from '../lib/subtitles.js';
 import { checkDecoding, describePlaybackError } from '../lib/capabilities.js';
 import { formatTime } from '../lib/format.js';
 import { moved, shuffled } from '../lib/playlist-order.js';
@@ -38,7 +39,7 @@ const handleOf = source => (source instanceof File ? null : source);
 // --- Playlist ------------------------------------------------------------
 
 // Turns handles or Files into playlist entries: videos, each with the
-// subtitle file of the same name, if any. `folder` is the directory handle
+// subtitle files named after it (Movie.srt, Movie.en.srt, ...). `folder` is the directory handle
 // they came from, kept so access to them can be asked for in one go after a
 // restart.
 function toEntries(sources, folder) {
@@ -47,19 +48,26 @@ function toEntries(sources, folder) {
     .filter(source => !isSubtitle(source.name))
     .map(source => ({
       source,
-      subtitle: matchSubtitle(source, subtitles),
+      subtitles: matchSubtitles(source, subtitles),
       folder,
     }));
 }
 
-// Subtitles on their own are added to the video that is playing. Returns
-// whether the sources were only subtitles.
+// Subtitles on their own are added to the video that is playing, and the
+// last one shows. Returns whether the sources were only subtitles.
 function onlySubtitles(sources) {
   if (sources.some(source => !isSubtitle(source.name))) return false;
-  if (sources.length && session.file) {
-    loadSubtitles(sources[0]).then(ok => ok && flash('subtitles'));
-  }
+  if (sources.length && session.file) addDroppedSubtitles(sources);
   return true;
+}
+
+async function addDroppedSubtitles(sources) {
+  let added = -1;
+  for (const source of sources) {
+    const index = await addSubtitleFile(await toFile(source));
+    if (index >= 0) added = index;
+  }
+  if (added >= 0) chooseSubtitles(added);
 }
 
 // Plays a list of handles or Files: the videos become the playlist.
@@ -148,9 +156,9 @@ export function next() {
   return true;
 }
 
-function matchSubtitle(videoSource, subtitles) {
+function matchSubtitles(videoSource, subtitles) {
   const base = videoSource.name.replace(/\.[^.]+$/, '');
-  return subtitles.find(sub => sub.name.startsWith(`${base}.`));
+  return subtitles.filter(sub => sub.name.startsWith(`${base}.`));
 }
 
 async function playIndex(index) {
@@ -165,29 +173,21 @@ async function playIndex(index) {
     session.emit('stop');
     return;
   }
-  if (entry.subtitle) loadSubtitles(entry.subtitle);
+  loadEntrySubtitles(entry);
 }
 
-// --- Subtitles -----------------------------------------------------------
-
-async function loadSubtitles(source) {
-  try {
-    await addSubtitles(video, await toFile(source));
-  } catch {
-    showWarning(`Couldn't load subtitles from ${source.name}`);
-    return false;
+// Adds the entry's subtitle files, in order, then picks one to show.
+async function loadEntrySubtitles(entry) {
+  const file = session.file;
+  for (const source of entry.subtitles ?? []) {
+    try {
+      await addSubtitleFile(await toFile(source));
+    } catch {
+      showWarning(`Couldn't load subtitles from ${source.name}`);
+    }
+    if (!session.isCurrent(file)) return;
   }
-  session.subtitlesVisible = true;
-  session.emit('subtitleschange');
-  return true;
-}
-
-// Returns whether subtitles show now, or null if the video has none.
-export function toggleSubtitles() {
-  if (!video.textTracks.length) return null;
-  session.subtitlesVisible = !session.subtitlesVisible;
-  session.emit('subtitleschange');
-  return session.subtitlesVisible;
+  pickSubtitles();
 }
 
 // --- Loading -------------------------------------------------------------

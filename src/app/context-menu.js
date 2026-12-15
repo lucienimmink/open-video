@@ -16,6 +16,14 @@ import {
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleShortcuts } from './keyboard.js';
 import { getVideoScale } from './page.js';
+import {
+  audioChoices,
+  chooseAudioTrack,
+  chooseSubtitles,
+  chooseVideoTrack,
+  subtitleChoices,
+  videoChoices,
+} from './tracks.js';
 import { FIT_MODES } from './preferences.js';
 import { icon } from '../lib/icons.js';
 import { pictureInPictureSupported } from '../lib/pip.js';
@@ -49,13 +57,17 @@ function run(action) {
 // except the + key itself, which is spelled out.
 const toAriaKeys = accel => (accel === '+' ? 'Plus' : accel);
 
-function item(label, action, { accel, checked, disabled } = {}) {
+function item(label, action, { accel, checked, radio, disabled } = {}) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'menu-item';
   button.setAttribute(
     'role',
-    checked === undefined ? 'menuitem' : 'menuitemcheckbox',
+    checked === undefined
+      ? 'menuitem'
+      : radio
+        ? 'menuitemradio'
+        : 'menuitemcheckbox',
   );
   if (checked !== undefined) button.ariaChecked = String(checked);
   button.disabled = Boolean(disabled);
@@ -119,14 +131,45 @@ const section = (...items) => {
   return group;
 };
 
+// A section to choose one of several tracks, under a heading with its
+// shortcut. choose() gets the index in `choices`.
+function trackSection(heading, accel, choices, choose) {
+  const title = document.createElement('div');
+  title.className = 'menu-heading';
+  title.ariaHidden = 'true';
+  const text = document.createElement('span');
+  text.textContent = heading;
+  title.append(text);
+  if (accel) {
+    const keys = document.createElement('span');
+    keys.className = 'menu-accel';
+    keys.textContent = accel;
+    title.append(keys);
+  }
+  const group = section(
+    title,
+    ...choices.map((choice, index) =>
+      item(choice.label, () => choose(index), {
+        checked: choice.selected,
+        radio: true,
+      }),
+    ),
+  );
+  group.ariaLabel = heading;
+  return group;
+}
+
 function build() {
   const { media, playlist } = session;
   const hasPlaylist = playlist.length > 1;
-  const hasSubtitles = video.textTracks.length > 0;
+  const subtitles = subtitleChoices();
+  const audioTracks = audioChoices();
+  const videoTracks = videoChoices();
   const fullscreen = Boolean(document.fullscreenElement);
   const scale = getVideoScale();
 
-  menu.replaceChildren(
+  // Sections that don't apply are false.
+  const sections = [
     section(
       item(media.paused ? 'Play' : 'Pause', commands.togglePlay, {
         accel: 'Space',
@@ -171,12 +214,18 @@ function build() {
           action: () => commands.sizeToVideo(value),
         })),
       ),
-      hasSubtitles &&
-        item('Subtitles', commands.toggleSubtitles, {
-          accel: 'C',
-          checked: session.subtitlesVisible,
-        }),
     ),
+    subtitles.length > 0 &&
+      trackSection(
+        'Subtitles',
+        'C, Shift+C',
+        [{ label: 'Off', selected: !session.subtitlesVisible }, ...subtitles],
+        index => chooseSubtitles(index - 1),
+      ),
+    audioTracks.length > 1 &&
+      trackSection('Audio Track', 'Shift+A', audioTracks, chooseAudioTrack),
+    videoTracks.length > 1 &&
+      trackSection('Video Track', '', videoTracks, chooseVideoTrack),
     section(
       pictureInPictureSupported &&
         item('Picture-in-Picture', commands.togglePictureInPicture, {
@@ -200,7 +249,8 @@ function build() {
         }),
       item('Keyboard Shortcuts', () => toggleShortcuts(true), { accel: '?' }),
     ),
-  );
+  ];
+  menu.replaceChildren(...sections.filter(Boolean));
 }
 
 // --- Opening and closing ---------------------------------------------------

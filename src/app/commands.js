@@ -4,7 +4,11 @@
 import { controls, dialogs, osd, subtitleOverlay, video } from './dom.js';
 import { session } from './session.js';
 import { flash, report, showWarning } from './messages.js';
-import { toggleSubtitles as toggleSubtitleTrack } from './playback.js';
+import {
+  cycleAudioTrack as nextAudioTrack,
+  cycleSubtitles as nextSubtitles,
+  toggleSubtitles as toggleSubtitleTrack,
+} from './tracks.js';
 import { setVideoScale } from './page.js';
 import {
   FIT_MODES,
@@ -84,10 +88,21 @@ export function sizeToVideo(scale) {
   flash('fit-contain', `Size ${formatPercent(scale)}`);
 }
 
+const NO_SUBTITLES = 'No subtitles: drop a .srt or .vtt file on the video';
+
+// Goes to the next subtitles, or off.
+export function cycleSubtitles() {
+  if (nextSubtitles() === null) showWarning(NO_SUBTITLES);
+}
+
+export function cycleAudioTrack() {
+  if (!nextAudioTrack()) showWarning('This video has one audio track');
+}
+
 export function toggleSubtitles() {
   const visible = toggleSubtitleTrack();
   if (visible === null) {
-    showWarning('No subtitles: drop a .srt or .vtt file on the video');
+    showWarning(NO_SUBTITLES);
     return;
   }
   return visible ? 'subtitles' : 'subtitles-off';

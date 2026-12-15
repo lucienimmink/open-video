@@ -78,16 +78,16 @@ export const forgetFile = key => run('readwrite', store => store.delete(key));
 
 // --- Playlist ----------------------------------------------------------------
 
-// Saves the playlist: entries of { source, subtitle, folder } handles, and
+// Saves the playlist: entries of { source, subtitles, folder } handles, and
 // the index of the one playing. Files without a handle can't be reopened
 // later, so they are left out.
 export function savePlaylist(entries, index) {
   const current = entries[index];
   const saved = entries
     .filter(entry => !(entry.source instanceof File))
-    .map(({ source, subtitle, folder }) => ({
+    .map(({ source, subtitles = [], folder }) => ({
       source,
-      subtitle: subtitle instanceof File ? undefined : subtitle,
+      subtitles: subtitles.filter(subtitle => !(subtitle instanceof File)),
       folder,
     }));
   if (!saved.length) return clearPlaylist();

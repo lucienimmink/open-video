@@ -751,6 +751,21 @@ body:not(.idle):not(.pointer-active):not(.paused) {
   padding-top: 6px;
   box-shadow: inset 0 1px var(--separator);
 }
+/* A section's heading, like libadwaita's menu section labels */
+.menu-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 4px 12px 4px 30px;
+  font-size: 0.85em;
+  font-weight: 700;
+  opacity: var(--dim-opacity);
+}
+.menu-heading .menu-accel {
+  margin: 0;
+  opacity: 1;
+  font-weight: 400;
+}
 .menu-item,
 .menu-row {
   display: flex;

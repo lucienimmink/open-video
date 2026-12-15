@@ -6,6 +6,8 @@
 #   sample.ts   MPEG-TS: the element can't open it, so it plays with WebCodecs
 #   ac3.mkv     H.264 + AC-3: AC-3 audio is decoded in WebAssembly
 #   hevc.mp4    H.265: hardware decoding, or the software (WebAssembly) decoder
+#   tracks.mkv  two video tracks (320×180, and 160×90 named "Small") and two
+#               audio tracks (English 440 Hz, Dutch 880 Hz): track switching
 set -eu
 cd "$(dirname "$0")"
 
@@ -24,4 +26,10 @@ ff -f lavfi -i "$VIDEO:duration=6" -f lavfi -i "$AUDIO:duration=6" \
   -c:v libx265 -preset medium -crf 38 -pix_fmt yuv420p -tag:v hvc1 \
   -x265-params log-level=error:keyint=25 \
   -c:a aac -b:a 24k -ac 1 -movflags +faststart hevc.mp4
-ls -l native.mp4 sample.ts ac3.mkv hevc.mp4
+ff -f lavfi -i "$VIDEO:duration=8" -f lavfi -i "testsrc2=size=160x90:rate=25:duration=8" \
+  -f lavfi -i "$AUDIO:duration=8" -f lavfi -i "sine=frequency=880:sample_rate=48000:duration=8" \
+  -map 0 -map 1 -map 2 -map 3 $H264 -c:a aac -b:a 24k -ac 1 \
+  -metadata:s:v:1 title=Small \
+  -metadata:s:a:0 language=eng -metadata:s:a:1 language=nld \
+  -disposition:a:0 default -disposition:a:1 0 tracks.mkv
+ls -l native.mp4 sample.ts ac3.mkv hevc.mp4 tracks.mkv

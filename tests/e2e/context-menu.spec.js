@@ -99,15 +99,17 @@ test('fit and window size can be chosen', async ({ page }) => {
 
 test('shows subtitles only when there are some', async ({ page }) => {
   await openMenu(page);
-  const item = menu(page).getByRole('menuitemcheckbox', { name: 'Subtitles' });
-  await expect(item).toHaveCount(0);
+  const group = menu(page).getByRole('group', { name: 'Subtitles' });
+  await expect(group).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await dropFiles(page, subtitles('native.srt', 'Text'));
   await expect(page.locator('.subtitle-overlay')).toHaveText('Text');
   await openMenu(page);
-  await expect(item).toHaveAttribute('aria-checked', 'true');
-  await item.click();
+  await expect(
+    group.getByRole('menuitemradio', { name: 'Subtitles' }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await group.getByRole('menuitemradio', { name: 'Off' }).click();
   await expect(page.locator('.subtitle-overlay')).toBeHidden();
 });
 

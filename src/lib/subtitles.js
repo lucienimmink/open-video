@@ -1,4 +1,6 @@
-// Subtitles from .vtt or .srt files, added as a <track> on the video.
+// Subtitles from .vtt or .srt files, each added as a <track> on the video.
+// They load in 'hidden' mode: the cues are there, but the browser doesn't
+// draw them; the app draws the chosen one itself.
 const srtToVtt = text =>
   `WEBVTT\n\n${text
     .replace(/\r\n?/g, '\n')
@@ -11,17 +13,17 @@ export function clearSubtitles(video) {
   }
 }
 
-export async function addSubtitles(video, file) {
+// Adds a subtitle file; resolves with its TextTrack.
+export async function addSubtitles(video, file, { label, language } = {}) {
   let text = (await file.text()).replace(/^﻿/, '');
   if (!text.startsWith('WEBVTT')) text = srtToVtt(text);
-  clearSubtitles(video);
-  const track = Object.assign(document.createElement('track'), {
+  const element = Object.assign(document.createElement('track'), {
     kind: 'subtitles',
-    label: file.name.replace(/\.[^.]+$/, ''),
+    label: label ?? file.name.replace(/\.[^.]+$/, ''),
+    srclang: language ?? '',
     src: URL.createObjectURL(new Blob([text], { type: 'text/vtt' })),
   });
-  video.append(track);
-  // 'hidden' loads the cues without the browser drawing them; the app
-  // draws them itself.
-  track.track.mode = 'hidden';
+  video.append(element);
+  element.track.mode = 'hidden';
+  return element.track;
 }

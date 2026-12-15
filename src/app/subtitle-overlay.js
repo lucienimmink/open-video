@@ -1,11 +1,13 @@
 // Subtitles are drawn by the app rather than the browser, so they can move
 // out of the way of the controls, and follow the WebCodecs player's clock
 // (the element's own clock is then about its stream, not the video).
-import { subtitleOverlay, video } from './dom.js';
+import { subtitleOverlay } from './dom.js';
 import { session } from './session.js';
 
+const chosenTrack = () => session.subtitles[session.subtitleIndex]?.track;
+
 function renderSubtitles() {
-  const track = video.textTracks[0];
+  const track = chosenTrack();
   const lines = [];
   if (session.file && session.subtitlesVisible && track?.cues) {
     const time = session.media.currentTime;
@@ -23,9 +25,10 @@ export const liftSubtitles = lifted =>
   subtitleOverlay.classList.toggle('lifted', lifted);
 
 function onSubtitlesChange() {
-  // cuechange gives exact timing for native playback.
-  const track = video.textTracks[0];
-  if (track) track.oncuechange = renderSubtitles;
+  // cuechange gives exact timing for native playback. Every track gets it,
+  // and only the chosen one is drawn.
+  for (const { track } of session.subtitles)
+    track.oncuechange = renderSubtitles;
   renderSubtitles();
 }
 
