@@ -24,5 +24,5 @@ export function setupMediaKeys() {
     mediaSession.updateState();
     mediaSession.updatePosition();
   });
-  session.on('seeked', mediaSession.updatePosition);
+  session.on('seeked ratechange', mediaSession.updatePosition);
 }

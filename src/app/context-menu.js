@@ -16,7 +16,8 @@ import {
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleShortcuts } from './keyboard.js';
 import { getVideoScale } from './page.js';
-import { FIT_MODES } from './preferences.js';
+import { FIT_MODES, SPEEDS, SUBTITLE_SIZES } from './preferences.js';
+import { formatPercent, formatSpeed } from '../lib/format.js';
 import { icon } from '../lib/icons.js';
 import { pictureInPictureSupported } from '../lib/pip.js';
 import { screensSupported } from '../lib/screens.js';
@@ -111,6 +112,56 @@ function choiceRow(label, accel, choices) {
   return row;
 }
 
+// A value with buttons to lower and raise it, like a spin button. The menu
+// stays open, so the value can be stepped more than once; clicking the value
+// resets it.
+function stepperRow(label, accel, { value, reset, lower, raise }) {
+  const row = document.createElement('div');
+  row.className = 'menu-row';
+  row.setAttribute('role', 'group');
+  row.ariaLabel = label;
+  const text = document.createElement('span');
+  text.className = 'menu-label';
+  text.textContent = label;
+  const buttons = document.createElement('span');
+  buttons.className = 'menu-choices';
+  for (const step of [lower, reset, raise]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'menu-choice';
+    button.setAttribute('role', 'menuitem');
+    button.dataset.step = `${label}:${step.label}`;
+    button.ariaLabel = step.label;
+    button.title = step.label;
+    button.disabled = Boolean(step.disabled);
+    button.textContent = step.text;
+    button.addEventListener('click', () => {
+      step.action();
+      rebuild(button.dataset.step);
+    });
+    buttons.append(button);
+  }
+  buttons.children[1].classList.add('menu-value');
+  buttons.children[1].ariaLabel = `${reset.label} (now ${value})`;
+  row.append(text, buttons);
+  if (accel) {
+    const keys = document.createElement('span');
+    keys.className = 'menu-accel';
+    keys.textContent = accel;
+    row.append(keys);
+  }
+  return row;
+}
+
+// Builds the menu again where it is, keeping the focus on the same button
+// (or on the menu, if that button is now disabled).
+function rebuild(focusStep) {
+  build();
+  const button = menu.querySelector(`[data-step="${focusStep}"]`);
+  if (button && !button.disabled) button.focus({ preventScroll: true });
+  else menu.focus({ preventScroll: true });
+}
+
 const section = (...items) => {
   const group = document.createElement('div');
   group.className = 'menu-section';
@@ -125,81 +176,129 @@ function build() {
   const hasSubtitles = video.textTracks.length > 0;
   const fullscreen = Boolean(document.fullscreenElement);
   const scale = getVideoScale();
+  const { subtitleStyle } = commands;
 
   menu.replaceChildren(
-    section(
-      item(media.paused ? 'Play' : 'Pause', commands.togglePlay, {
-        accel: 'Space',
-      }),
-      hasPlaylist &&
-        item('Previous Video', () => previous() && 'skip-backward', {
-          accel: 'Shift+P',
-          disabled: !session.hasPrevious,
+    ...[
+      section(
+        item(media.paused ? 'Play' : 'Pause', commands.togglePlay, {
+          accel: 'Space',
         }),
-      hasPlaylist &&
-        item('Next Video', () => next() && 'skip-forward', {
-          accel: 'Shift+N',
-          disabled: !session.hasNext,
+        hasPlaylist &&
+          item('Previous Video', () => previous() && 'skip-backward', {
+            accel: 'Shift+P',
+            disabled: !session.hasPrevious,
+          }),
+        hasPlaylist &&
+          item('Next Video', () => next() && 'skip-forward', {
+            accel: 'Shift+N',
+            disabled: !session.hasNext,
+          }),
+        stepperRow('Speed', '[ ]', {
+          value: formatSpeed(session.speed),
+          lower: {
+            label: 'Slower',
+            text: '−',
+            disabled: session.speed <= SPEEDS[0],
+            action: () => commands.changeSpeed(-1),
+          },
+          reset: {
+            label: 'Normal speed',
+            text: formatSpeed(session.speed),
+            action: () => commands.setSpeed(1),
+          },
+          raise: {
+            label: 'Faster',
+            text: '+',
+            disabled: session.speed >= SPEEDS.at(-1),
+            action: () => commands.changeSpeed(1),
+          },
         }),
-    ),
-    section(
-      item(
-        isPlaylistOpen() ? 'Hide Playlist' : 'Show Playlist',
-        () => togglePlaylist(),
-        { accel: 'L' },
       ),
-      item('Add Videos…', () => report(addFiles()), { accel: '+' }),
-    ),
-    section(
-      choiceRow(
-        'Fit',
-        'Z',
-        FIT_MODES.map(mode => ({
-          label: mode.label,
-          icon: mode.icon,
-          checked: video.style.objectFit === mode.fit,
-          action: () => commands.setFit(mode.fit),
-        })),
+      section(
+        item(
+          isPlaylistOpen() ? 'Hide Playlist' : 'Show Playlist',
+          () => togglePlaylist(),
+          { accel: 'L' },
+        ),
+        item('Add Videos…', () => report(addFiles()), { accel: '+' }),
       ),
-      choiceRow(
-        'Size',
-        '1–4',
-        SCALES.map(value => ({
-          label: `Window size ${value * 100}%`,
-          text: `${value * 100}%`,
-          checked: scale === value,
-          action: () => commands.sizeToVideo(value),
-        })),
+      section(
+        choiceRow(
+          'Fit',
+          'Z',
+          FIT_MODES.map(mode => ({
+            label: mode.label,
+            icon: mode.icon,
+            checked: video.style.objectFit === mode.fit,
+            action: () => commands.setFit(mode.fit),
+          })),
+        ),
+        choiceRow(
+          'Size',
+          '1–4',
+          SCALES.map(value => ({
+            label: `Window size ${value * 100}%`,
+            text: `${value * 100}%`,
+            checked: scale === value,
+            action: () => commands.sizeToVideo(value),
+          })),
+        ),
       ),
       hasSubtitles &&
-        item('Subtitles', commands.toggleSubtitles, {
-          accel: 'C',
-          checked: session.subtitlesVisible,
-        }),
-    ),
-    section(
-      pictureInPictureSupported &&
-        item('Picture-in-Picture', commands.togglePictureInPicture, {
-          accel: 'P',
-        }),
-      item(
-        fullscreen ? 'Leave Fullscreen' : 'Fullscreen',
-        commands.toggleFullscreen,
-        { accel: 'F' },
+        section(
+          item('Subtitles', commands.toggleSubtitles, {
+            accel: 'C',
+            checked: session.subtitlesVisible,
+          }),
+          stepperRow('Subtitle Size', '', {
+            value: formatPercent(subtitleStyle.size),
+            lower: {
+              label: 'Smaller subtitles',
+              text: '−',
+              disabled: subtitleStyle.size <= SUBTITLE_SIZES[0],
+              action: () => commands.changeSubtitleSize(-1),
+            },
+            reset: {
+              label: 'Normal subtitle size',
+              text: formatPercent(subtitleStyle.size),
+              action: () => commands.setSubtitleSize(1),
+            },
+            raise: {
+              label: 'Larger subtitles',
+              text: '+',
+              disabled: subtitleStyle.size >= SUBTITLE_SIZES.at(-1),
+              action: () => commands.changeSubtitleSize(1),
+            },
+          }),
+          item('Subtitle Background', commands.toggleSubtitleBackground, {
+            checked: subtitleStyle.background,
+          }),
+        ),
+      section(
+        pictureInPictureSupported &&
+          item('Picture-in-Picture', commands.togglePictureInPicture, {
+            accel: 'P',
+          }),
+        item(
+          fullscreen ? 'Leave Fullscreen' : 'Fullscreen',
+          commands.toggleFullscreen,
+          { accel: 'F' },
+        ),
+        screensSupported &&
+          item('Fullscreen On…', commands.chooseScreen, { accel: 'S' }),
+        audioOutputSupported &&
+          item('Audio Output…', commands.chooseAudioOutput, { accel: 'A' }),
       ),
-      screensSupported &&
-        item('Fullscreen On…', commands.chooseScreen, { accel: 'S' }),
-      audioOutputSupported &&
-        item('Audio Output…', commands.chooseAudioOutput, { accel: 'A' }),
-    ),
-    section(
-      item('Open Video…', () => report(openFiles()), { accel: 'O' }),
-      folderPickerSupported &&
-        item('Open Folder…', () => report(openFolder()), {
-          accel: 'Shift+O',
-        }),
-      item('Keyboard Shortcuts', () => toggleShortcuts(true), { accel: '?' }),
-    ),
+      section(
+        item('Open Video…', () => report(openFiles()), { accel: 'O' }),
+        folderPickerSupported &&
+          item('Open Folder…', () => report(openFolder()), {
+            accel: 'Shift+O',
+          }),
+        item('Keyboard Shortcuts', () => toggleShortcuts(true), { accel: '?' }),
+      ),
+    ].filter(Boolean),
   );
 }
 

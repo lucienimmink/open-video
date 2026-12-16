@@ -60,13 +60,15 @@ test('works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Shift+F10');
   await expect(menu(page)).toBeVisible();
   await expect(menuItem(page, 'Pause')).toBeFocused();
+  // Then the speed row's buttons: slower, normal speed, faster.
   await page.keyboard.press('ArrowDown');
+  await expect(menuItem(page, 'Slower')).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   await expect(menuItem(page, 'Show Playlist')).toBeFocused();
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('ArrowUp'); // wraps to the last item
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowUp'); // wraps
   await expect(menuItem(page, 'Keyboard Shortcuts')).toBeFocused();
   await page.keyboard.press('Home');
-  await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(menu(page)).toBeHidden();
   await expect(page.locator('.playlist-panel')).toBeVisible();

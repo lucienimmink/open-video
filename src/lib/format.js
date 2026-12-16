@@ -24,3 +24,6 @@ export const formatBytes = bytes =>
     : `${(bytes / 1e6).toFixed(1)} MB`;
 
 export const formatPercent = fraction => `${Math.round(fraction * 100)}%`;
+
+// 1 → "1×", 0.25 → "0.25×".
+export const formatSpeed = speed => `${speed}×`;

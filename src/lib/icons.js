@@ -25,6 +25,8 @@ const ICONS = {
     '<path d="M3 2.5h10A2.5 2.5 0 0 1 15.5 5v6a2.5 2.5 0 0 1-2.5 2.5H3A2.5 2.5 0 0 1 .5 11V5A2.5 2.5 0 0 1 3 2.5zM3 8.5v1.5h4V8.5zm5.5 0v1.5H13V8.5zM3 11v1.5h7V11zm8.5 0v1.5H13V11z" fill-rule="evenodd"/>',
   'subtitles-off':
     '<path d="M3 2.5h10A2.5 2.5 0 0 1 15.5 5v6a2.5 2.5 0 0 1-2.5 2.5H3A2.5 2.5 0 0 1 .5 11V5A2.5 2.5 0 0 1 3 2.5z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 14L14 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  speed:
+    '<path d="M2.25 12.5a5.75 5.75 0 1 1 11.5 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8 12.5l3.25-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="12.5" r="1.5"/>',
   resume:
     '<path d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 2.5v4h4z"/>',
   'fit-cover':

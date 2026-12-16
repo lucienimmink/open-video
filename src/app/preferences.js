@@ -5,7 +5,15 @@ const KEYS = {
   muted: 'muted',
   fit: 'object-fit',
   debug: 'debug',
+  subtitleSize: 'subtitle-size',
+  subtitleBackground: 'subtitle-background',
 };
+
+// Playback speeds, in the order [ and ] step through them.
+export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+
+// Subtitle sizes, relative to the default.
+export const SUBTITLE_SIZES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
 // How the video fills the window, in the order Z cycles through them.
 export const FIT_MODES = [
@@ -42,3 +50,28 @@ export function loadDebug() {
 }
 
 export const saveDebug = on => localStorage.setItem(KEYS.debug, on ? '1' : '0');
+
+// How subtitles look: their size (one of SUBTITLE_SIZES) and whether they
+// have a dark background behind them.
+export function loadSubtitleStyle() {
+  const size = Number.parseFloat(localStorage.getItem(KEYS.subtitleSize));
+  return {
+    size: SUBTITLE_SIZES.includes(size) ? size : 1,
+    background: localStorage.getItem(KEYS.subtitleBackground) === '1',
+  };
+}
+
+export function saveSubtitleStyle({ size, background }) {
+  localStorage.setItem(KEYS.subtitleSize, String(size));
+  localStorage.setItem(KEYS.subtitleBackground, background ? '1' : '0');
+}
+
+// The next value in `steps` from `value`, `direction` (+1 or -1) steps away,
+// stopping at the ends. Values between two steps go to the nearer side.
+export function stepFrom(steps, value, direction) {
+  const index =
+    direction > 0
+      ? steps.findIndex(step => step > value)
+      : steps.findLastIndex(step => step < value);
+  return index < 0 ? value : steps[index];
+}

@@ -8,12 +8,22 @@ import { toggleSubtitles as toggleSubtitleTrack } from './playback.js';
 import { setVideoScale } from './page.js';
 import {
   FIT_MODES,
+  SPEEDS,
+  SUBTITLE_SIZES,
   loadFitMode,
+  loadSubtitleStyle,
   loadVolume,
   saveFitMode,
+  saveSubtitleStyle,
   saveVolume,
+  stepFrom,
 } from './preferences.js';
-import { clamp, formatPercent, formatTime } from '../lib/format.js';
+import {
+  clamp,
+  formatPercent,
+  formatSpeed,
+  formatTime,
+} from '../lib/format.js';
 import { volumeIcon } from '../lib/icons.js';
 import * as pip from '../lib/pip.js';
 import * as screens from '../lib/screens.js';
@@ -84,6 +94,24 @@ export function sizeToVideo(scale) {
   flash('fit-contain', `Size ${formatPercent(scale)}`);
 }
 
+// Playback speed, from 0.25× to 3×; the pitch stays the same. Applies to
+// both engines and carries over to the next video.
+export function setSpeed(speed) {
+  session.speed = speed;
+  applySpeed();
+  flash('speed', `Speed ${formatSpeed(speed)}`);
+}
+
+export const changeSpeed = direction =>
+  setSpeed(stepFrom(SPEEDS, session.speed, direction));
+
+// Gives what plays the session's speed. The element starts each new source
+// at its default rate, so that is set too.
+export function applySpeed() {
+  video.defaultPlaybackRate = session.speed;
+  session.media.playbackRate = session.speed;
+}
+
 export function toggleSubtitles() {
   const visible = toggleSubtitleTrack();
   if (visible === null) {
@@ -91,6 +119,31 @@ export function toggleSubtitles() {
     return;
   }
   return visible ? 'subtitles' : 'subtitles-off';
+}
+
+// Subtitle size and background, remembered between visits.
+export let subtitleStyle = loadSubtitleStyle();
+
+function setSubtitleStyle(style) {
+  subtitleStyle = { ...subtitleStyle, ...style };
+  saveSubtitleStyle(subtitleStyle);
+  session.emit('subtitleschange');
+}
+
+export function setSubtitleSize(size) {
+  setSubtitleStyle({ size });
+  flash('subtitles', `Subtitle size ${formatPercent(size)}`);
+}
+
+export const changeSubtitleSize = direction =>
+  setSubtitleSize(stepFrom(SUBTITLE_SIZES, subtitleStyle.size, direction));
+
+export function toggleSubtitleBackground() {
+  setSubtitleStyle({ background: !subtitleStyle.background });
+  flash(
+    'subtitles',
+    subtitleStyle.background ? 'Subtitle background' : 'No subtitle background',
+  );
 }
 
 // --- Picture-in-picture, screens and audio output ------------------------
@@ -143,6 +196,7 @@ function restoreSettings() {
   const { volume, muted } = loadVolume();
   if (volume !== null) video.volume = clamp(volume, 0, 1);
   video.muted = muted;
+  video.preservesPitch = true; // the default, but speed relies on it
   video.addEventListener('volumechange', () => saveVolume(video));
   video.style.objectFit = loadFitMode().fit;
   audioOutput.restoreAudioOutput(video);

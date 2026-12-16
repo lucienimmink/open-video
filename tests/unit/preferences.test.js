@@ -11,12 +11,16 @@ globalThis.location = { search: '' };
 
 const {
   FIT_MODES,
+  SPEEDS,
   loadDebug,
   loadFitMode,
+  loadSubtitleStyle,
   loadVolume,
   saveDebug,
   saveFitMode,
+  saveSubtitleStyle,
   saveVolume,
+  stepFrom,
 } = await import('../../src/app/preferences.js');
 
 beforeEach(() => {
@@ -59,4 +63,21 @@ test('debug: ?debug turns it on and ?debug=0 off, remembered', () => {
   assert.equal(loadDebug(), false);
   location.search = '';
   assert.equal(loadDebug(), false);
+});
+
+test('stepFrom: next step either way, stopping at the ends', () => {
+  assert.equal(stepFrom(SPEEDS, 1, 1), 1.25);
+  assert.equal(stepFrom(SPEEDS, 1, -1), 0.75);
+  assert.equal(stepFrom(SPEEDS, 3, 1), 3);
+  assert.equal(stepFrom(SPEEDS, 0.25, -1), 0.25);
+  assert.equal(stepFrom(SPEEDS, 1.1, 1), 1.25);
+  assert.equal(stepFrom(SPEEDS, 1.1, -1), 1);
+});
+
+test('subtitle style: normal size, no background, then what was saved', () => {
+  assert.deepEqual(loadSubtitleStyle(), { size: 1, background: false });
+  saveSubtitleStyle({ size: 1.5, background: true });
+  assert.deepEqual(loadSubtitleStyle(), { size: 1.5, background: true });
+  localStorage.setItem('subtitle-size', '7');
+  assert.equal(loadSubtitleStyle().size, 1);
 });

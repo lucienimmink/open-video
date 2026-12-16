@@ -16,6 +16,12 @@ const playerActions = {
   ArrowUp: () => commands.changeVolume(VOLUME_STEP),
   ArrowDown: () => commands.changeVolume(-VOLUME_STEP),
   ' ': commands.togglePlay,
+  '[': () => commands.changeSpeed(-1),
+  ']': () => commands.changeSpeed(1),
+  // For keyboards where [ and ] need AltGr.
+  '<': () => commands.changeSpeed(-1),
+  '>': () => commands.changeSpeed(1),
+  '=': () => commands.setSpeed(1),
   N: () => next() && 'skip-forward',
   P: () => previous() && 'skip-backward',
   p: commands.togglePictureInPicture,

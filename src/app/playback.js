@@ -3,6 +3,7 @@
 import { video } from './dom.js';
 import { session } from './session.js';
 import { flash, hideMessage, showMessage, showWarning } from './messages.js';
+import { applySpeed } from './commands.js';
 import { isSubtitle, isVideo } from '../shared/video-types.js';
 import { getPosition, rememberFile, savePosition } from '../lib/storage.js';
 import { addSubtitles, clearSubtitles } from '../lib/subtitles.js';
@@ -18,6 +19,7 @@ const MEDIA_EVENTS = [
   'pause',
   'timeupdate',
   'seeked',
+  'ratechange',
   'ended',
   'error',
 ];
@@ -227,6 +229,7 @@ async function startWebCodecs(file, { preferSoftware = false, position } = {}) {
     return true;
   }
   session.media = player;
+  applySpeed();
   forwardMediaEvents(player);
   setObjectUrl(null);
   video.removeAttribute('src');

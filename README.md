@@ -12,7 +12,8 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other. A toast shows the name of each video as it starts.
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
-- **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video.
+- **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video. The right-click menu makes them bigger or smaller (50% to 300%) and puts a dark background behind them; both are remembered.
+- **Playback speed**: from 0.25× to 3× with [ and ] (or < and >), = for normal speed, or the Speed row in the right-click menu. The pitch stays the same, also for files played with WebCodecs, whose audio is time-stretched in the app. The speed carries over to the next video until the app is closed.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
 - **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action and its shortcut.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
@@ -38,6 +39,8 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | Space             | Play / pause                                                |
 | ← / →             | Seek back / forward 5 seconds                               |
 | ↑ / ↓             | Volume up / down                                            |
+| [ / ]             | Slower / faster, 0.25× to 3× (also < / >)                   |
+| =                 | Normal speed                                                |
 | Mouse wheel       | Volume up / down                                            |
 | Right-click       | Menu with every action (also the Menu key or Shift+F10)     |
 | Shift+N / Shift+P | Next / previous video in the playlist                       |
@@ -129,7 +132,7 @@ pnpm shortcut-icons # redraw the app shortcut icons
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
@@ -149,41 +152,42 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 
 ### Project layout
 
-| Path                          | Purpose                                                                                 |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `index.html`                  | The page                                                                                |
-| `src/index.js`                | Entry point: sets up the modules in `src/app/`                                          |
-| `src/app/session.js`          | What is playing, shared by the modules; also the event bus they listen to               |
-| `src/app/playback.js`         | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions   |
-| `src/app/commands.js`         | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback   |
-| `src/app/controls.js`         | The control bar                                                                         |
-| `src/app/playlist.js`         | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist |
-| `src/app/keyboard.js`         | Keyboard shortcuts and the shortcut overlay                                             |
-| `src/app/mouse.js`            | Mouse input on the video: click, double-click, wheel for volume                         |
-| `src/app/context-menu.js`     | The right-click menu on the video                                                       |
-| `src/app/media-keys.js`       | Media keys and OS media controls                                                        |
-| `src/app/open-files.js`       | File and folder pickers, drag and drop, share target                                    |
-| `src/app/launch.js`           | Launches of the installed app: file handlers and app shortcuts                          |
-| `src/app/start-screen.js`     | Start screen and recently played files                                                  |
-| `src/app/subtitle-overlay.js` | Subtitle rendering                                                                      |
-| `src/app/messages.js`         | Banner messages and the on-screen display                                               |
-| `src/app/page.js`             | Window title, window size and page state classes                                        |
-| `src/app/stats.js`            | Debug info panel                                                                        |
-| `src/app/preferences.js`      | Remembered settings (volume, fit, debug)                                                |
-| `src/app/dom.js`              | The page's elements                                                                     |
-| `src/lib/`                    | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
-| `src/shared/`                 | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
-| `src/webcodecs/`              | WebCodecs player for files the `<video>` element can't open                             |
-| `src/webcodecs/hevc/`         | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
-| `wasm/hevc/`                  | HEVC decoder source bridge (`bridge.c`) and build script                                |
-| `src/sw.js`                   | Service worker: offline cache and share-target handling                                 |
-| `public/_headers`             | Response headers on Netlify: security policy, caching, the manifest's type              |
-| `scripts/netlify-headers.js`  | Reads `public/_headers` for `vite preview`                                              |
-| `tests/`                      | Unit tests, end-to-end tests, test videos and the screenshot script                     |
-| `docs/screenshots/`           | Screenshots for this README                                                             |
-| `playwright.config.js`        | End-to-end test config; `playwright.screenshots.config.js` for the screenshots          |
-| `vite.config.js`              | Vite and PWA manifest config                                                            |
-| `pnpm-workspace.yaml`         | pnpm settings: overrides for vulnerable versions deeper in the dependency tree          |
+| Path                            | Purpose                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| `index.html`                    | The page                                                                                |
+| `src/index.js`                  | Entry point: sets up the modules in `src/app/`                                          |
+| `src/app/session.js`            | What is playing, shared by the modules; also the event bus they listen to               |
+| `src/app/playback.js`           | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions   |
+| `src/app/commands.js`           | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback   |
+| `src/app/controls.js`           | The control bar                                                                         |
+| `src/app/playlist.js`           | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist |
+| `src/app/keyboard.js`           | Keyboard shortcuts and the shortcut overlay                                             |
+| `src/app/mouse.js`              | Mouse input on the video: click, double-click, wheel for volume                         |
+| `src/app/context-menu.js`       | The right-click menu on the video                                                       |
+| `src/app/media-keys.js`         | Media keys and OS media controls                                                        |
+| `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                    |
+| `src/app/launch.js`             | Launches of the installed app: file handlers and app shortcuts                          |
+| `src/app/start-screen.js`       | Start screen and recently played files                                                  |
+| `src/app/subtitle-overlay.js`   | Subtitle rendering                                                                      |
+| `src/app/messages.js`           | Banner messages and the on-screen display                                               |
+| `src/app/page.js`               | Window title, window size and page state classes                                        |
+| `src/app/stats.js`              | Debug info panel                                                                        |
+| `src/app/preferences.js`        | Remembered settings (volume, fit, subtitle style, debug)                                |
+| `src/app/dom.js`                | The page's elements                                                                     |
+| `src/lib/`                      | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
+| `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
+| `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                             |
+| `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                         |
+| `src/webcodecs/hevc/`           | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
+| `wasm/hevc/`                    | HEVC decoder source bridge (`bridge.c`) and build script                                |
+| `src/sw.js`                     | Service worker: offline cache and share-target handling                                 |
+| `public/_headers`               | Response headers on Netlify: security policy, caching, the manifest's type              |
+| `scripts/netlify-headers.js`    | Reads `public/_headers` for `vite preview`                                              |
+| `tests/`                        | Unit tests, end-to-end tests, test videos and the screenshot script                     |
+| `docs/screenshots/`             | Screenshots for this README                                                             |
+| `playwright.config.js`          | End-to-end test config; `playwright.screenshots.config.js` for the screenshots          |
+| `vite.config.js`                | Vite and PWA manifest config                                                            |
+| `pnpm-workspace.yaml`           | pnpm settings: overrides for vulnerable versions deeper in the dependency tree          |
 
 To add a video format, add it to `src/shared/video-types.js`; the file picker, file handlers and share target all pick it up.
 

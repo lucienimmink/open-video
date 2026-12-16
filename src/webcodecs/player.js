@@ -17,13 +17,17 @@ import {
   EncodedPacketSink,
   Input,
 } from 'mediabunny';
+import { TimeStretcher } from './time-stretch.js';
 
 // Audio codecs browsers can't decode natively but Mediabunny can, with the
 // @mediabunny/ac3 extension.
 const WASM_AUDIO_CODECS = new Set(['ac3', 'eac3']);
 const NATIVE_CONTAINERS = new Set(['mp4', 'webm', 'matroska', 'quicktime']);
-// How far ahead audio is scheduled.
+// How far ahead audio is scheduled, in seconds of playback.
 const AUDIO_LOOKAHEAD = 1;
+// Audio further from where it should be than this is moved into place:
+// gaps are filled with silence.
+const AUDIO_GAP = 0.02;
 const TIMEUPDATE_INTERVAL = 250;
 
 let ac3Registered = null;
@@ -194,6 +198,7 @@ export class WebCodecsPlayer extends EventTarget {
   #end;
   #playing = false;
   #ended = false;
+  #rate = 1;
   // Media time (in the file's own timestamps) at #contextStart.
   #position;
   #contextStart = 0;
@@ -252,8 +257,24 @@ export class WebCodecsPlayer extends EventTarget {
   get hasAudio() {
     return Boolean(this.#audioSink);
   }
+  // Speed, like the element's: the audio keeps its pitch.
   get playbackRate() {
-    return 1;
+    return this.#rate;
+  }
+  set playbackRate(value) {
+    if (value === this.#rate) return;
+    if (this.#playing) {
+      // Goes on from here at the new speed; audio already scheduled was
+      // stretched for the old one.
+      this.#position = this.#mediaTime();
+      this.#contextStart = this.#audioContext.currentTime;
+      this.#stopAudio();
+      this.#rate = value;
+      this.#startAudio();
+    } else {
+      this.#rate = value;
+    }
+    this.#emit('ratechange');
   }
   get currentTime() {
     return this.#mediaTime() - this.#start;
@@ -321,7 +342,7 @@ export class WebCodecsPlayer extends EventTarget {
   #mediaTime() {
     if (!this.#playing) return this.#position;
     const elapsed = this.#audioContext.currentTime - this.#contextStart;
-    return Math.min(this.#position + elapsed, this.#end);
+    return Math.min(this.#position + elapsed * this.#rate, this.#end);
   }
 
   async #seek(time) {
@@ -397,19 +418,41 @@ export class WebCodecsPlayer extends EventTarget {
     this.#frameRequest = requestAnimationFrame(this.#render);
   };
 
+  // Decodes audio from the current position and schedules it, stretched to
+  // the playback rate. Output is laid end to end from #contextStart; the
+  // input is kept in step with its timestamps (gaps become silence), so the
+  // sound stays in sync with the video.
   async #startAudio() {
     if (!this.#audioSink) return;
-    const generation = this.#generation;
     const iterator = this.#audioSink.buffers(this.#position);
     this.#audioIterator = iterator;
+    const rate = this.#rate;
+    const contextStart = this.#contextStart;
+    let stretcher = null;
+    let inputTime = this.#position;
+    let outputTime = 0;
     try {
       for await (const { buffer, timestamp } of iterator) {
-        if (!this.#playing || generation !== this.#generation) break;
-        this.#schedule(buffer, timestamp);
+        if (!this.#playing || iterator !== this.#audioIterator) break;
+        stretcher ??= new TimeStretcher(
+          buffer.numberOfChannels,
+          buffer.sampleRate,
+          rate,
+        );
+        const input = alignAudio(buffer, timestamp, inputTime);
+        inputTime = timestamp + buffer.duration;
+        if (!input) continue;
+        const output = stretcher.push(input);
+        if (output[0].length) {
+          this.#schedule(output, buffer.sampleRate, contextStart + outputTime);
+          outputTime += output[0].length / buffer.sampleRate;
+        }
         // Stay at most AUDIO_LOOKAHEAD seconds ahead of playback.
         while (
           this.#playing &&
-          timestamp - this.#mediaTime() > AUDIO_LOOKAHEAD
+          iterator === this.#audioIterator &&
+          outputTime - (this.#audioContext.currentTime - contextStart) >
+            AUDIO_LOOKAHEAD
         ) {
           await new Promise(resolve => setTimeout(resolve, 100));
         }
@@ -419,8 +462,13 @@ export class WebCodecsPlayer extends EventTarget {
     }
   }
 
-  #schedule(buffer, timestamp) {
-    const startAt = this.#contextStart + timestamp - this.#position;
+  #schedule(channels, sampleRate, startAt) {
+    const buffer = new AudioBuffer({
+      numberOfChannels: channels.length,
+      length: channels[0].length,
+      sampleRate,
+    });
+    channels.forEach((data, c) => buffer.copyToChannel(data, c));
     const now = this.#audioContext.currentTime;
     const offset = Math.max(0, now - startAt);
     if (offset >= buffer.duration) return; // Too late; skip it.
@@ -438,4 +486,21 @@ export class WebCodecsPlayer extends EventTarget {
     for (const node of this.#audioNodes) node.stop();
     this.#audioNodes.clear();
   }
+}
+
+// The samples of `buffer` (at `timestamp`) that follow on from `inputTime`:
+// what came before is cut, and a gap is filled with silence. Null when
+// nothing is left.
+function alignAudio(buffer, timestamp, inputTime) {
+  const { sampleRate, length, numberOfChannels } = buffer;
+  const skip = Math.round((inputTime - timestamp) * sampleRate);
+  if (skip >= length) return null;
+  const gap = -skip > AUDIO_GAP * sampleRate ? -skip : 0;
+  return Array.from({ length: numberOfChannels }, (_, c) => {
+    const data = buffer.getChannelData(c).subarray(Math.max(0, skip));
+    if (!gap) return data;
+    const padded = new Float32Array(gap + data.length);
+    padded.set(data, gap);
+    return padded;
+  });
 }

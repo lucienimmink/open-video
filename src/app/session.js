@@ -6,7 +6,7 @@
 //   load             a new file starts loading
 //   stop             playback ended for good: back to the start screen
 //   enginechange     switched between the <video> element and WebCodecs
-//   subtitleschange  subtitles were added, shown or hidden
+//   subtitleschange  subtitles were added, shown or hidden, or restyled
 //   playlistchange   the playlist, or the entry that plays, changed
 import { video } from './dom.js';
 
@@ -22,6 +22,8 @@ class Session extends EventTarget {
   // the same transport API: play(), pause(), currentTime, duration, ...
   media = video;
   subtitlesVisible = true;
+  // Playback speed, kept from video to video until the app closes.
+  speed = 1;
 
   get usesWebCodecs() {
     return this.media !== video;
