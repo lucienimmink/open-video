@@ -29,7 +29,7 @@
     "singleQuote": true,
     "arrowParens": "avoid"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -38,7 +38,7 @@
     },
     "packageManager": {
       "name": "pnpm",
-      "version": "12.29.0",
+      "version": "12.30.1",
       "onFail": "error"
     }
   },
