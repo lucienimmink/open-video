@@ -11,7 +11,7 @@
     "test:unit": "node --test \"tests/unit/*.test.js\""
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "prettier": "3.10.3",
     "vite": "8.4.4",
     "vite-plugin-pwa": "2.0.0",
