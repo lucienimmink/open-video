@@ -158,6 +158,37 @@ test.describe('a folder', () => {
   });
 });
 
+test('a folder plays the videos in its subfolders too', async ({ page }) => {
+  await pickerFolder(
+    page,
+    video('native.mp4', 'Season 10/Episode 1.mp4'),
+    video('native.mp4', 'Season 2/Extras/Bloopers.mp4'),
+    video('native.mp4', 'Season 2/Episode 1.mp4'),
+    subtitles('Season 2/Episode 1.srt', 'Season 2 subtitles'),
+    video('native.mp4', 'Trailer.mp4'),
+    textFile('Artwork/notes.txt', 'not a video'),
+  );
+  await page.getByRole('button', { name: 'Open folder' }).click();
+  await waitForPlayback(page, 0);
+  await page.keyboard.press('l');
+  // A folder's own videos come first, then its subfolders in name order.
+  await expect(page.locator('.playlist-list .row-title')).toHaveText([
+    'Trailer.mp4',
+    'Episode 1.mp4',
+    'Bloopers.mp4',
+    'Episode 1.mp4',
+  ]);
+  const open = page.locator('.playlist-open');
+  const overlay = page.locator('.subtitle-overlay');
+  await open.nth(1).click();
+  await expect(overlay).toHaveText('Season 2 subtitles');
+  // The same name in another folder doesn't get those subtitles.
+  await open.nth(3).click();
+  await expect(open.nth(3)).toHaveAttribute('aria-current', 'true');
+  await waitForPlayback(page, 0);
+  await expect(overlay).toBeHidden();
+});
+
 test('plays files the OS opens with the installed app', async ({ page }) => {
   await page.addInitScript(() => {
     // Chromium has a launchQueue of its own; replace it.

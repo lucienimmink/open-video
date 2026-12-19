@@ -41,7 +41,7 @@ const handleOf = source => (source instanceof File ? null : source);
 
 // Turns handles or Files into playlist entries: videos, each with the
 // subtitle file of the same name, if any. `folder` is the directory handle
-// they came from, kept so access to them can be asked for in one go after a
+// that was opened to get them, kept so access to them can be asked for in one go after a
 // restart.
 function toEntries(sources, folder) {
   const subtitles = sources.filter(source => isSubtitle(source.name));
@@ -65,27 +65,28 @@ function onlySubtitles(sources) {
 }
 
 // Plays a list of handles or Files: the videos become the playlist.
-export function playSources(sources, { folder } = {}) {
+export function playSources(sources) {
   if (onlySubtitles(sources)) return;
-  setPlaylist(toEntries(sources, folder));
-  playIndex(0);
+  playEntries(toEntries(sources), 0);
 }
 
 // Adds videos to the end of the playlist; plays them if nothing is playing.
 // Returns how many videos were added.
-export function appendSources(sources, { folder } = {}) {
+export function appendSources(sources) {
   if (onlySubtitles(sources)) return 0;
-  const entries = toEntries(sources, folder);
+  return appendEntries(toEntries(sources));
+}
+
+function appendEntries(entries) {
   if (!session.file) {
-    setPlaylist(entries);
-    playIndex(0);
+    playEntries(entries, 0);
   } else {
     setPlaylist([...session.playlist, ...entries]);
   }
   return entries.length;
 }
 
-// Plays a saved playlist from the entry at `index`.
+// Makes the entries the playlist and plays the one at `index`.
 export function playEntries(entries, index) {
   setPlaylist(entries);
   playIndex(index);
@@ -120,21 +121,39 @@ export function removeEntry(index) {
 
 export const playEntry = index => playIndex(index);
 
-// Plays the videos in a folder, in name order, with their subtitles.
-export async function playDirectory(directory, { append = false } = {}) {
-  const entries = [];
+// The videos in a folder and its subfolders, as playlist entries: first its
+// own in name order, then those of each subfolder. Subtitles are matched
+// within a folder, as names like "Episode 1" can repeat across folders.
+// `root` is the folder that was opened; access to it covers its subfolders.
+async function directoryEntries(directory, root = directory) {
+  const files = [];
+  const subfolders = [];
   for await (const entry of directory.values()) {
-    if (entry.kind !== 'file') continue;
-    if (isVideo(entry.name) || isSubtitle(entry.name)) entries.push(entry);
+    if (entry.kind === 'directory') subfolders.push(entry);
+    else if (isVideo(entry.name) || isSubtitle(entry.name)) files.push(entry);
   }
-  if (!entries.some(entry => isVideo(entry.name))) {
+  const byName = (a, b) => collator.compare(a.name, b.name);
+  const entries = toEntries(files.sort(byName), root);
+  for (const subfolder of subfolders.sort(byName)) {
+    try {
+      entries.push(...(await directoryEntries(subfolder, root)));
+    } catch {
+      // A subfolder that can't be read doesn't keep the others from playing.
+      showWarning(`Couldn't open the folder ${subfolder.name}`);
+    }
+  }
+  return entries;
+}
+
+// Plays the videos in a folder and its subfolders, with their subtitles.
+export async function playDirectory(directory, { append = false } = {}) {
+  const entries = await directoryEntries(directory);
+  if (!entries.length) {
     showMessage(`No videos found in ${directory.name}`);
     return;
   }
-  const sorted = entries.sort((a, b) => collator.compare(a.name, b.name));
-  return append
-    ? appendSources(sorted, { folder: directory })
-    : playSources(sorted, { folder: directory });
+  if (append) return appendEntries(entries);
+  playEntries(entries, 0);
 }
 
 // Both return whether there was a video to go to.

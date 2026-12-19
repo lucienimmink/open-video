@@ -86,7 +86,7 @@ export async function dropFiles(page, ...specs) {
 // File System Access without dialogs: the file and folder pickers return
 // real handles to files in the origin private file system. Call before
 // openApp(); then put files where the pickers look with pickerFiles() and
-// pickerFolder().
+// pickerFolder(). Names may have a path: 'Season 1/Episode 1.mp4'.
 export async function mockPickers(page) {
   await page.addInitScript(() => {
     const directory = name =>
@@ -111,10 +111,13 @@ async function writeToOpfs(page, directoryName, specs) {
       const directory = await root.getDirectoryHandle(directoryName, {
         create: true,
       });
-      for (const file of files) {
-        const handle = await directory.getFileHandle(file.name, {
-          create: true,
-        });
+      for (const [index, file] of files.entries()) {
+        const path = specs[index].name.split('/');
+        const name = path.pop();
+        let parent = directory;
+        for (const part of path)
+          parent = await parent.getDirectoryHandle(part, { create: true });
+        const handle = await parent.getFileHandle(name, { create: true });
         const writable = await handle.createWritable();
         await writable.write(file);
         await writable.close();
