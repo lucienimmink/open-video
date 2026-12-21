@@ -58,7 +58,7 @@ export default {
         scope: '/',
         name: 'Open Video',
         short_name: 'Open Video',
-        description: 'Open Video using the browser.',
+        description: 'Play video files from your computer',
         lang: 'en',
         display: 'fullscreen',
         display_override: ['window-controls-overlay', 'standalone'],
