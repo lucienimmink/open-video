@@ -3,4 +3,7 @@
   <url>
     <loc>https://play-video-app.netlify.app/</loc>
   </url>
+  <url>
+    <loc>https://play-video-app.netlify.app/site/</loc>
+  </url>
 </urlset>

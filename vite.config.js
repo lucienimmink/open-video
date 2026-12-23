@@ -63,6 +63,20 @@ const functions = () => {
   };
 };
 
+// Who only reads the website doesn't need the player's service worker, which
+// downloads the whole player for offline use.
+const websiteWithoutWorker = () => ({
+  name: 'website-without-worker',
+  enforce: 'post',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html, { path }) =>
+      path.startsWith('/site/')
+        ? html.replace(/<script[^>]*register-sw[^>]*><\/script>/, '')
+        : html,
+  },
+});
+
 export default {
   // Shown on the start screen, to tell which version someone has.
   define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
@@ -70,8 +84,12 @@ export default {
     // The WebAssembly decoders (AC-3 ~1.2 MB, HEVC ~1.6 MB) are one chunk
     // each by design, loaded only for files that need them.
     chunkSizeWarningLimit: 1700,
-    // Keep license notices (/*! ... */), such as the upscaler's.
-    rolldownOptions: { output: { comments: { legal: true } } },
+    rolldownOptions: {
+      // The player, and the website about it at /site/.
+      input: { index: 'index.html', site: 'site/index.html' },
+      // Keep license notices (/*! ... */), such as the upscaler's.
+      output: { comments: { legal: true } },
+    },
   },
   worker: {
     // The HEVC worker loads its decoder with a dynamic import.
@@ -88,6 +106,8 @@ export default {
       injectManifest: {
         // The neural upscaler's weights are a .bin file.
         globPatterns: ['**/*.{js,css,html,bin}'],
+        // The website is for before you install: it's not kept offline.
+        globIgnores: ['site/**', 'assets/site-*'],
         // Precache the WebAssembly decoders too, so they work offline.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
@@ -198,5 +218,6 @@ export default {
         ],
       },
     }),
+    websiteWithoutWorker(),
   ],
 };

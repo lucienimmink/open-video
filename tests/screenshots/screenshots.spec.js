@@ -1,6 +1,7 @@
 // The screenshots in public/ (web app manifest and README) and
-// docs/screenshots/ (README only), and the social card. Run with pnpm
-// screenshots; needs FFmpeg to render the video once, into .tmp/.
+// docs/screenshots/ (README only), those of the website in site/images/, and
+// the social card. Run with pnpm screenshots; needs FFmpeg to render the video
+// once, into .tmp/, and to make WebP images.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -202,4 +203,67 @@ test('social card', async ({ page }) => {
     type: 'jpeg',
     quality: 85,
   });
+});
+
+// The website's, in light and dark, and at half the size for small screens.
+test.describe('website', () => {
+  test.use({ deviceScaleFactor: 1.25 });
+
+  async function save(page, name, small = true) {
+    const input = await page.screenshot();
+    for (const [suffix, width] of [
+      ['', 'iw'],
+      ...(small ? [['-small', 'iw/2']] : []),
+    ])
+      execFileSync(
+        'ffmpeg',
+        // prettier-ignore
+        ['-v', 'error', '-y', '-i', '-', '-vf', `scale=${width}:-2`,
+          '-c:v', 'libwebp', '-quality', '80', `${root}site/images/${name}${suffix}.webp`],
+        { input },
+      );
+  }
+
+  test('website: playing', async ({ page }) => {
+    await page.setViewportSize(WIDE);
+    await playFolder(page);
+    await save(page, 'playing');
+  });
+
+  for (const colorScheme of ['light', 'dark']) {
+    test(`website: ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize(WIDE);
+      await playFolder(page);
+
+      await page.mouse.click(420, 120, { button: 'right' });
+      await expect(page.locator('.context-menu')).toBeVisible();
+      await save(page, `menu-${colorScheme}`);
+      await page.keyboard.press('Escape');
+
+      await page.keyboard.press('t');
+      const link = page.getByLabel('Link');
+      await expect(link).toHaveValue(/#watch=/);
+      await link.evaluate(input => {
+        input.value = 'https://play-video-app.netlify.app/#watch=k3Jx…';
+        input.blur();
+      });
+      await save(page, `together-${colorScheme}`);
+      await page.getByRole('button', { name: 'Stop sharing' }).click();
+      await page.locator('.banner-close').click();
+      // A focused button would take the shortcut.
+      await page.evaluate(() => document.activeElement.blur());
+
+      await page.keyboard.press('l');
+      await expect(page.locator('.playlist-panel')).toBeVisible();
+      await page.waitForTimeout(500);
+      if (colorScheme === 'dark') await save(page, 'playlist'); // always dark
+
+      await page.reload();
+      await expect(page.locator('.saved-playlist')).toBeVisible();
+      await save(page, `start-${colorScheme}`);
+      await page.setViewportSize({ width: 390, height: 780 });
+      await save(page, `phone-${colorScheme}`, false);
+    });
+  }
 });

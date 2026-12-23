@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Video: how it works and how to install it</title>
+    <meta
+      name="description"
+      content="How Open Video works, and how to install it on your computer or phone. A free video player in your browser that keeps your files on your own device."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="darkreader-lock" />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#2e2e32"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/logo-192x192.png" />
+
+    <!-- Search engines and link previews. They need full addresses. -->
+    <link rel="canonical" href="https://play-video-app.netlify.app/site/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Video" />
+    <meta property="og:locale" content="en_GB" />
+    <meta
+      property="og:url"
+      content="https://play-video-app.netlify.app/site/"
+    />
+    <meta
+      property="og:title"
+      content="Open Video: how it works and how to install it"
+    />
+    <meta
+      property="og:description"
+      content="How Open Video works, and how to install it on your computer or phone. A free video player in your browser that keeps your files on your own device."
+    />
+    <meta
+      property="og:image"
+      content="https://play-video-app.netlify.app/social-card.jpg"
+    />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Open Video playing a video, with its control bar"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./site.css" />
+  </head>
+  <body>
+    <!-- The theme, without JavaScript: the labels are in the header bar. -->
+    <input
+      class="theme-radio"
+      type="radio"
+      name="theme"
+      id="theme-system"
+      checked
+      aria-label="Follow system style"
+    />
+    <input
+      class="theme-radio"
+      type="radio"
+      name="theme"
+      id="theme-light"
+      aria-label="Light style"
+    />
+    <input
+      class="theme-radio"
+      type="radio"
+      name="theme"
+      id="theme-dark"
+      aria-label="Dark style"
+    />
+
+    <svg class="symbols" width="0" height="0" aria-hidden="true">
+      <symbol id="i-computer" viewBox="0 0 24 24">
+        <g stroke-width="1.8">
+          <rect x="3" y="4" width="18" height="12.5" rx="2" />
+          <path d="M12 16.5V20M8 20h8" />
+        </g>
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <g stroke-width="1.8">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"
+          />
+        </g>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <g stroke-width="1.8">
+          <path d="M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5a8.7 8.7 0 1 0 10.7 10.7Z" />
+        </g>
+      </symbol>
+      <symbol id="i-home" viewBox="0 0 16 16">
+        <path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 16 16">
+        <path d="M4.5 2.5v11l9-5.5z" />
+      </symbol>
+      <symbol id="i-list" viewBox="0 0 16 16">
+        <path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 16 16">
+        <path d="M2 4h7M12 4h2M2 8h2M7 8h7M2 12h9M14 12h0" />
+        <circle cx="10.5" cy="4" r="1.5" />
+        <circle cx="5.5" cy="8" r="1.5" />
+        <circle cx="12.5" cy="12" r="1.5" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 16 16">
+        <path d="m6 3.5 4.5 4.5L6 12.5" />
+      </symbol>
+      <symbol id="i-people" viewBox="0 0 16 16">
+        <circle cx="6" cy="5" r="2.5" />
+        <path
+          d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.2 2.5 4.2"
+        />
+      </symbol>
+      <symbol id="i-drop" viewBox="0 0 16 16">
+        <path
+          d="M8 1.5v8M5 6.5l3 3 3-3M1.5 10v2.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V10"
+        />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 16 16">
+        <path
+          d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"
+        />
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 16 16">
+        <rect x="3" y="7" width="10" height="7" rx="1.5" />
+        <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+      </symbol>
+      <symbol id="i-expand" viewBox="0 0 16 16">
+        <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
+      </symbol>
+      <symbol id="i-update" viewBox="0 0 16 16">
+        <path d="M13.5 8A5.5 5.5 0 1 1 11.9 4M13.5 2v3h-3M8 5.5v3l1.5 1" />
+      </symbol>
+      <symbol id="i-cast" viewBox="0 0 16 16">
+        <path
+          d="M1.5 5V4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H8.5M1.5 8a5.5 5.5 0 0 1 5.5 5.5M1.5 10.75a2.75 2.75 0 0 1 2.75 2.75M1.5 13.5h.01"
+        />
+      </symbol>
+      <symbol id="i-speed" viewBox="0 0 16 16">
+        <path d="M2.5 12.5a6.5 6.5 0 1 1 11 0M8 9.5l3-4" />
+      </symbol>
+      <symbol id="i-subtitles" viewBox="0 0 16 16">
+        <rect x="1.5" y="3" width="13" height="10" rx="1.5" />
+        <path d="M4 8h3M9 8h3M4 10.5h5M11 10.5h1" />
+      </symbol>
+      <symbol id="i-film" viewBox="0 0 16 16">
+        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+        <path
+          d="M4.5 2.5v11M11.5 2.5v11M1.5 8h13M1.5 5.25h3M1.5 10.75h3M11.5 5.25h3M11.5 10.75h3"
+        />
+      </symbol>
+      <symbol id="i-pip" viewBox="0 0 16 16">
+        <path
+          d="M14.5 6.5V4A1.5 1.5 0 0 0 13 2.5H3A1.5 1.5 0 0 0 1.5 4v7A1.5 1.5 0 0 0 3 12.5h3"
+        />
+        <rect x="8.5" y="8.5" width="6" height="5" rx="1" />
+      </symbol>
+      <symbol id="i-link" viewBox="0 0 16 16">
+        <path
+          d="M6.5 9.5a3 3 0 0 0 4.2 0l2.4-2.4a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L2.9 8.9a3 3 0 0 0 4.2 4.2l.9-.9"
+        />
+      </symbol>
+    </svg>
+
+    <header class="headerbar">
+      <div class="container">
+        <a class="brand" href="/" aria-label="Open Video, to the player"
+          ><span class="app-icon"
+            ><img src="/logo.svg" width="48" height="48" alt="" /></span
+          >Open Video</a
+        >
+        <nav class="nav" aria-label="Main menu">
+          <a class="btn flat" href="#how">How it works</a>
+          <a class="btn flat" href="#features">Features</a>
+          <a class="btn flat" href="#together">Watch together</a>
+          <a class="btn flat" href="#tour">Tour</a>
+          <a class="btn flat" href="#install">Install</a>
+          <a class="btn flat" href="#faq">FAQ</a>
+        </nav>
+        <fieldset class="theme-switch">
+          <legend class="visually-hidden">Theme</legend>
+          <label for="theme-system" title="Follow system style"
+            ><svg class="icon" aria-hidden="true">
+              <use href="#i-computer" /></svg
+            ><span class="visually-hidden">System</span></label
+          >
+          <label for="theme-light" title="Light style"
+            ><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg
+            ><span class="visually-hidden">Light</span></label
+          >
+          <label for="theme-dark" title="Dark style"
+            ><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg
+            ><span class="visually-hidden">Dark</span></label
+          >
+        </fieldset>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container">
+          <div class="hero-copy">
+            <span class="eyebrow">Open source video player</span>
+            <h1>
+              Your videos.<br /><span class="accent-text"
+                >In your browser.</span
+              >
+            </h1>
+            <p class="lead dim-label">
+              Open Video plays the films and recordings on your computer in a
+              browser tab, or as an app of its own. There is no account and
+              nothing to set up, and your files stay where they are.
+            </p>
+            <div class="button-row">
+              <a class="btn suggested large" href="/">Open the player</a
+              ><a class="btn large" href="#install">Install it</a>
+            </div>
+          </div>
+          <div class="hero-shots">
+            <div class="window">
+              <img
+                src="./images/playing.webp"
+                srcset="
+                  ./images/playing-small.webp  800w,
+                  ./images/playing.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                fetchpriority="high"
+                alt="Open Video playing a video, with the control bar at the bottom"
+              />
+            </div>
+            <div class="phone" aria-hidden="true">
+              <img
+                class="light-only"
+                src="./images/phone-light.webp"
+                width="488"
+                height="976"
+                decoding="async"
+                alt=""
+              /><img
+                class="dark-only"
+                src="./images/phone-dark.webp"
+                width="488"
+                height="976"
+                decoding="async"
+                alt=""
+              />
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat card">
+              <span class="value">30 KB</span
+              ><span class="dim-label">to start up (gzipped)</span>
+            </div>
+            <div class="stat card">
+              <span class="value">0</span
+              ><span class="dim-label">files uploaded to play them</span>
+            </div>
+            <div class="stat card">
+              <span class="value">€0</span
+              ><span class="dim-label">without ads or an account</span>
+            </div>
+            <div class="stat card">
+              <span class="value">MIT</span
+              ><span class="dim-label">open source licence</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW IT WORKS -->
+      <section id="how">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">How it works</span>
+            <h2>From file to film in three steps</h2>
+            <p class="dim-label">
+              The player is a web page, but the work happens on your own device:
+              your browser reads the file and shows it, as a video app would.
+            </p>
+          </div>
+          <ol class="steps">
+            <li class="step card">
+              <h3>Open the player</h3>
+              <p>
+                Go to the player in Chrome or Edge for everything on this page.
+                Other current browsers play videos too, with fewer extras.
+              </p>
+              <p class="actions"><a class="btn" href="/">Open the player</a></p>
+            </li>
+            <li class="step card">
+              <h3>Choose your videos</h3>
+              <p>
+                Drop videos, a subtitle file or a whole folder on the window, or
+                use the buttons. Subtitles with the same name as the video are
+                found by themselves when you open them together, or open their
+                folder.
+              </p>
+            </li>
+            <li class="step card">
+              <h3>Watch</h3>
+              <p>
+                The browser plays what it can. For files it can’t open itself,
+                such as recordings and films with Dolby Digital sound, the
+                player brings its own software and starts it by itself. Next
+                time, the video continues where you stopped.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section id="features" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Features</span>
+            <h2>Everything you expect from a video player</h2>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-film" /></svg
+              ></span>
+              <h3>Many formats</h3>
+              <p>
+                MP4, MKV, WebM, MOV and MPEG-TS recordings, with H.264, H.265
+                (HEVC), VP9 and AV1 where your device can play them. HEVC also
+                plays without a graphics card that supports it.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-subtitles" /></svg
+              ></span>
+              <h3>Subtitles</h3>
+              <p>
+                Reads .srt and .vtt files. Make them bigger or smaller, and put
+                a dark background behind them.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-list" /></svg
+              ></span>
+              <h3>Playlists and folders</h3>
+              <p>
+                A folder plays in order, episode after episode. Reorder, shuffle
+                and add videos, and pick up the playlist again after a restart.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-link" /></svg
+              ></span>
+              <h3>Streams</h3>
+              <p>
+                Paste the address of a video or a live stream (HLS). AceStream
+                links play too, with the AceStream engine on your computer.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-speed" /></svg
+              ></span>
+              <h3>Speed without squeaky voices</h3>
+              <p>From 0.25 to 3 times the speed, at the same pitch.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-expand" /></svg
+              ></span>
+              <h3>Sharper on a big screen</h3>
+              <p>
+                Enhanced and neural upscaling sharpen videos that are smaller
+                than your screen, on your own graphics card.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true"><use href="#i-pip" /></svg
+              ></span>
+              <h3>Picture-in-picture</h3>
+              <p>
+                Keep watching in a small window on top while you do something
+                else.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-cast" /></svg
+              ></span>
+              <h3>Your screens and speakers</h3>
+              <p>
+                Choose the screen to fill and the speaker or headset that plays
+                the sound. Media keys work too.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-lock" /></svg
+              ></span>
+              <h3>Private</h3>
+              <p>
+                Playing a file sends nothing anywhere. What you played and where
+                you stopped is remembered on your own device only.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- WATCH TOGETHER -->
+      <section id="together" class="spotlight">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Watch together</span>
+            <h2>Same film, different sofa</h2>
+            <p class="dim-label">
+              Press T while a video plays and send someone the link. They see
+              and hear what you play, live, in their own browser.
+            </p>
+          </div>
+          <div class="spotlight-shot window">
+            <img
+              class="light-only"
+              src="./images/together-light.webp"
+              srcset="
+                ./images/together-light-small.webp  800w,
+                ./images/together-light.webp       1600w
+              "
+              sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+              width="1600"
+              height="900"
+              loading="lazy"
+              decoding="async"
+              alt="The Watch together dialog over a video, with a link to copy or share, in light mode"
+            /><img
+              class="dark-only"
+              src="./images/together-dark.webp"
+              srcset="
+                ./images/together-dark-small.webp  800w,
+                ./images/together-dark.webp       1600w
+              "
+              sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+              width="1600"
+              height="900"
+              loading="lazy"
+              decoding="async"
+              alt="The Watch together dialog over a video, with a link to copy or share, in dark mode"
+            />
+          </div>
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-people" /></svg
+              ></span>
+              <h3>Up to four viewers</h3>
+              <p>
+                They only need the link: no account, and no copy of the video.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-play" /></svg
+              ></span>
+              <h3>You are at the controls</h3>
+              <p>
+                Pause, skip or start the next video, and they follow. Everyone
+                sets their own volume and subtitles.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-lock" /></svg
+              ></span>
+              <h3>From browser to browser</h3>
+              <p>
+                The video is encrypted and never stored. If a network blocks a
+                direct connection, it passes through a relay server that can’t
+                see it.
+              </p>
+            </article>
+          </div>
+          <p class="spotlight-how dim-label">
+            <span
+              >Sharing needs <strong>Chrome or Edge</strong>, and doesn’t work
+              on an iPhone or iPad. You and your viewers can find out each
+              other’s IP address, so only share the link with people you
+              know.</span
+            >
+          </p>
+        </div>
+      </section>
+
+      <!-- TOUR -->
+      <section id="tour">
+        <div class="container tour">
+          <div class="section-head">
+            <span class="eyebrow">Tour</span>
+            <h2>Quiet, until you need it</h2>
+            <p class="dim-label">
+              The controls hide while you watch. Pick a view.
+            </p>
+          </div>
+          <input
+            class="tour-radio"
+            type="radio"
+            name="view"
+            id="v-start"
+            checked
+          />
+          <input class="tour-radio" type="radio" name="view" id="v-playing" />
+          <input class="tour-radio" type="radio" name="view" id="v-playlist" />
+          <input class="tour-radio" type="radio" name="view" id="v-menu" />
+          <div class="view-switcher">
+            <label for="v-start"
+              ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg
+              >Start</label
+            ><label for="v-playing"
+              ><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg
+              >Playing</label
+            ><label for="v-playlist"
+              ><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg
+              >Playlist</label
+            ><label for="v-menu"
+              ><svg class="icon" aria-hidden="true">
+                <use href="#i-settings" /></svg
+              >Menu</label
+            >
+          </div>
+          <figure class="tour-panel" data-view="start">
+            <div class="window">
+              <img
+                class="light-only"
+                src="./images/start-light.webp"
+                srcset="
+                  ./images/start-light-small.webp  800w,
+                  ./images/start-light.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="The start screen with a playlist to continue and recently played videos, in light mode"
+              /><img
+                class="dark-only"
+                src="./images/start-dark.webp"
+                srcset="
+                  ./images/start-dark-small.webp  800w,
+                  ./images/start-dark.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="The start screen with a playlist to continue and recently played videos, in dark mode"
+              />
+            </div>
+            <figcaption>
+              <strong>Start.</strong>
+              <span class="dim-label"
+                >Open something new, or continue where you stopped.</span
+              >
+            </figcaption>
+          </figure>
+          <figure class="tour-panel" data-view="playing">
+            <div class="window">
+              <img
+                src="./images/playing.webp"
+                srcset="
+                  ./images/playing-small.webp  800w,
+                  ./images/playing.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="A video with the control bar at the bottom"
+              />
+            </div>
+            <figcaption>
+              <strong>Playing.</strong>
+              <span class="dim-label"
+                >Click to pause, double-click for fullscreen, scroll for the
+                volume.</span
+              >
+            </figcaption>
+          </figure>
+          <figure class="tour-panel" data-view="playlist">
+            <div class="window">
+              <img
+                src="./images/playlist.webp"
+                srcset="
+                  ./images/playlist-small.webp  800w,
+                  ./images/playlist.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="The playlist panel next to a video"
+              />
+            </div>
+            <figcaption>
+              <strong>Playlist.</strong>
+              <span class="dim-label"
+                >See what plays next, and drag videos to reorder them.</span
+              >
+            </figcaption>
+          </figure>
+          <figure class="tour-panel" data-view="menu">
+            <div class="window">
+              <img
+                class="light-only"
+                src="./images/menu-light.webp"
+                srcset="
+                  ./images/menu-light-small.webp  800w,
+                  ./images/menu-light.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="The right-click menu over a video, in light mode"
+              /><img
+                class="dark-only"
+                src="./images/menu-dark.webp"
+                srcset="
+                  ./images/menu-dark-small.webp  800w,
+                  ./images/menu-dark.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="The right-click menu over a video, in dark mode"
+              />
+            </div>
+            <figcaption>
+              <strong>Menu.</strong>
+              <span class="dim-label"
+                >Right-click for every action, each with its keyboard
+                shortcut.</span
+              >
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- INSTALL -->
+      <section id="install" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Install</span>
+            <h2>Make it an app</h2>
+            <p class="dim-label">
+              Open Video is a progressive web app (PWA): a web page that your
+              browser can install. There is no app store and no installer, and
+              it takes little more than 3 MB.
+            </p>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-computer" /></svg
+              ></span>
+              <h3>A window of its own</h3>
+              <p>
+                With its own icon, without tabs or an address bar, and sized to
+                the video.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-folder" /></svg
+              ></span>
+              <h3>Opens your videos</h3>
+              <p>
+                On a computer, Open Video joins the “Open with” menu of your
+                video files. On Android, share a video to it.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-update" /></svg
+              ></span>
+              <h3>Works offline, stays up to date</h3>
+              <p>
+                Your files play without a connection. New versions install
+                themselves the next time you are online.
+              </p>
+            </article>
+          </div>
+          <h3 class="install-title">Choose your browser</h3>
+          <div class="faq boxed-list card">
+            <details class="expander" open>
+              <summary class="row">
+                <span
+                  ><span class="title">Chrome</span><br /><span class="subtitle"
+                    >Windows, macOS, Linux and ChromeOS</span
+                  ></span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <ol class="answer guide">
+                <li><a href="/">Open the player</a>.</li>
+                <li>
+                  Click the install icon at the end of the address bar. If it
+                  isn’t there, open the ⋮ menu and choose
+                  <strong>Cast, save and share</strong>, then
+                  <strong>Install page as app</strong>.
+                </li>
+                <li>
+                  Choose <strong>Install</strong>. Open Video opens in its own
+                  window, and is among your apps from now on.
+                </li>
+              </ol>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span
+                  ><span class="title">Edge</span><br /><span class="subtitle"
+                    >Windows, macOS and Linux</span
+                  ></span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <ol class="answer guide">
+                <li><a href="/">Open the player</a>.</li>
+                <li>
+                  Click the install icon at the end of the address bar, or open
+                  the ⋯ menu and find
+                  <strong>Install this site as an app</strong> under
+                  <strong>Apps</strong>.
+                </li>
+                <li>Choose <strong>Install</strong>.</li>
+              </ol>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span
+                  ><span class="title">Chrome on Android</span><br /><span
+                    class="subtitle"
+                    >Phones and tablets</span
+                  ></span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <ol class="answer guide">
+                <li><a href="/">Open the player</a>.</li>
+                <li>
+                  Open the ⋮ menu and choose
+                  <strong>Add to home screen</strong>, then
+                  <strong>Install</strong>.
+                </li>
+                <li>
+                  Open Video is on your home screen. In other apps, it’s in the
+                  list when you share a video.
+                </li>
+              </ol>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span
+                  ><span class="title">Safari on iPhone and iPad</span
+                  ><br /><span class="subtitle">From the share menu</span></span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <ol class="answer guide">
+                <li><a href="/">Open the player</a>.</li>
+                <li>
+                  Tap the share button and choose
+                  <strong>Add to Home Screen</strong>.
+                </li>
+                <li>
+                  Tap <strong>Add</strong>. Open your videos from the app
+                  itself: the “Open with” menu and sharing to it don’t work
+                  here.
+                </li>
+              </ol>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span
+                  ><span class="title">Safari on a Mac</span><br /><span
+                    class="subtitle"
+                    >macOS Sonoma or newer</span
+                  ></span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <ol class="answer guide">
+                <li><a href="/">Open the player</a>.</li>
+                <li>
+                  Open the <strong>File</strong> menu and choose
+                  <strong>Add to Dock</strong>.
+                </li>
+                <li>
+                  Choose <strong>Add</strong>. For the “Open with” menu, install
+                  it with Chrome or Edge instead.
+                </li>
+              </ol>
+            </details>
+          </div>
+          <p class="spotlight-how dim-label">
+            <span
+              >The names in your browser’s menus can differ a little between
+              versions. To open videos with a double-click, choose Open Video as
+              the default app for them in your system’s settings.</span
+            >
+          </p>
+        </div>
+      </section>
+
+      <!-- KEYS -->
+      <section id="keys">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Keyboard</span>
+            <h2>Keys worth knowing</h2>
+            <p class="dim-label">Press ? in the player to see them all.</p>
+          </div>
+          <div class="keys">
+            <ul class="boxed-list card">
+              <li class="row">
+                <span class="title">Play or pause</span
+                ><span class="suffix"><kbd>Space</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Skip 5 seconds</span
+                ><span class="suffix"><kbd>←</kbd> <kbd>→</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Volume</span
+                ><span class="suffix"><kbd>↑</kbd> <kbd>↓</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Fullscreen</span
+                ><span class="suffix"><kbd>F</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Subtitles</span
+                ><span class="suffix"><kbd>C</kbd></span>
+              </li>
+            </ul>
+            <ul class="boxed-list card">
+              <li class="row">
+                <span class="title">Open videos</span
+                ><span class="suffix"><kbd>O</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Open an address</span
+                ><span class="suffix"><kbd>W</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Playlist</span
+                ><span class="suffix"><kbd>L</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Watch together</span
+                ><span class="suffix"><kbd>T</kbd></span>
+              </li>
+              <li class="row">
+                <span class="title">Slower or faster</span
+                ><span class="suffix"><kbd>[</kbd> <kbd>]</kbd></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Frequently asked questions</span>
+            <h2>Good to know</h2>
+          </div>
+          <div class="faq boxed-list card">
+            <details class="expander">
+              <summary class="row">
+                <span class="title">Are my videos uploaded?</span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <p class="answer">
+                No. Your browser reads them straight from your own device. Only
+                when you invite someone to watch together does the video go to
+                their browser, live, until you stop sharing.
+              </p>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span class="title">Do I have to install it?</span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <p class="answer">
+                No. The player works in a tab too. Installing adds a window of
+                its own and the “Open with” menu.
+              </p>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span class="title">Why doesn’t my video play?</span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <p class="answer">
+                The player opens many kinds of files, but not every kind of
+                video in them. DivX and Xvid (many .avi files), MPEG-2, and DTS
+                and TrueHD sound aren’t supported. The player tells you why when
+                it can’t play a file.
+              </p>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span class="title">Does it work on my phone?</span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <p class="answer">
+                Yes, for playing videos you choose. On Android you can also
+                share a video to the installed app. Inviting others to watch
+                together doesn’t work on an iPhone or iPad.
+              </p>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span class="title">Which browser is best?</span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <p class="answer">
+                Chrome or Edge. Other current browsers play videos, but miss
+                some extras, such as remembering recently played files. Watching
+                along hasn’t been tested in Firefox and Safari yet.
+              </p>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span class="title">How do I remove the app?</span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <p class="answer">
+                On a computer, open the app’s ⋮ or ⋯ menu and choose Uninstall.
+                On a phone, remove it like any other app. Your videos stay where
+                they are.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        <span class="dim-label"
+          >Open Video · open source under the MIT licence</span
+        >
+        <nav aria-label="Footer">
+          <a href="/">Player</a><a href="#install">Install</a
+          ><a href="https://github.com/lucienimmink/open-video">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -15,7 +15,11 @@ self.skipWaiting();
 clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('index.html'), {
+    denylist: [/^\/site(\/|$)/], // the website, a page of its own
+  }),
+);
 
 // Web Share Target: stash the shared video, then hand off to the page.
 registerRoute(

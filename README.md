@@ -1,5 +1,7 @@
 # Open-video
 
+[How it works and how to install it](https://play-video-app.netlify.app/site/)
+
 Play videos from your computer or the web in a browser, and watch them together with others. A small PWA that showcases [Project Fugu](https://developer.chrome.com/docs/capabilities) APIs.
 
 ![The start screen, with a playlist to continue and recently played videos](public/screenshot-wide-start.png)
@@ -176,7 +178,7 @@ pnpm shortcut-icons # redraw the app shortcut icons
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced and neural upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, streams (web videos, HLS and a stand-in for the AceStream engine), watching together (between two windows, without a relay server), and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced and neural upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, streams (web videos, HLS and a stand-in for the AceStream engine), watching together (between two windows, without a relay server), the website, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
@@ -184,7 +186,7 @@ The tests need an installed Chrome or Chromium: Playwright's own Chromium can't 
 
 ### Screenshots
 
-`pnpm screenshots` retakes the screenshots in `public/` (used by the web app manifest and this README) and `docs/screenshots/` (this README only), and the social card that link previews show (`public/social-card.jpg`, laid out in `tests/screenshots/social-card.html`), with the same browser and server as the end-to-end tests. The script is `tests/screenshots/screenshots.spec.js`. It needs [FFmpeg](https://ffmpeg.org) once, to render the Mandelbrot video into `.tmp/screenshots/`.
+`pnpm screenshots` retakes the screenshots in `public/` (used by the web app manifest and this README), `docs/screenshots/` (this README only) and `site/images/` (the website), and the social card that link previews show (`public/social-card.jpg`, laid out in `tests/screenshots/social-card.html`), with the same browser and server as the end-to-end tests. The script is `tests/screenshots/screenshots.spec.js`. It needs [FFmpeg](https://ffmpeg.org), to render the Mandelbrot video into `.tmp/screenshots/` once and to make the website's WebP images.
 
 `pnpm shortcut-icons` redraws the app shortcut icons in `public/shortcuts/` from the app's own icons (`src/lib/icons.js`), in the same browser. Run it after changing a shortcut (`src/shared/app-shortcuts.js`) or its icon.
 
@@ -194,11 +196,16 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 
 ![The debug info panel over a paused video: file, container, codecs, engine, frames and output](docs/screenshots/debug.png)
 
+### Website
+
+`site/` is the website about the player, served at `/site/`: one page without JavaScript, with the look of the [JSMusicDB website](https://www.arielext.org) and its [style guide](https://github.com/lucienimmink/JSMusicDB/blob/main/docs/STYLEGUIDE.md). It's built along with the player (`pnpm start` serves it too), and the service worker leaves it alone. When a feature changes, change it there as well.
+
 ### Project layout
 
 | Path                            | Purpose                                                                                 |
 | ------------------------------- | --------------------------------------------------------------------------------------- |
 | `index.html`                    | The page                                                                                |
+| `site/`                         | The website about the player, at `/site/`                                               |
 | `src/index.js`                  | Entry point: sets up the modules in `src/app/`                                          |
 | `src/app/session.js`            | What is playing, shared by the modules; also the event bus they listen to               |
 | `src/app/playback.js`           | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions   |

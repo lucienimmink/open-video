@@ -284,6 +284,12 @@ body:not(.idle) .start {
   gap: 12px;
   margin: 24px 0 36px;
 }
+.website {
+  margin: -12px 0 36px;
+}
+.website a {
+  color: var(--accent);
+}
 .saved-playlist,
 .recent,
 .shortcuts {

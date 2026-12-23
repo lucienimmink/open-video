@@ -47,3 +47,16 @@ test('every address of the site is the same', () => {
   assert.ok(read('public/robots.txt').includes(`${SITE}sitemap.xml`));
   assert.ok(read('public/sitemap.xml').includes(`<loc>${SITE}</loc>`));
 });
+
+test('the website has its own address, and a social card', () => {
+  const website = read('site/index.html').toString().replace(/\s+/g, ' ');
+  const address = `${SITE}site/`;
+  assert.ok(website.includes(`rel="canonical" href="${address}"`));
+  assert.ok(website.includes(`property="og:url" content="${address}"`));
+  assert.ok(website.includes(`content="${SITE}social-card.jpg"`));
+  assert.ok(read('public/sitemap.xml').includes(`<loc>${address}</loc>`));
+  const [, description] = website.match(
+    /name="description"\s+content="([^"]*)"/,
+  );
+  assert.ok(description.length <= 160, `${description.length} characters`);
+});
