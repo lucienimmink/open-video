@@ -14,10 +14,12 @@ import { video } from './dom.js';
 
 class Session extends EventTarget {
   // Videos to play in order. An entry's source is a FileSystemFileHandle,
-  // or a File when the browser gave no handle; `subtitle` is the matching
+  // a File when the browser gave no handle, or a stream (see
+  // ../lib/streams.js); `subtitle` is the matching
   // subtitle source, if any; `folder` the directory handle it came from.
   playlist = [];
   index = -1;
+  // The File that plays, or the resolved stream.
   file = null;
   // What plays the file: the <video> element, or a WebCodecsPlayer for files
   // the element can't play by itself (see ../webcodecs/player.js). Both have
@@ -29,6 +31,10 @@ class Session extends EventTarget {
 
   get usesWebCodecs() {
     return this.media !== video;
+  }
+
+  get isLive() {
+    return this.media.duration === Infinity;
   }
 
   get hasPrevious() {

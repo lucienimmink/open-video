@@ -54,14 +54,17 @@ function updatePlaylistButtons() {
 function updateTimeline() {
   const { media } = session;
   const { seek } = controls;
+  const live = session.isLive;
+  controls.root.classList.toggle('live', live);
+  seek.disabled = live;
   const duration = Number.isFinite(media.duration) ? media.duration : 0;
   seek.max = String(duration || 1);
-  if (!draggingSeekBar) seek.value = String(media.currentTime);
+  if (!draggingSeekBar) seek.value = String(live ? 0 : media.currentTime);
   setProgress(seek, duration && seek.valueAsNumber / duration);
   controls.elapsed.textContent = formatTime(
     draggingSeekBar ? seek.valueAsNumber : media.currentTime,
   );
-  controls.duration.textContent = formatTime(duration);
+  controls.duration.textContent = live ? 'Live' : formatTime(duration);
 }
 
 function updateToggles() {

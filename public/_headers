@@ -13,10 +13,11 @@
 # site's own files. WebAssembly (the HEVC and AC-3 decoders) needs
 # 'wasm-unsafe-eval', which allows compiling WebAssembly but not eval() of
 # strings. Mediabunny starts its workers from blob: URLs, and videos play
-# from blob: URLs. The microphone permission is how Chrome lists audio
+# from blob: URLs. Open URL plays videos from any https: site, and from the
+# AceStream engine on the user's own computer (port 6878). The microphone permission is how Chrome lists audio
 # outputs (A).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob: https: http://127.0.0.1:6878; connect-src 'self' https: http://127.0.0.1:6878; img-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer

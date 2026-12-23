@@ -7,6 +7,8 @@
 #   ac3.mkv     H.264 + AC-3: AC-3 audio is decoded in WebAssembly
 #   hevc.mp4    H.265: hardware decoding, or the software (WebAssembly) decoder
 #   anamorphic.mp4  H.264, no audio, stored as 320×180 but shown as 427×180
+#   live0-9.ts  one 10 s MPEG-TS video in 1 s HLS segments; the tests write the
+#               playlists (tests/e2e/streams.spec.js)
 set -eu
 cd "$(dirname "$0")"
 
@@ -27,4 +29,8 @@ ff -f lavfi -i "$VIDEO:duration=6" -f lavfi -i "$AUDIO:duration=6" \
   -c:a aac -b:a 24k -ac 1 -movflags +faststart hevc.mp4
 ff -f lavfi -i "$VIDEO:duration=3" -vf setsar=4/3 $H264 -an \
   -movflags +faststart anamorphic.mp4
-ls -l native.mp4 sample.ts ac3.mkv hevc.mp4 anamorphic.mp4
+ff -f lavfi -i "$VIDEO:duration=10" -f lavfi -i "$AUDIO:duration=10" \
+  $H264 -c:a aac -b:a 24k -ac 1 -f hls -hls_time 1 -hls_list_size 0 \
+  -hls_segment_filename 'live%d.ts' live.m3u8
+rm live.m3u8 # the tests make their own
+ls -l live?.ts native.mp4 sample.ts ac3.mkv hevc.mp4 anamorphic.mp4

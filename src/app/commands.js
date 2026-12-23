@@ -52,6 +52,10 @@ export function togglePlay() {
 
 // Seeks and shows the new position.
 export function seekBy(seconds) {
+  if (session.isLive) {
+    showWarning("Live streams can't be skipped through");
+    return;
+  }
   const { media } = session;
   const duration = media.duration || 0;
   const time = clamp(media.currentTime + seconds, 0, duration);
@@ -105,6 +109,10 @@ export function sizeToVideo(scale) {
 // Playback speed, from 0.25× to 3×; the pitch stays the same. Applies to
 // both engines and carries over to the next video.
 export function setSpeed(speed) {
+  if (session.isLive) {
+    showWarning('Live streams play at normal speed');
+    return;
+  }
   session.speed = speed;
   applySpeed();
   flash('speed', `Speed ${formatSpeed(speed)}`);

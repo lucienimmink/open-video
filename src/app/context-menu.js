@@ -11,6 +11,7 @@ import {
   addFiles,
   folderPickerSupported,
   openFiles,
+  openUrl,
   openFolder,
 } from './open-files.js';
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
@@ -312,6 +313,7 @@ function build() {
           item('Open Folder…', () => report(openFolder()), {
             accel: 'Shift+O',
           }),
+        item('Open URL…', () => report(openUrl()), { accel: 'W' }),
         item('Keyboard Shortcuts', () => toggleShortcuts(true), { accel: '?' }),
       ),
     ].filter(Boolean),

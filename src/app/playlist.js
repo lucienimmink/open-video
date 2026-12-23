@@ -14,6 +14,7 @@ import {
 import { addFiles } from './open-files.js';
 import { clearPlaylist, loadPlaylist, savePlaylist } from '../lib/storage.js';
 import { icon } from '../lib/icons.js';
+import { isStream } from '../lib/streams.js';
 
 // Rows being dragged carry their index in this type, so they're told apart
 // from files dragged in from outside.
@@ -175,6 +176,7 @@ async function renderSaved() {
 }
 
 const allowed = async handle => {
+  if (isStream(handle)) return true;
   if ((await handle.queryPermission()) === 'granted') return true;
   try {
     return (await handle.requestPermission()) === 'granted';

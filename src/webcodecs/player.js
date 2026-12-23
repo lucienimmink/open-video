@@ -16,8 +16,10 @@ import {
   CanvasSink,
   EncodedPacketSink,
   Input,
+  UrlSource,
 } from 'mediabunny';
 import { TimeStretcher } from './time-stretch.js';
+import { isStream } from '../lib/streams.js';
 
 // Audio codecs browsers can't decode natively but Mediabunny can, with the
 // @mediabunny/ac3 extension.
@@ -29,6 +31,17 @@ const AUDIO_LOOKAHEAD = 1;
 // gaps are filled with silence.
 const AUDIO_GAP = 0.02;
 const TIMEUPDATE_INTERVAL = 250;
+// Streams wait for data when the next frame is this late, in seconds.
+const STALL_AFTER = 0.5;
+// Live streams start this many playlist refreshes behind the newest video,
+// as the HLS specification advises, so there is some to play while waiting.
+const LIVE_DELAY = 3;
+// A longer jump in a live stream's timestamps than this is skipped.
+const LIVE_GAP = 2;
+// How often a failed request is tried again: a stream that doesn't open
+// should say so soon, one that plays should survive a bad connection.
+const OPEN_RETRIES = 1;
+const PLAY_RETRIES = 8;
 
 let ac3Registered = null;
 const registerAc3 = () =>
@@ -76,15 +89,48 @@ async function canDecodeNatively(videoTrack) {
   }
 }
 
-const openInput = file =>
-  new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+// Servers of live streams (AceStream's engine too) can fail for a moment.
+// Mediabunny only tries again when a request throws.
+async function fetchStream(url, options) {
+  const response = await fetch(url, options);
+  if (response.status >= 500) throw new Error(`HTTP ${response.status}`);
+  return response;
+}
+
+// `connection.opened` is set by the caller once a stream has opened.
+const openInput = (file, connection = {}) =>
+  new Input({
+    formats: ALL_FORMATS,
+    source: isStream(file)
+      ? new UrlSource(file.playUrl, {
+          fetchFn: fetchStream,
+          getRetryDelay: attempts =>
+            attempts > (connection.opened ? PLAY_RETRIES : OPEN_RETRIES)
+              ? null
+              : Math.min(2 ** (attempts - 1) / 2, 5),
+          // A failed read-ahead; a read that needs the data fails by itself.
+          handleUnhandledError: () => {},
+        })
+      : new BlobSource(file),
+  });
+
+// Closes the input when `signal` aborts, which ends its requests. Returns a
+// function that stops listening.
+function closeOnAbort(input, signal) {
+  const close = () => input.dispose();
+  if (signal?.aborted) close();
+  signal?.addEventListener('abort', close);
+  return () => signal?.removeEventListener('abort', close);
+}
 
 // Decides, from the file's headers, whether it needs WebCodecs. Native
-// playback is preferred whenever it works.
-export async function needsWebCodecs(file) {
+// playback is preferred whenever it works. Null when it can't be read, as
+// with streams from sites that don't let other sites read them.
+export async function needsWebCodecs(file, signal) {
   const input = openInput(file);
+  const stopListening = closeOnAbort(input, signal);
   try {
-    if (!(await input.canRead())) return false;
+    if (!(await input.canRead())) return null;
     const format = (await input.getFormat()).name.toLowerCase();
     const audio = await input.getPrimaryAudioTrack();
     if (audio && WASM_AUDIO_CODECS.has(await audio.getCodec())) return true;
@@ -92,8 +138,9 @@ export async function needsWebCodecs(file) {
     if (video && (await useSoftwareHevc(video))) return true;
     return ![...NATIVE_CONTAINERS].some(name => format.includes(name));
   } catch {
-    return false;
+    return null;
   } finally {
+    stopListening();
     input.dispose();
   }
 }
@@ -105,7 +152,7 @@ export async function describeFile(file) {
     if (!(await input.canRead())) return null;
     const info = {
       container: (await input.getFormat()).name,
-      duration: await input.computeDuration(),
+      duration: await input.computeDuration(undefined, { skipLiveWait: true }),
       video: null,
       audio: null,
     };
@@ -142,12 +189,22 @@ export async function describeFile(file) {
   }
 }
 
+// Where to start in a live stream: a little before its newest video.
+async function liveStart(track) {
+  const interval = (await track.getLiveRefreshInterval()) ?? 0;
+  const newest = await track.computeDuration({ skipLiveWait: true });
+  const oldest = await track.getFirstTimestamp();
+  return Math.max(oldest, newest - LIVE_DELAY * interval);
+}
+
 export class WebCodecsPlayer extends EventTarget {
   // Returns a player, or null when the file can't be played this way.
   // `preferSoftware` decodes HEVC in software even when the browser claims
   // it can: Chromium can pass the trial decode and still fail later.
-  static async open(file, { preferSoftware = false } = {}) {
-    const input = openInput(file);
+  static async open(file, { preferSoftware = false, signal } = {}) {
+    const connection = {};
+    const input = openInput(file, connection);
+    const stopListening = closeOnAbort(input, signal);
     try {
       if (!(await input.canRead())) throw new Error('Unreadable');
       const videoTrack = await input.getPrimaryVideoTrack();
@@ -155,22 +212,26 @@ export class WebCodecsPlayer extends EventTarget {
       const softwareVideo = await useSoftwareHevc(videoTrack, preferSoftware);
       if (!softwareVideo && !(await canDecodeNatively(videoTrack)))
         throw new Error('No decoder');
-      let audioTrack = await input.getPrimaryAudioTrack();
+      let audioTrack = await videoTrack.getPrimaryPairableAudioTrack();
       const wasmAudio =
         audioTrack && WASM_AUDIO_CODECS.has(await audioTrack.getCodec());
       if (wasmAudio) await registerAc3();
       if (audioTrack && !(await audioTrack.canDecode())) audioTrack = null;
 
       const tracks = audioTrack ? [videoTrack, audioTrack] : [videoTrack];
-      const start = await input.getFirstTimestamp(tracks);
-      const end = await input.computeDuration(tracks);
-      const player = new WebCodecsPlayer(
-        input,
-        videoTrack,
-        audioTrack,
+      const live = await videoTrack.isLive();
+      const start = live
+        ? await liveStart(videoTrack)
+        : await input.getFirstTimestamp(tracks);
+      const player = new WebCodecsPlayer(input, videoTrack, audioTrack, {
         start,
-        end,
-      );
+        end: live ? Infinity : await input.computeDuration(tracks),
+        live,
+        waits: isStream(file),
+        width: await videoTrack.getDisplayWidth(),
+        height: await videoTrack.getDisplayHeight(),
+      });
+      connection.opened = true;
       // For the debug panel.
       player.decoders = {
         video: softwareVideo ? 'WebAssembly (FFmpeg)' : 'WebCodecs',
@@ -184,10 +245,13 @@ export class WebCodecsPlayer extends EventTarget {
     } catch {
       input.dispose();
       return null;
+    } finally {
+      stopListening();
     }
   }
 
   #input;
+  #videoTrack;
   #videoSink;
   #audioSink;
   #canvas = document.createElement('canvas');
@@ -196,6 +260,15 @@ export class WebCodecsPlayer extends EventTarget {
   #audioOutput = this.#audioContext.createMediaStreamDestination();
   #start;
   #end;
+  #live;
+  // Whether to wait for late data (streams) instead of playing on without.
+  #waits;
+  #stalled = false;
+  // Whether a frame is being fetched, and the time of the last one that was.
+  #fetching = false;
+  #lastFrameTime;
+  // A live stream goes on while it's paused: it continues at the newest video.
+  #outdated = false;
   #playing = false;
   #ended = false;
   #rate = 1;
@@ -213,14 +286,22 @@ export class WebCodecsPlayer extends EventTarget {
   #framesDrawn = 0;
   #framesLate = 0;
 
-  constructor(input, videoTrack, audioTrack, start, end) {
+  constructor(
+    input,
+    videoTrack,
+    audioTrack,
+    { start, end, live, waits, width, height },
+  ) {
     super();
     this.#input = input;
+    this.#videoTrack = videoTrack;
+    this.#live = live;
+    this.#waits = waits;
     this.#start = start;
     this.#end = end;
-    this.#position = start;
-    this.#canvas.width = videoTrack.displayWidth;
-    this.#canvas.height = videoTrack.displayHeight;
+    this.#position = this.#lastFrameTime = start;
+    this.#canvas.width = width;
+    this.#canvas.height = height;
     this.#videoSink = new CanvasSink(videoTrack, { poolSize: 2 });
     this.#audioSink = audioTrack ? new AudioBufferSink(audioTrack) : null;
     this.#audioContext.suspend();
@@ -240,6 +321,7 @@ export class WebCodecsPlayer extends EventTarget {
   get videoHeight() {
     return this.#canvas.height;
   }
+  // Infinity for a live stream, like the element's.
   get duration() {
     return this.#end - this.#start;
   }
@@ -262,7 +344,8 @@ export class WebCodecsPlayer extends EventTarget {
     return this.#rate;
   }
   set playbackRate(value) {
-    if (value === this.#rate) return;
+    // A live stream has nothing to play faster.
+    if (value === this.#rate || this.#live) return;
     if (this.#playing) {
       // Goes on from here at the new speed; audio already scheduled was
       // stretched for the old one.
@@ -280,7 +363,7 @@ export class WebCodecsPlayer extends EventTarget {
     return this.#mediaTime() - this.#start;
   }
   set currentTime(value) {
-    this.#seek(value + this.#start);
+    if (!this.#live) this.#seek(value + this.#start);
   }
   fastSeek(value) {
     this.currentTime = value;
@@ -299,7 +382,18 @@ export class WebCodecsPlayer extends EventTarget {
       this.#position = this.#start;
       await this.#startVideo();
     }
+    if (this.#outdated) {
+      this.#outdated = false;
+      try {
+        this.#position = await liveStart(this.#videoTrack);
+      } catch (error) {
+        this.#fail(error);
+        return;
+      }
+      await this.#startVideo();
+    }
     await this.#audioContext.resume();
+    if (this.#playing || this.#destroyed) return;
     this.#contextStart = this.#audioContext.currentTime;
     this.#playing = true;
     this.#startAudio();
@@ -311,6 +405,8 @@ export class WebCodecsPlayer extends EventTarget {
     if (!this.#playing) return;
     this.#position = this.#mediaTime();
     this.#playing = false;
+    this.#stalled = false;
+    this.#outdated = this.#live;
     cancelAnimationFrame(this.#frameRequest);
     this.#stopAudio();
     this.#audioContext.suspend();
@@ -340,9 +436,28 @@ export class WebCodecsPlayer extends EventTarget {
   }
 
   #mediaTime() {
-    if (!this.#playing) return this.#position;
+    if (!this.#playing || this.#stalled) return this.#position;
     const elapsed = this.#audioContext.currentTime - this.#contextStart;
     return Math.min(this.#position + elapsed * this.#rate, this.#end);
+  }
+
+  // Stops the clock until more of the stream arrives (#continue).
+  #stall() {
+    this.#position = Math.min(this.#lastFrameTime, this.#mediaTime());
+    this.#stalled = true;
+    this.#stopAudio();
+    this.#emit('waiting');
+  }
+
+  // Plays on from `position`.
+  #continue(position) {
+    const waited = this.#stalled;
+    this.#stopAudio();
+    this.#stalled = false;
+    this.#position = position;
+    this.#contextStart = this.#audioContext.currentTime;
+    this.#startAudio();
+    if (waited) this.#emit('playing');
   }
 
   async #seek(time) {
@@ -369,7 +484,10 @@ export class WebCodecsPlayer extends EventTarget {
       this.#videoIterator = this.#videoSink.canvases(this.#position);
       const first = (await this.#videoIterator.next()).value;
       if (generation !== this.#generation) return;
-      if (first) this.#draw(first);
+      if (first) {
+        this.#draw(first);
+        this.#lastFrameTime = first.timestamp;
+      }
       this.#nextFrame = null;
     } catch (error) {
       this.#fail(error);
@@ -382,8 +500,22 @@ export class WebCodecsPlayer extends EventTarget {
   async #queueNextFrame(generation) {
     try {
       while (generation === this.#generation) {
+        this.#fetching = true;
         const frame = (await this.#videoIterator.next()).value;
-        if (!frame || generation !== this.#generation) return;
+        if (generation !== this.#generation) return;
+        this.#fetching = false;
+        if (!frame) {
+          // A live stream that stopped, or a stream shorter than announced.
+          if (this.#waits) this.#end = this.#lastFrameTime;
+          return;
+        }
+        if (this.#playing) {
+          const jumps =
+            this.#live && frame.timestamp - this.#lastFrameTime > LIVE_GAP;
+          if (jumps) this.#continue(frame.timestamp);
+          else if (this.#stalled) this.#continue(this.#position);
+        }
+        this.#lastFrameTime = frame.timestamp;
         if (frame.timestamp > this.#mediaTime()) {
           this.#nextFrame = frame;
           return;
@@ -408,6 +540,16 @@ export class WebCodecsPlayer extends EventTarget {
     if (now - this.#lastTimeupdate >= TIMEUPDATE_INTERVAL) {
       this.#lastTimeupdate = now;
       this.#emit('timeupdate');
+    }
+    if (
+      this.#waits &&
+      !this.#stalled &&
+      this.#fetching &&
+      !this.#nextFrame &&
+      time - this.#lastFrameTime > STALL_AFTER &&
+      time < this.#end
+    ) {
+      this.#stall();
     }
     if (time >= this.#end) {
       this.pause();

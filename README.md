@@ -9,6 +9,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 ## Features
 
 - **Open videos** with the Open video button, by dropping them anywhere in the window, or (once installed) from your operating system's "Open with" menu.
+- **Open a URL**: press W to play a video from the web, a live stream (HLS) or an AceStream link. See [Streams](#streams).
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other, including those in subfolders. A toast shows the name of each video as it starts.
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
@@ -58,6 +59,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | A                 | Choose audio output                                         |
 | O                 | Open video                                                  |
 | Shift+O           | Open folder                                                 |
+| W                 | Open URL                                                    |
 | ?                 | Show / hide this list of shortcuts (Esc also hides it)      |
 
 ![The keyboard shortcuts overlay (?) over a paused video](docs/screenshots/shortcuts.png)
@@ -67,6 +69,15 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
 Not everything in these containers will play. WebCodecs uses the same video decoders as the browser, so it adds formats, not codecs. Videos using codecs the browser can't decode won't play either way: MPEG-2 (most `.mpeg`/`.mpg` files), DivX/Xvid (most `.avi` files), DTS and TrueHD audio aren't supported.
+
+### Streams
+
+Open URL (W) takes the `https://` address of a video or an HLS playlist (`.m3u8`), live or on demand, or an AceStream link (`acestream://` and an ID, or only the ID).
+
+- **Live streams** can be paused, and continue at the newest video. They can't be skipped through or sped up. When data arrives too late, the app waits for it.
+- **AceStream** is peer-to-peer, which a web page can't do. Install and start the [AceStream](https://www.acestream.org) engine on the same computer; the app plays what it serves on port 6878. The browser may ask whether the site can reach apps on this device: allow it. Opening can take a minute, while the engine finds peers.
+- **Not every site works.** HLS, and formats that need WebCodecs, only play from sites that let other sites read their videos (CORS). Other videos play without that, but without enhanced upscaling.
+- HLS plays in the best quality offered; it doesn't switch to a lower one on a slow connection. Encrypted (DRM) streams, RTSP, RTMP and magnet links aren't supported.
 
 ### Upscaling
 

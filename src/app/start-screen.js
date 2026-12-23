@@ -6,6 +6,7 @@ import { playSources } from './playback.js';
 import { forgetFile, recentFiles } from '../lib/storage.js';
 import { icon } from '../lib/icons.js';
 import { formatTime } from '../lib/format.js';
+import { isStream } from '../lib/streams.js';
 
 function showStart() {
   document.body.classList.add('idle');
@@ -56,6 +57,10 @@ function recentItem(entry) {
 }
 
 async function playRecent({ key, name, handle }) {
+  if (isStream(handle)) {
+    playSources([handle]);
+    return;
+  }
   if (!(await hasPermission(handle))) return;
   try {
     await handle.getFile();

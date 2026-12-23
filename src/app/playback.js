@@ -2,13 +2,25 @@
 // the WebCodecs player, subtitle files and resume positions.
 import { video } from './dom.js';
 import { session } from './session.js';
-import { flash, hideMessage, showMessage, showWarning } from './messages.js';
+import {
+  flash,
+  hideMessage,
+  showInfo,
+  showMessage,
+  showWarning,
+} from './messages.js';
 import { applySpeed } from './commands.js';
 import { isSubtitle, isVideo } from '../shared/video-types.js';
 import { getPosition, rememberFile, savePosition } from '../lib/storage.js';
 import { addSubtitles, clearSubtitles } from '../lib/subtitles.js';
 import { checkDecoding, describePlaybackError } from '../lib/capabilities.js';
 import { formatTime } from '../lib/format.js';
+import {
+  isHls,
+  isStream,
+  releaseStream,
+  resolveStream,
+} from '../lib/streams.js';
 import { moved, shuffled } from '../lib/playlist-order.js';
 import { loadWebCodecs, webCodecsSupported } from '../webcodecs/index.js';
 
@@ -22,19 +34,34 @@ const MEDIA_EVENTS = [
   'ratechange',
   'ended',
   'error',
+  'waiting',
+  'playing',
 ];
 const SAVE_INTERVAL = 5000;
 // Resume where the video was left, unless that was near its start or end.
 const RESUME_AFTER = 5;
 const RESUME_BEFORE_END = 10;
+// A stream that breaks is opened again, unless that was tried this recently.
+const RECONNECT_INTERVAL = 60_000;
+// Buffering shorter than this isn't worth a message.
+const BUFFERING_DELAY = 500;
 const collator = new Intl.Collator(undefined, { numeric: true });
 
 let objectUrl = null;
 let lastSaved = 0;
 // Whether the current file was retried with software decoding: tried once.
 let retriedInSoftware = false;
+let lastRetry = 0;
+// Aborts opening the current video, when another one is opened.
+let opening = new AbortController();
+let bufferingTimer = null;
+// Whether the banner says that a stream is opening or buffering.
+let statusShown = false;
 
-const toFile = source => (source instanceof File ? source : source.getFile());
+function toFile(source, signal) {
+  if (isStream(source)) return resolveStream(source, signal);
+  return source instanceof File ? source : source.getFile();
+}
 const handleOf = source => (source instanceof File ? null : source);
 
 // --- Playlist ------------------------------------------------------------
@@ -179,9 +206,19 @@ async function playIndex(index) {
   if (!entry) return;
   session.index = index;
   session.emit('playlistchange');
+  opening.abort();
+  opening = new AbortController();
+  const { signal } = opening;
   try {
-    await load(await toFile(entry.source), handleOf(entry.source));
+    if (isStream(entry.source)) showStatus(`Opening ${entry.source.name}…`);
+    const file = await toFile(entry.source, signal);
+    if (signal.aborted) {
+      releaseStream(file);
+      return;
+    }
+    await load(file, handleOf(entry.source), signal);
   } catch (error) {
+    if (signal.aborted) return;
     showMessage(`Couldn't open ${entry.source.name}: ${error.message}`);
     session.emit('stop');
     return;
@@ -213,23 +250,41 @@ export function toggleSubtitles() {
 
 // --- Loading -------------------------------------------------------------
 
-async function load(file, handle) {
+async function load(file, handle, signal) {
   saveCurrentPosition();
   stopWebCodecs();
+  releaseStream(session.file);
   session.file = file;
   retriedInSoftware = false;
   clearSubtitles(video);
   hideMessage();
+  clearStatus();
+  if (isStream(file)) showStatus(`Opening ${file.name}…`);
   rememberFile(file, handle).catch(() => {});
   session.emit('load');
 
+  let readable = false;
   if (webCodecsSupported) {
     const { needsWebCodecs } = await loadWebCodecs();
-    if ((await needsWebCodecs(file)) && (await startWebCodecs(file))) return;
+    const needed =
+      (isStream(file) && isHls(file)) || (await needsWebCodecs(file, signal));
+    if (needed && (await startWebCodecs(file, { signal }))) return;
+    if (!session.isCurrent(file)) return;
+    if (isStream(file)) {
+      // It was tried already, no need to do so again if the element fails.
+      retriedInSoftware = needed !== false;
+      lastRetry = Date.now();
+      readable = needed === false;
+    }
   }
   if (!session.isCurrent(file)) return;
-  setObjectUrl(file);
-  video.src = objectUrl; // the `autoplay` attribute starts playback
+  // The upscaler can only read video from another site if it's requested
+  // this way, and that only works for sites that allow it.
+  if (readable) video.crossOrigin = 'anonymous';
+  else video.removeAttribute('crossorigin');
+  setObjectUrl(isStream(file) ? null : file);
+  // The `autoplay` attribute starts playback.
+  video.src = objectUrl ?? file.playUrl;
 }
 
 function setObjectUrl(file) {
@@ -239,9 +294,15 @@ function setObjectUrl(file) {
 
 // Plays `file` with WebCodecs, from `position` if given. Resolves false if
 // it can't be played that way.
-async function startWebCodecs(file, { preferSoftware = false, position } = {}) {
+async function startWebCodecs(
+  file,
+  { preferSoftware = false, position, signal = opening.signal } = {},
+) {
   const { WebCodecsPlayer } = await loadWebCodecs();
-  const player = await WebCodecsPlayer.open(file, { preferSoftware });
+  const player = await WebCodecsPlayer.open(file, {
+    preferSoftware,
+    signal,
+  });
   if (!player) return false;
   if (!session.isCurrent(file)) {
     player.destroy();
@@ -265,8 +326,11 @@ async function startWebCodecs(file, { preferSoftware = false, position } = {}) {
 
 // Stops playing and goes back to the start screen.
 function stopPlayback() {
+  opening.abort();
   saveCurrentPosition();
   stopWebCodecs();
+  releaseStream(session.file);
+  clearStatus();
   session.file = null;
   session.index = -1;
   setObjectUrl(null);
@@ -299,6 +363,7 @@ function forwardMediaEvents(target) {
 
 async function onLoadedMetadata() {
   const file = session.file;
+  clearStatus();
   await resumePosition(file);
   if (session.isCurrent(file)) await warnIfNotSmooth(file);
 }
@@ -330,8 +395,15 @@ async function onError() {
   const file = session.file;
   if (!file) return;
   if (webCodecsSupported && (await retryWithWebCodecs(file))) return;
-  const message = await describePlaybackError(file, video);
+  const message = isStream(file)
+    ? `Couldn't play ${file.name}. It may be offline, or its site may not let other sites play it.`
+    : await describePlaybackError(file, video);
   if (!session.isCurrent(file)) return;
+  if (isStream(file)) {
+    stopWebCodecs();
+    releaseStream(file);
+  }
+  clearStatus();
   showMessage(message);
   session.emit('stop');
 }
@@ -340,16 +412,51 @@ async function onError() {
 // decoder fails (Chromium can claim HEVC support it lacks), HEVC is decoded
 // in software, once, from where it failed. Resolves whether it plays again.
 async function retryWithWebCodecs(file) {
-  if (retriedInSoftware) return false;
+  // Unlike a file, a stream can break again much later.
+  const again = isStream(file) && Date.now() - lastRetry > RECONNECT_INTERVAL;
+  if (retriedInSoftware && !again) return false;
   retriedInSoftware = true;
+  lastRetry = Date.now();
   const position = session.media.currentTime;
   stopWebCodecs();
+  if (isStream(file)) {
+    showStatus(`Opening ${file.name}…`);
+    try {
+      // An AceStream session may be gone: this starts another one.
+      Object.assign(file, await resolveStream(file, opening.signal));
+    } catch {
+      return false;
+    }
+    if (!session.isCurrent(file)) {
+      releaseStream(file);
+      return true;
+    }
+  }
   return startWebCodecs(file, { preferSoftware: true, position });
 }
 
 function onEnded() {
   saveCurrentPosition();
   next();
+}
+
+// --- Stream status -------------------------------------------------------
+
+function showStatus(text) {
+  statusShown = true;
+  showInfo(text);
+}
+
+function clearStatus() {
+  clearTimeout(bufferingTimer);
+  if (statusShown) hideMessage();
+  statusShown = false;
+}
+
+function onWaiting() {
+  if (!isStream(session.file)) return;
+  clearTimeout(bufferingTimer);
+  bufferingTimer = setTimeout(() => showStatus('Buffering…'), BUFFERING_DELAY);
 }
 
 // --- Resume positions ----------------------------------------------------
@@ -374,5 +481,10 @@ export function setupPlayback() {
   session.on('pause', saveCurrentPosition);
   session.on('ended', onEnded);
   session.on('error', onError);
-  window.addEventListener('pagehide', saveCurrentPosition);
+  session.on('waiting', onWaiting);
+  session.on('playing pause ended', clearStatus);
+  window.addEventListener('pagehide', event => {
+    saveCurrentPosition();
+    if (!event.persisted) releaseStream(session.file);
+  });
 }

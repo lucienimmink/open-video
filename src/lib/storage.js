@@ -1,6 +1,9 @@
 // Playback history in IndexedDB: resume positions for every file, plus the
 // file handle (when there is one) so recent files can be reopened; and the
-// playlist, so it can be continued after a restart.
+// playlist, so it can be continued after a restart. Streams are saved in the
+// place of a handle.
+import { isStream } from './streams.js';
+
 const DB_NAME = 'open-video';
 const STORE = 'files';
 const STATE_STORE = 'state';
@@ -38,7 +41,8 @@ const put = entry => run('readwrite', store => store.put(entry));
 const getAll = () => run('readonly', store => store.getAll());
 const byLastPlayed = (a, b) => b.lastPlayed - a.lastPlayed;
 
-export const fileKey = file => `${file.name}|${file.size}|${file.lastModified}`;
+export const fileKey = file =>
+  isStream(file) ? file.url : `${file.name}|${file.size}|${file.lastModified}`;
 
 export async function rememberFile(file, handle) {
   const key = fileKey(file);

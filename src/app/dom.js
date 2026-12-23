@@ -17,6 +17,7 @@ export const start = {
   fileInput: $('input[type=file]'),
   openFiles: $('[data-action=open-files]'),
   openFolder: $('[data-action=open-folder]'),
+  openUrl: $('[data-action=open-url]'),
   savedPlaylist: $('.saved-playlist'),
   savedPlaylistOpen: $('.saved-playlist-open'),
   savedPlaylistForget: $('.saved-playlist-forget'),
@@ -44,6 +45,7 @@ export const controls = {
 export const dialogs = {
   audio: $('.audio-dialog'),
   screen: $('.screen-dialog'),
+  url: $('.url-dialog'),
 };
 
 export const stats = $('.stats');

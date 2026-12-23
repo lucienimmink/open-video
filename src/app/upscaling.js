@@ -16,6 +16,7 @@ import {
   loadUpscaling,
   saveUpscaling,
 } from './preferences.js';
+import { isStream } from '../lib/streams.js';
 import { videoLayout } from '../lib/video-layout.js';
 import weightsUrl from '../lib/neural/cnn-s.bin?url';
 
@@ -189,6 +190,9 @@ function whyIdle(layout) {
   if (!layout || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)
     return 'no video yet';
   if (layout.scale < MIN_SCALE) return 'not enlarged';
+  // The browser doesn't let the page read these.
+  if (isStream(session.file) && !session.usesWebCodecs && !video.crossOrigin)
+    return 'video from another site';
   hdr ??= isHdr();
   // The canvas is SDR: the element shows HDR better.
   return hdr ? 'HDR video' : null;

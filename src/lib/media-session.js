@@ -43,7 +43,10 @@ export function setupMediaSession(getMedia, handlers) {
     },
     updatePosition() {
       const media = getMedia();
-      if (!Number.isFinite(media.duration)) return;
+      if (!Number.isFinite(media.duration)) {
+        session.setPositionState(); // live: there is no position to show
+        return;
+      }
       session.setPositionState({
         duration: media.duration,
         playbackRate: media.playbackRate,

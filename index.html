@@ -6,10 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta
-      name="description"
-      content="Play video files from your computer."
-    />
+    <meta name="description" content="Play video files from your computer." />
     <meta name="color-scheme" content="light dark" />
     <!-- The app has its own dark style: Dark Reader leaves it alone. -->
     <meta name="darkreader-lock" />
@@ -50,6 +47,9 @@
         </button>
         <button type="button" class="pill" data-action="open-folder">
           Open folder
+        </button>
+        <button type="button" class="pill" data-action="open-url">
+          Open URL
         </button>
       </div>
       <input type="file" multiple hidden />
@@ -120,6 +120,8 @@
           <dd>Open video</dd>
           <dt><kbd>Shift</kbd> <kbd>O</kbd></dt>
           <dd>Open folder</dd>
+          <dt><kbd>W</kbd></dt>
+          <dd>Open URL</dd>
           <dt><kbd>?</kbd></dt>
           <dd>Show / hide keyboard shortcuts</dd>
         </dl>
@@ -263,6 +265,30 @@
         <menu class="screen-list boxed-list"></menu>
         <menu class="responses">
           <button value="cancel">Cancel</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="url-dialog" aria-labelledby="url-heading">
+      <form method="dialog">
+        <h2 id="url-heading" class="title-2">Open URL</h2>
+        <p class="body">
+          The address of a video, a live stream (HLS) or an AceStream link.
+        </p>
+        <input
+          type="text"
+          inputmode="url"
+          class="url-input"
+          aria-label="Address"
+          placeholder="https://"
+          autocomplete="off"
+          spellcheck="false"
+          required
+          autofocus
+        />
+        <menu class="responses">
+          <button type="button" class="url-cancel">Cancel</button>
+          <button value="open" class="suggested-action">Open</button>
         </menu>
       </form>
     </dialog>

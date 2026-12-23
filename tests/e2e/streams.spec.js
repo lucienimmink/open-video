@@ -1,0 +1,304 @@
+// Open URL: videos, HLS and AceStream links, from made-up sites.
+import { readFileSync } from 'node:fs';
+import {
+  banner,
+  expect,
+  openApp,
+  playerState,
+  test,
+  waitForPlayback,
+} from './helpers.js';
+
+const SITE = 'https://videos.example';
+const ACE = 'http://127.0.0.1:6878';
+const ACE_ID = '0123456789abcdef0123456789abcdef01234567';
+const CORS = { 'access-control-allow-origin': '*' };
+
+const fixture = name =>
+  readFileSync(new URL(`../fixtures/${name}`, import.meta.url));
+
+// A playlist of segments `first` up to (not including) `end`.
+function playlist({ first = 0, end = 10, ended = false } = {}) {
+  const lines = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:3',
+    '#EXT-X-TARGETDURATION:1',
+    `#EXT-X-MEDIA-SEQUENCE:${first}`,
+  ];
+  for (let i = first; i < end; i++) lines.push('#EXTINF:1.0,', `live${i}.ts`);
+  if (ended) lines.push('#EXT-X-ENDLIST');
+  return `${lines.join('\n')}\n`;
+}
+
+// Serves /live.m3u8 (what `getPlaylist` returns), its segments and
+// /native.mp4, which supports range requests like most servers.
+async function serve(
+  page,
+  base,
+  { getPlaylist = playlist, headers = CORS } = {},
+) {
+  await page.route(`${base}/**`, async route => {
+    const name = new URL(route.request().url()).pathname.split('/').pop();
+    if (name === 'live.m3u8')
+      return route.fulfill({
+        body: getPlaylist(),
+        headers,
+        contentType: 'application/vnd.apple.mpegurl',
+      });
+    if (!/^(live\d|native)\.(ts|mp4)$/.test(name))
+      return route.fulfill({ status: 404, headers });
+    const body = fixture(name);
+    const contentType = name.endsWith('.ts') ? 'video/mp2t' : 'video/mp4';
+    const range = route
+      .request()
+      .headers()
+      .range?.match(/bytes=(\d+)-(\d*)/);
+    if (!range) return route.fulfill({ body, headers, contentType });
+    const start = Number(range[1]);
+    const end = Math.min(Number(range[2] || Infinity), body.length - 1);
+    return route.fulfill({
+      status: 206,
+      body: body.subarray(start, end + 1),
+      contentType,
+      headers: {
+        ...headers,
+        'accept-ranges': 'bytes',
+        'access-control-expose-headers': 'content-range',
+        'content-range': `bytes ${start}-${end}/${body.length}`,
+      },
+    });
+  });
+}
+
+// A live playlist: `ready` segments at first, one more every second, up to
+// 10. Only the last 5 are listed, as live servers do.
+function livePlaylist({ ready = 5, limit = 10, ends = false } = {}) {
+  let started = null;
+  return () => {
+    started ??= Date.now();
+    const end = Math.min(
+      limit,
+      ready + Math.floor((Date.now() - started) / 1000),
+    );
+    return playlist({
+      first: Math.max(0, end - 5),
+      end,
+      ended: ends && end === limit,
+    });
+  };
+}
+
+async function openUrl(page, url) {
+  await page.getByRole('button', { name: 'Open URL' }).click();
+  await page.getByLabel('Address').fill(url);
+  await page.keyboard.press('Enter');
+}
+
+const elapsed = page =>
+  page
+    .locator('.control-elapsed')
+    .textContent()
+    .then(text => Number(text.split(':').pop()));
+const waitForElapsed = (page, seconds) =>
+  expect
+    .poll(() => elapsed(page), { timeout: 15_000 })
+    .toBeGreaterThanOrEqual(seconds);
+
+test('plays a video from another site in the <video> element', async ({
+  page,
+}) => {
+  await serve(page, SITE);
+  await openApp(page);
+  await openUrl(page, `${SITE}/native.mp4`);
+  await waitForPlayback(page);
+  const state = await playerState(page);
+  expect(state.engine).toBe('native');
+  expect(state.title).toBe('native.mp4');
+  expect(state.duration).toBeCloseTo(20, 0);
+});
+
+test('plays a video from a site without CORS, also when upscaling', async ({
+  page,
+}) => {
+  await serve(page, SITE, { headers: {} });
+  await page.addInitScript(() => localStorage.setItem('upscaling', 'enhanced'));
+  await openApp(page);
+  await openUrl(page, `${SITE}/native.mp4`);
+  await waitForPlayback(page);
+  await expect(page.locator('.upscale-canvas')).toBeHidden();
+});
+
+test('plays HLS video on demand, and seeks in it', async ({ page }) => {
+  await serve(page, SITE, { getPlaylist: () => playlist({ ended: true }) });
+  await openApp(page);
+  await openUrl(page, `${SITE}/live.m3u8`);
+  await waitForPlayback(page);
+  const state = await playerState(page);
+  expect(state.engine).toBe('webcodecs');
+  expect(state.duration).toBeCloseTo(10, 0);
+  await page.keyboard.press('ArrowRight');
+  await waitForPlayback(page, 5);
+});
+
+test('plays a live stream: no position, seeking or speed', async ({ page }) => {
+  await serve(page, SITE, { getPlaylist: livePlaylist() });
+  await openApp(page);
+  await openUrl(page, `${SITE}/live.m3u8`);
+  await waitForElapsed(page, 2);
+  await expect(page.locator('.control-duration')).toHaveText('Live');
+  await expect(page.locator('.control-seek')).toBeHidden();
+  await page.keyboard.press('ArrowRight');
+  await expect(banner(page)).toHaveText(/can't be skipped/);
+  await page.keyboard.press(']');
+  await expect(banner(page)).toHaveText(/normal speed/);
+});
+
+test('a live stream waits when it runs out, and plays on', async ({ page }) => {
+  let limit = 5;
+  await serve(page, SITE, {
+    getPlaylist: () => playlist({ first: 0, end: limit }),
+  });
+  await openApp(page);
+  await openUrl(page, `${SITE}/live.m3u8`);
+  await expect(banner(page)).toHaveText('Buffering…', { timeout: 15_000 });
+  const stuckAt = await elapsed(page);
+  limit = 10;
+  await expect(banner(page)).toHaveCount(0);
+  await waitForElapsed(page, stuckAt + 2);
+});
+
+test('a live stream survives server errors', async ({ page }) => {
+  const getPlaylist = livePlaylist();
+  let failures = 0;
+  await serve(page, SITE, { getPlaylist });
+  await openApp(page);
+  await openUrl(page, `${SITE}/live.m3u8`);
+  await waitForElapsed(page, 1);
+  await page.route(`${SITE}/live.m3u8`, route =>
+    failures++ < 2
+      ? route.fulfill({ status: 500, headers: CORS })
+      : route.fallback(),
+  );
+  await waitForElapsed(page, 5);
+  expect(failures).toBeGreaterThan(2);
+});
+
+test('a live stream continues at the newest video after a pause', async ({
+  page,
+}) => {
+  await serve(page, SITE, { getPlaylist: livePlaylist({ ready: 4 }) });
+  await openApp(page);
+  await openUrl(page, `${SITE}/live.m3u8`);
+  await waitForElapsed(page, 1);
+  await page.keyboard.press(' ');
+  const pausedAt = await elapsed(page);
+  await page.waitForTimeout(4000);
+  expect(await elapsed(page)).toBe(pausedAt);
+  await page.keyboard.press(' ');
+  await expect
+    .poll(() => elapsed(page), { timeout: 2000 })
+    .toBeGreaterThanOrEqual(pausedAt + 2);
+});
+
+test('a live stream that ends stops playing', async ({ page }) => {
+  await serve(page, SITE, {
+    getPlaylist: livePlaylist({ ready: 5, limit: 7, ends: true }),
+  });
+  await openApp(page);
+  await openUrl(page, `${SITE}/live.m3u8`);
+  await waitForElapsed(page, 1);
+  await expect
+    .poll(async () => (await playerState(page)).playing, { timeout: 15_000 })
+    .toBe(false);
+  await expect(banner(page)).toHaveCount(0);
+});
+
+test('streams are listed as recently played and open again', async ({
+  page,
+}) => {
+  await serve(page, SITE);
+  await openApp(page);
+  await openUrl(page, `${SITE}/native.mp4`);
+  await waitForPlayback(page);
+  await openApp(page);
+  await page.locator('.recent-open', { hasText: 'native.mp4' }).click();
+  await waitForPlayback(page);
+});
+
+test('says so when a stream cannot be played', async ({ page }) => {
+  await serve(page, SITE);
+  await openApp(page);
+  await openUrl(page, `${SITE}/gone.m3u8`);
+  await expect(banner(page)).toHaveText(/Couldn't play videos\.example/, {
+    timeout: 15_000,
+  });
+  await expect(page.locator('body')).toHaveClass(/idle/);
+});
+
+test('the dialog only accepts addresses that can be opened', async ({
+  page,
+}) => {
+  await openApp(page);
+  await openUrl(page, 'rtsp://videos.example/a');
+  const dialog = page.locator('.url-dialog');
+  await expect(dialog).toBeVisible();
+  expect(
+    await page.getByLabel('Address').evaluate(input => input.validationMessage),
+  ).toMatch(/Only https/);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('body')).toHaveClass(/idle/);
+});
+
+// The AceStream engine: a session per opened ID, with its HLS address.
+async function serveAce(page, stopped = []) {
+  await serve(page, `${ACE}/ace/m`, { getPlaylist: livePlaylist() });
+  await page.route(`${ACE}/ace/manifest.m3u8*`, route => {
+    const { searchParams } = new URL(route.request().url());
+    const found = searchParams.get('id') === ACE_ID;
+    return route.fulfill({
+      headers: CORS,
+      json: found
+        ? {
+            response: {
+              playback_url: `${ACE}/ace/m/1/live.m3u8`,
+              command_url: `${ACE}/ace/cmd/1`,
+            },
+            error: null,
+          }
+        : { response: null, error: 'failed to load content' },
+    });
+  });
+  await page.route(`${ACE}/ace/cmd/**`, route => {
+    stopped.push(route.request().url());
+    return route.fulfill({ headers: CORS, json: { response: 'ok' } });
+  });
+}
+
+test('plays an AceStream link, and stops it for the next video', async ({
+  page,
+}) => {
+  const stopped = [];
+  await serveAce(page, stopped);
+  await serve(page, SITE);
+  await openApp(page);
+  await openUrl(page, `acestream://${ACE_ID}`);
+  await waitForElapsed(page, 1);
+  await expect(page.locator('.control-duration')).toHaveText('Live');
+  await page.keyboard.press('w');
+  await page.getByLabel('Address').fill(`${SITE}/native.mp4`);
+  await page.keyboard.press('Enter');
+  await waitForPlayback(page);
+  expect(stopped).toEqual([`${ACE}/ace/cmd/1?method=stop`]);
+});
+
+test('explains AceStream errors', async ({ page }) => {
+  await serveAce(page);
+  await openApp(page);
+  await openUrl(page, `acestream://${ACE_ID.replace('0', 'f')}`);
+  await expect(banner(page)).toHaveText(/failed to load content/);
+  await page.unroute(`${ACE}/ace/manifest.m3u8*`);
+  await page.route(`${ACE}/**`, route => route.abort('connectionrefused'));
+  await openUrl(page, `acestream://${ACE_ID}`);
+  await expect(banner(page)).toHaveText(/start the AceStream engine/);
+});

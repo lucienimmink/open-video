@@ -5,7 +5,7 @@ import { flash, report } from './messages.js';
 import * as commands from './commands.js';
 import { SEEK_STEP, VOLUME_STEP } from './commands.js';
 import { next, previous } from './playback.js';
-import { addFiles, openFiles, openFolder } from './open-files.js';
+import { addFiles, openFiles, openFolder, openUrl } from './open-files.js';
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleDebug } from './stats.js';
 import { cycleUpscaling } from './upscaling.js';
@@ -43,6 +43,7 @@ const appActions = {
   '?': () => toggleShortcuts(),
   o: () => report(openFiles()),
   O: () => report(openFolder()),
+  w: () => report(openUrl()),
   f: commands.toggleFullscreen,
   s: commands.chooseScreen,
   a: commands.chooseAudioOutput,

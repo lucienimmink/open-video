@@ -577,6 +577,11 @@ body:not(.idle):not(.pointer-active):not(.paused) {
   }
 }
 
+/* Live streams have no position; the space stays, to keep the layout. */
+.controls.live .control-seek {
+  visibility: hidden;
+}
+
 /* Scale (slider) */
 .controls input[type='range'] {
   height: 20px;
@@ -960,6 +965,17 @@ dialog p {
   flex: 1;
   border-radius: 9999px;
   padding: 10px 14px;
+}
+.url-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font: inherit;
 }
 .screen-list,
 .output-list {

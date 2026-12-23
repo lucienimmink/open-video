@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { isHls, isStream, parseStream } from '../../src/lib/streams.js';
+
+const ORIGIN = 'https://player.example';
+const ID = '0123456789abcdef0123456789abcdef01234567';
+const parse = text => parseStream(text, ORIGIN);
+
+test('web addresses are named after their file, playlists after their site', () => {
+  assert.deepEqual(parse(' https://example.com/a/My%20film.mp4?x=1 '), {
+    url: 'https://example.com/a/My%20film.mp4?x=1',
+    name: 'My film.mp4',
+  });
+  assert.equal(
+    parse('https://example.com/live/index.m3u8').name,
+    'example.com',
+  );
+  assert.equal(parse('https://example.com/').name, 'example.com');
+  assert.equal(parse('https://example.com/100%.mp4').name, '100%.mp4');
+});
+
+test('https:// may be left out', () => {
+  assert.equal(parse('example.com/a.mp4').url, 'https://example.com/a.mp4');
+});
+
+test('AceStream links and bare IDs', () => {
+  const stream = { url: `acestream://${ID}`, name: 'AceStream 01234567' };
+  assert.deepEqual(parse(`acestream://${ID}`), stream);
+  assert.deepEqual(parse(ID.toUpperCase()), stream);
+  assert.throws(() => parse('acestream://123'), /40 letters and digits/);
+});
+
+test('only addresses the security policy allows', () => {
+  for (const address of [
+    'http://example.com/a.mp4',
+    'rtsp://example.com/a',
+    'magnet:?xt=urn:btih:123',
+    'javascript:alert(1)',
+  ])
+    assert.throws(() => parse(address), /Only https/, address);
+  assert.throws(() => parse('https://'), /not a web address/);
+  assert.ok(parse('http://127.0.0.1:6878/ace/manifest.m3u8?id=1'));
+  assert.ok(parse(`${ORIGIN}/a.mp4`));
+});
+
+test('streams are told apart from files, and HLS from other videos', () => {
+  assert.ok(isStream(parse(ID)));
+  assert.ok(!isStream(new File([], 'a.mp4')));
+  assert.ok(!isStream(null));
+  assert.ok(isHls({ playUrl: 'https://example.com/a.m3u8?token=1' }));
+  assert.ok(!isHls({ playUrl: 'https://example.com/a.mp4?from=b.m3u8' }));
+});

@@ -11,6 +11,7 @@ import {
   formatPercent,
   formatTime,
 } from '../lib/format.js';
+import { isStream } from '../lib/streams.js';
 import { loadWebCodecs, webCodecsSupported } from '../webcodecs/index.js';
 
 const REFRESH_INTERVAL = 500;
@@ -51,7 +52,9 @@ function renderStats() {
 
 function fileRows() {
   const { file } = session;
-  const rows = [['File', `${file.name} (${formatBytes(file.size)})`]];
+  const rows = isStream(file)
+    ? [['Stream', file.name]]
+    : [['File', `${file.name} (${formatBytes(file.size)})`]];
   if (fileInfo) rows.push(['Container', fileInfo.container]);
   return rows;
 }
@@ -96,7 +99,7 @@ function playbackRows() {
   if (frames) rows.push(['Frames', frames]);
   rows.push([
     'Position',
-    `${formatTime(media.currentTime)} / ${formatTime(media.duration || 0)}${media.paused ? ' (paused)' : ''}`,
+    `${formatTime(media.currentTime)} / ${session.isLive ? 'live' : formatTime(media.duration || 0)}${media.paused ? ' (paused)' : ''}`,
   ]);
   rows.push([
     'Output',

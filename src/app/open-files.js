@@ -1,6 +1,6 @@
-// The ways files reach the player: file and folder pickers, drag and drop,
+// The ways videos reach the player: file and folder pickers, an address, drag and drop,
 // and other apps (share target). Files from the OS: see ./launch.js.
-import { start } from './dom.js';
+import { dialogs, start } from './dom.js';
 import { flash, report } from './messages.js';
 import { appendSources, playDirectory, playSources } from './playback.js';
 import {
@@ -8,6 +8,8 @@ import {
   SUBTITLE_TYPES,
   VIDEO_TYPES,
 } from '../shared/video-types.js';
+import { showDialog } from '../lib/dialog.js';
+import { parseStream } from '../lib/streams.js';
 import { SHARED_CACHE, SHARED_KEY } from '../shared/share-target.js';
 
 // What the fallback file input does with its files: play or add them.
@@ -44,6 +46,32 @@ export async function openFolder() {
   await playDirectory(await window.showDirectoryPicker({ id: 'video-folder' }));
 }
 
+// Asks for the address of a video or stream, and plays it.
+export async function openUrl() {
+  const input = dialogs.url.querySelector('input');
+  input.value = '';
+  input.setCustomValidity('');
+  if ((await showDialog(dialogs.url)) === 'open')
+    playSources([parseStream(input.value)]);
+}
+
+// The form only submits, and so the dialog only closes, with a valid address.
+function setupUrlDialog() {
+  const input = dialogs.url.querySelector('input');
+  input.addEventListener('input', () => {
+    let problem = '';
+    try {
+      if (input.value.trim()) parseStream(input.value);
+    } catch (error) {
+      problem = error.message;
+    }
+    input.setCustomValidity(problem);
+  });
+  dialogs.url
+    .querySelector('.url-cancel')
+    .addEventListener('click', () => dialogs.url.close());
+}
+
 // Adds videos to the end of the playlist.
 export async function addFiles() {
   if (!('showOpenFilePicker' in window)) return openFileInput(true);
@@ -55,7 +83,12 @@ const announceAdded = count =>
   flash('list-add', count === 1 ? 'Added 1 video' : `Added ${count} videos`);
 
 function setupPickers() {
-  const { fileInput, openFiles: filesButton, openFolder: folderButton } = start;
+  const {
+    fileInput,
+    openFiles: filesButton,
+    openFolder: folderButton,
+    openUrl: urlButton,
+  } = start;
   fileInput.accept = ACCEPT_WITH_SUBTITLES.join(',');
   fileInput.addEventListener('change', () => {
     const files = [...fileInput.files];
@@ -64,6 +97,7 @@ function setupPickers() {
     fileInput.value = '';
   });
   filesButton.addEventListener('click', () => report(openFiles()));
+  urlButton.addEventListener('click', () => report(openUrl()));
   folderButton.hidden = !folderPickerSupported;
   folderButton.addEventListener('click', () => report(openFolder()));
 }
@@ -122,6 +156,7 @@ async function playSharedFile() {
 
 export function setupOpenFiles() {
   setupPickers();
+  setupUrlDialog();
   setupDragAndDrop();
   if (new URLSearchParams(location.search).has('shared')) playSharedFile();
 }
