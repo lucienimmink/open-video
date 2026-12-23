@@ -94,7 +94,7 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **The video goes from your browser to theirs** (WebRTC, encrypted) and isn't stored anywhere. It's compressed again on the way, and takes up to 8 Mbit/s of your upload for one viewer, and 12 Mbit/s for all of them together.
 - **The browsers find each other** through a small mailbox on the site's server, with messages it can't read: the key is the part of the link after the `#`, which isn't sent to the server. Cloudflare's STUN server tells each browser its address on the internet. You and your viewers can find out each other's IP address.
 - **Use the same version** on both sides: the bottom of the start screen shows when the app was built. Reload the page to get the newest version.
-- **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video then goes through a relay server (TURN), if the site has one (see [Relay server](#relay-server-turn)). The relay server can't see the video, which is encrypted between the browsers. It gets at most 5 Mbit/s per viewer, about 5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
+- **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video can then go through a relay server (TURN), if the site has one and you sign in when you share. Without an account, choose Skip: then only direct connections work. Your viewers don't need an account. See [Relay server](#relay-server-turn). The relay server can't see the video, which is encrypted between the browsers. It gets at most 5 Mbit/s per viewer, about 5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
 - **Sharing needs Chrome or Edge.** Watching along hasn't been tested in Firefox and Safari yet. Video from another site can only be shared if that site allows it (CORS).
 
 ### Upscaling
@@ -173,6 +173,7 @@ pnpm format         # format with Prettier
 pnpm test           # unit and end-to-end tests
 pnpm screenshots    # retake the screenshots
 pnpm shortcut-icons # redraw the app shortcut icons
+pnpm hash-password  # make the hash for USER_PASSWORD
 ```
 
 ### Tests
@@ -202,54 +203,55 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 
 ### Project layout
 
-| Path                            | Purpose                                                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------------- |
-| `index.html`                    | The page                                                                                |
-| `site/`                         | The website about the player, at `/site/`                                               |
-| `src/index.js`                  | Entry point: sets up the modules in `src/app/`                                          |
-| `src/app/session.js`            | What is playing, shared by the modules; also the event bus they listen to               |
-| `src/app/playback.js`           | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions   |
-| `src/app/commands.js`           | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback   |
-| `src/app/controls.js`           | The control bar                                                                         |
-| `src/app/playlist.js`           | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist |
-| `src/app/keyboard.js`           | Keyboard shortcuts and the shortcut overlay                                             |
-| `src/app/mouse.js`              | Mouse input on the video: click, double-click, wheel for volume                         |
-| `src/app/context-menu.js`       | The right-click menu on the video                                                       |
-| `src/app/media-keys.js`         | Media keys and OS media controls                                                        |
-| `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                    |
-| `src/app/launch.js`             | Launches of the installed app: file handlers, app shortcuts, and invitation links       |
-| `src/app/start-screen.js`       | Start screen and recently played files                                                  |
-| `src/app/subtitle-overlay.js`   | Subtitle rendering                                                                      |
-| `src/app/messages.js`           | Banner messages and the on-screen display                                               |
-| `src/app/page.js`               | Window title, window size and page state classes                                        |
-| `src/app/upscaling.js`          | Enhanced upscaling: when to use it, and drawing each frame                              |
-| `src/app/invitations.js`        | Loads the code for watching together when it's needed                                   |
-| `src/app/together.js`           | Watching together: inviting someone, and watching along                                 |
-| `src/lib/peer.js`               | The WebRTC connection for watching together                                             |
-| `src/lib/invite.js`             | Invitation links and the encrypted messages between browsers                            |
-| `src/lib/ice.js`                | Gets the STUN and TURN servers that help browsers connect                               |
-| `src/lib/streams.js`            | Web addresses, HLS and the AceStream engine                                             |
-| `netlify/`                      | Netlify Functions: the mailbox for those messages, and the STUN and TURN servers        |
-| `src/app/stats.js`              | Debug info panel                                                                        |
-| `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                     |
-| `src/app/dom.js`                | The page's elements                                                                     |
-| `src/lib/`                      | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
-| `src/lib/upscaler.js`           | The FSR 1.0 upscaler in WebGL2                                                          |
-| `src/lib/neural/`               | The neural network that doubles a frame in WebGL2, and its weights (from WebSR)         |
-| `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
-| `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                             |
-| `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                         |
-| `src/webcodecs/ticker.js`       | Keeps the WebCodecs player going in a hidden tab                                        |
-| `src/webcodecs/hevc/`           | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
-| `wasm/hevc/`                    | HEVC decoder source bridge (`bridge.c`) and build script                                |
-| `src/sw.js`                     | Service worker: offline cache and share-target handling                                 |
-| `public/_headers`               | Response headers on Netlify: security policy, caching, the manifest's type              |
-| `scripts/netlify-headers.js`    | Reads `public/_headers` for `vite preview`                                              |
-| `tests/`                        | Unit tests, end-to-end tests, test videos and the screenshot script                     |
-| `docs/screenshots/`             | Screenshots for this README                                                             |
-| `playwright.config.js`          | End-to-end test config; `playwright.screenshots.config.js` for the screenshots          |
-| `vite.config.js`                | Vite and PWA manifest config                                                            |
-| `pnpm-workspace.yaml`           | pnpm settings: overrides for vulnerable versions deeper in the dependency tree          |
+| Path                            | Purpose                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `index.html`                    | The page                                                                                     |
+| `site/`                         | The website about the player, at `/site/`                                                    |
+| `src/index.js`                  | Entry point: sets up the modules in `src/app/`                                               |
+| `src/app/session.js`            | What is playing, shared by the modules; also the event bus they listen to                    |
+| `src/app/playback.js`           | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions        |
+| `src/app/commands.js`           | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback        |
+| `src/app/controls.js`           | The control bar                                                                              |
+| `src/app/playlist.js`           | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist      |
+| `src/app/keyboard.js`           | Keyboard shortcuts and the shortcut overlay                                                  |
+| `src/app/mouse.js`              | Mouse input on the video: click, double-click, wheel for volume                              |
+| `src/app/context-menu.js`       | The right-click menu on the video                                                            |
+| `src/app/media-keys.js`         | Media keys and OS media controls                                                             |
+| `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                         |
+| `src/app/launch.js`             | Launches of the installed app: file handlers, app shortcuts, and invitation links            |
+| `src/app/start-screen.js`       | Start screen and recently played files                                                       |
+| `src/app/subtitle-overlay.js`   | Subtitle rendering                                                                           |
+| `src/app/messages.js`           | Banner messages and the on-screen display                                                    |
+| `src/app/page.js`               | Window title, window size and page state classes                                             |
+| `src/app/upscaling.js`          | Enhanced upscaling: when to use it, and drawing each frame                                   |
+| `src/app/invitations.js`        | Loads the code for watching together when it's needed                                        |
+| `src/app/together.js`           | Watching together: inviting someone, and watching along                                      |
+| `src/lib/peer.js`               | The WebRTC connection for watching together                                                  |
+| `src/lib/invite.js`             | Invitation links and the encrypted messages between browsers                                 |
+| `src/lib/ice.js`                | Gets the STUN and TURN servers that help browsers connect                                    |
+| `src/lib/account.js`            | Signing in to use the relay server                                                           |
+| `src/lib/streams.js`            | Web addresses, HLS and the AceStream engine                                                  |
+| `netlify/`                      | Netlify Functions: the mailbox for those messages, the STUN and TURN servers, and signing in |
+| `src/app/stats.js`              | Debug info panel                                                                             |
+| `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                          |
+| `src/app/dom.js`                | The page's elements                                                                          |
+| `src/lib/`                      | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...            |
+| `src/lib/upscaler.js`           | The FSR 1.0 upscaler in WebGL2                                                               |
+| `src/lib/neural/`               | The neural network that doubles a frame in WebGL2, and its weights (from WebSR)              |
+| `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config       |
+| `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                                  |
+| `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                              |
+| `src/webcodecs/ticker.js`       | Keeps the WebCodecs player going in a hidden tab                                             |
+| `src/webcodecs/hevc/`           | Software HEVC decoder: Mediabunny integration, Web Worker, build output                      |
+| `wasm/hevc/`                    | HEVC decoder source bridge (`bridge.c`) and build script                                     |
+| `src/sw.js`                     | Service worker: offline cache and share-target handling                                      |
+| `public/_headers`               | Response headers on Netlify: security policy, caching, the manifest's type                   |
+| `scripts/netlify-headers.js`    | Reads `public/_headers` for `vite preview`                                                   |
+| `tests/`                        | Unit tests, end-to-end tests, test videos and the screenshot script                          |
+| `docs/screenshots/`             | Screenshots for this README                                                                  |
+| `playwright.config.js`          | End-to-end test config; `playwright.screenshots.config.js` for the screenshots               |
+| `vite.config.js`                | Vite and PWA manifest config                                                                 |
+| `pnpm-workspace.yaml`           | pnpm settings: overrides for vulnerable versions deeper in the dependency tree               |
 
 To add a video format, add it to `src/shared/video-types.js`; the file picker, file handlers and share target all pick it up.
 
@@ -297,11 +299,18 @@ curl -sI https://play-video-app.netlify.app/
 
 ### Server for watching together
 
-Watching together uses three [Netlify Functions](https://docs.netlify.com/build/functions/overview/) in `netlify/functions/`, which Netlify deploys by itself: the mailbox where browsers leave messages for each other, kept in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), a daily clean-up, and the list of servers that help browsers connect. While someone shares, the app looks in the mailbox every 1.5 seconds, and after five minutes every 5 seconds; each time counts as a function call. The dev server, `pnpm preview` and the tests run the same code with the messages in memory (see `vite.config.js`).
+Watching together uses four [Netlify Functions](https://docs.netlify.com/build/functions/overview/) in `netlify/functions/`, which Netlify deploys by itself: the mailbox where browsers leave messages for each other, kept in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), a daily clean-up, the list of servers that help browsers connect, and signing in to use the relay server. While someone shares, the app looks in the mailbox every 1.5 seconds, and after five minutes every 5 seconds; each time counts as a function call. The dev server, `pnpm preview` and the tests run the same code with the messages in memory (see `vite.config.js`).
 
 ### Relay server (TURN)
 
-For viewers whose network doesn't allow a direct connection, set up a TURN server with environment variables in Netlify (scope: Functions), and deploy again. Without one, only direct connections work.
+For viewers whose network doesn't allow a direct connection, set up a TURN server with environment variables in Netlify (scope: Functions), and deploy again. Without one, only direct connections work. Its traffic can cost money, so only one account can use it:
+
+| Variable        | Value                                               |
+| --------------- | --------------------------------------------------- |
+| `USER_NAME`     | The user name                                       |
+| `USER_PASSWORD` | The hash of the password, never the password itself |
+
+`pnpm hash-password` asks for a password of at least 12 characters and prints its hash, which starts with `scrypt:`. **Without these two variables nobody can use the relay server.** Signing in lasts 30 days, in a cookie the page can't read; a new password signs everyone out. The account's viewers can use the relay server without an account: the app gives them its password through the encrypted invitation.
 
 With [Cloudflare's TURN service](https://developers.cloudflare.com/realtime/turn/), create a TURN key in its dashboard, under **Realtime** > **TURN Server**:
 
@@ -310,7 +319,7 @@ With [Cloudflare's TURN service](https://developers.cloudflare.com/realtime/turn
 | `TURN_KEY_ID`        | The key's ID                      |
 | `TURN_KEY_API_TOKEN` | The key's secret, shown only once |
 
-The secret stays on the server. The function `/api/ice` uses it to get a user name and password that work for six hours, for each viewer who joins.
+The secret stays on the server. The function `/api/ice` uses it to get a user name and password that work for six hours, for each viewer who joins an account's video.
 
 With another TURN server, which is used when the variables above aren't set:
 
@@ -320,11 +329,11 @@ With another TURN server, which is used when the variables above aren't set:
 | `TURN_USERNAME`   | The user name                                                                                                            |
 | `TURN_CREDENTIAL` | The password                                                                                                             |
 
-Browsers need this password to connect, so **anyone who uses the site can find it**: use an account for this app only, with a traffic limit.
+Browsers need this password to connect, so **your viewers can find it**: use a TURN account for this app only, with a traffic limit.
 
 For local use, put the variables in a `.env` file, which Git ignores.
 
-To check the TURN server, open the app with `?relay` and share a video: everything then goes through it, and the invitation says "1 person is watching along (1 through the relay server)" once someone watches. If the server refuses the user name or password, or can't be reached, a message says so; for Cloudflare, the reason is in the log of the function `ice` in Netlify.
+To check the TURN server, open the app with `?relay`, share a video and sign in: everything then goes through it, and the invitation says "1 person is watching along (1 through the relay server)" once someone watches. If the server refuses the user name or password, or can't be reached, a message says so; for Cloudflare, the reason is in the log of the function `ice` in Netlify.
 
 ## License
 

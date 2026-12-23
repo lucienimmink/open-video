@@ -379,6 +379,10 @@
         </p>
         <input class="url-input together-link" aria-label="Link" readonly />
         <p class="together-status row-subtitle" role="status"></p>
+        <p class="together-relay row-subtitle" hidden>
+          <span></span>
+          <button type="button" class="together-account"></button>
+        </p>
         <menu class="responses">
           <button type="button" class="together-share">Share…</button>
           <button type="button" class="together-copy suggested-action">
@@ -388,6 +392,43 @@
         <menu class="responses">
           <button type="button" class="together-stop">Stop sharing</button>
           <button value="done">Done</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="account-dialog" aria-labelledby="account-heading">
+      <form method="dialog">
+        <h2 id="account-heading" class="title-2">Sign in to share?</h2>
+        <p class="body">
+          With an account, you can also share with people whose network doesn't
+          allow a direct connection. Without one, only direct connections work.
+        </p>
+        <input
+          class="url-input account-name"
+          name="username"
+          aria-label="User name"
+          placeholder="User name"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          autofocus
+        />
+        <input
+          type="password"
+          class="url-input account-password"
+          name="password"
+          aria-label="Password"
+          placeholder="Password"
+          autocomplete="current-password"
+          required
+        />
+        <p class="account-problem row-subtitle" role="alert"></p>
+        <menu class="responses">
+          <button type="button" class="account-skip">Skip</button>
+          <button value="sign-in" class="account-sign-in suggested-action">
+            Sign in
+          </button>
         </menu>
       </form>
     </dialog>

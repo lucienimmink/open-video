@@ -46,7 +46,7 @@ test('only answers the app itself, and is never stored', async () => {
     handleIce(new Request('https://example.com/api/ice', options), TURN);
   const reply = await ask();
   assert.equal(reply.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await reply.json(), await iceServers(TURN));
+  assert.deepEqual(await reply.json(), await iceServers({})); // not signed in
   const other = await ask({ headers: { 'sec-fetch-site': 'cross-site' } });
   assert.equal(other.status, 403);
   assert.equal(await other.text(), '');
@@ -71,11 +71,7 @@ test('asks Cloudflare for a password that expires', async t => {
   const { mock } = t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ iceServers: servers }, { status: 201 }),
   );
-  const reply = await handleIce(
-    new Request('https://example.com/api/ice'),
-    CLOUDFLARE,
-  );
-  const text = await reply.text();
+  const text = JSON.stringify(await iceServers(CLOUDFLARE));
   assert.deepEqual(JSON.parse(text), servers);
   assert.ok(!text.includes('k1-token'));
   assert.equal(mock.callCount(), 1);

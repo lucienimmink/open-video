@@ -1,6 +1,9 @@
 // GET /api/ice: the servers that help browsers connect to each other for
 // watching together, as the `iceServers` of an RTCPeerConnection.
 //
+// Only who signed in (./account.js) gets TURN, which costs money per GB. The
+// app passes it on to the viewers they invite.
+//
 // STUN tells a browser its own address on the internet. TURN passes the
 // (encrypted) video on where a direct connection isn't possible. It's
 // optional, and set with environment variables. For Cloudflare's:
@@ -10,8 +13,10 @@
 // Or, when those aren't set, for any other:
 //   TURN_URLS           turn: or turns: addresses, with commas between them
 //   TURN_USERNAME
-//   TURN_CREDENTIAL     the browser needs it to connect, so whoever uses the
-//                       app can read it
+//   TURN_CREDENTIAL     the browser needs it to connect, so who signed in
+//                       and their viewers can read it
+import { isSignedIn } from './account.js';
+
 const STUN = { urls: 'stun:stun.cloudflare.com:3478' };
 const CLOUDFLARE = 'https://rtc.live.cloudflare.com/v1/turn/keys';
 // In seconds. A connection through the relay server ends with its password;
@@ -32,6 +37,10 @@ export async function iceServers(env) {
     return [STUN];
   }
 }
+
+export const hasTurn = env =>
+  Boolean(env.TURN_KEY_ID?.trim() && env.TURN_KEY_API_TOKEN?.trim()) ||
+  fixedServers(env).length > 1;
 
 async function cloudflareServers(id, token) {
   const response = await fetch(
@@ -78,5 +87,6 @@ export async function handleIce(request, env) {
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin') return reply(403);
   if (request.method !== 'GET') return reply(405);
-  return reply(200, JSON.stringify(await iceServers(env)));
+  const servers = isSignedIn(request, env) ? await iceServers(env) : [STUN];
+  return reply(200, JSON.stringify(servers));
 }

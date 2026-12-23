@@ -2,6 +2,7 @@
   "scripts": {
     "build": "vite build",
     "format": "prettier \"**/*.js\" \"**/*.css\" \"**/*.html\" --write --ignore-path .gitignore",
+    "hash-password": "node scripts/hash-password.js",
     "preview": "vite preview",
     "screenshots": "playwright test -c playwright.screenshots.config.js",
     "shortcut-icons": "node scripts/shortcut-icons.js",

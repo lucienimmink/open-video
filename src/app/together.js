@@ -5,6 +5,8 @@ import { session } from './session.js';
 import { flash, hideMessage, showInfo, showMessage } from './messages.js';
 import { HOST, createHost, joinHost } from '../lib/peer.js';
 import { loadConfiguration } from '../lib/ice.js';
+import { relayState, signIn, signOut } from '../lib/account.js';
+import { loadDirectOnly, saveDirectOnly } from './preferences.js';
 import { createSecret, inviteLink, openChannel } from '../lib/invite.js';
 import { showDialog } from '../lib/dialog.js';
 
@@ -22,21 +24,105 @@ const invite = {
   stop: dialogs.together.querySelector('.together-stop'),
 };
 
+const relay = {
+  row: dialogs.together.querySelector('.together-relay'),
+  text: dialogs.together.querySelector('.together-relay span'),
+  button: dialogs.together.querySelector('.together-account'),
+};
+const account = {
+  form: dialogs.account.querySelector('form'),
+  name: dialogs.account.querySelector('.account-name'),
+  password: dialogs.account.querySelector('.account-password'),
+  problem: dialogs.account.querySelector('.account-problem'),
+  signIn: dialogs.account.querySelector('.account-sign-in'),
+  skip: dialogs.account.querySelector('.account-skip'),
+};
+
 // While sharing: { host, channel, link }.
 let sharing = null;
 // The video track made for sharing. The audio track is the player's own.
 let captured = null;
 
+let inviting = false;
+
 // Starts sharing, if that wasn't on yet, and shows the link.
 export async function inviteViewer() {
-  if (!session.file) return;
+  if (!session.file || inviting) return;
+  inviting = true;
+  try {
+    await openInvitation();
+  } finally {
+    inviting = false;
+  }
+}
+
+async function openInvitation() {
   if (!('captureStream' in video) || !('RTCPeerConnection' in window))
     throw new Error("This browser can't share videos");
+  let state = await relayState();
+  // Asks once; after that there is a button for it next to the link.
+  if (state === 'signed-out' && !sharing && (!loadDirectOnly() || relayOnly()))
+    state = await askToSignIn();
+  if (!session.file) return; // closed in the meantime
+  showRelay(state);
   if (!sharing) await startSharing();
   sharing.channel.hurry();
   invite.link.value = sharing.link;
   await showDialog(dialogs.together);
 }
+
+// The relay server is only for who has an account, as its traffic costs money.
+// Each viewer who joins gets what applies at that moment.
+async function askToSignIn() {
+  account.problem.textContent = '';
+  account.password.value = '';
+  const signedIn = (await showDialog(dialogs.account)) === 'signed-in';
+  return signedIn ? 'signed-in' : 'signed-out';
+}
+
+account.form.addEventListener('submit', async event => {
+  event.preventDefault(); // it stays open until the password is right
+  account.signIn.disabled = true;
+  account.problem.textContent = '';
+  try {
+    if (await signIn(account.name.value.trim(), account.password.value)) {
+      saveDirectOnly(false);
+      dialogs.account.close('signed-in');
+    } else {
+      account.problem.textContent = 'Wrong user name or password';
+      account.password.select();
+    }
+  } catch (error) {
+    account.problem.textContent = error.message;
+  } finally {
+    account.signIn.disabled = false;
+  }
+});
+account.skip.addEventListener('click', () => {
+  saveDirectOnly(true);
+  dialogs.account.close();
+});
+
+function showRelay(state) {
+  relay.row.hidden = state === 'none';
+  relay.state = state;
+  relay.text.textContent =
+    state === 'signed-in'
+      ? 'Any network, with the relay server'
+      : 'Direct connections only';
+  relay.button.textContent = state === 'signed-in' ? 'Sign out' : 'Sign in…';
+}
+
+relay.button.addEventListener('click', async () => {
+  try {
+    if (relay.state === 'signed-in') {
+      await signOut();
+      showRelay('signed-out');
+    } else showRelay(await askToSignIn());
+  } catch (error) {
+    invite.status.textContent = error.message;
+  }
+});
 
 async function startSharing() {
   const secret = createSecret();
@@ -49,7 +135,7 @@ async function startSharing() {
     onNoAddress: () =>
       showMessage(
         relayOnly()
-          ? "The relay server doesn't work: check its address and password"
+          ? "The relay server doesn't work: sign in, or check its settings"
           : "Can't connect: no network found",
       ),
   });

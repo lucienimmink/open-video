@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { handleLogin } from './netlify/account.js';
 import { handleIce } from './netlify/ice.js';
 import { handleMailbox, memoryStore } from './netlify/mailbox.js';
 import { headersFor, parseHeaders } from './scripts/netlify-headers.js';
@@ -30,24 +31,27 @@ const netlifyHeaders = () => ({
 });
 
 // The Netlify Functions for watching together (netlify/functions/), with the
-// messages in memory. The TURN server's settings can be in a .env file.
+// messages in memory. The settings of the TURN server and the account that may
+// use it can be in a .env file.
 const functions = () => {
   const store = memoryStore();
-  const env = loadEnv('', process.cwd(), 'TURN_');
+  const env = loadEnv('', process.cwd(), ['TURN_', 'USER_']);
   const routes = {
     '/api/watch': request => handleMailbox(request, store),
     '/api/ice': request => handleIce(request, env),
+    '/api/login': request => handleLogin(request, env),
   };
   const serve = server => {
     for (const [path, handle] of Object.entries(routes))
       server.middlewares.use(path, async (request, response) => {
         const chunks = [];
         for await (const chunk of request) chunks.push(chunk);
-        const site = request.headers['sec-fetch-site'];
         const reply = await handle(
           new Request(new URL(request.originalUrl, 'http://localhost'), {
             method: request.method,
-            headers: site ? { 'sec-fetch-site': site } : {},
+            headers: ['sec-fetch-site', 'cookie']
+              .filter(name => request.headers[name])
+              .map(name => [name, request.headers[name]]),
             body: chunks.length ? Buffer.concat(chunks) : undefined,
           }),
         );

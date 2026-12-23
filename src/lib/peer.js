@@ -4,9 +4,10 @@
 // The browsers first exchange a few messages through a `channel` (see
 // ./invite.js), which has send(to, message), close() and calls its onmessage:
 //   viewer → host  { type: 'join', viewer, attempt }
-//   host → viewer  { type: 'offer', attempt, sdp } or { type: 'full' }
+//   host → viewer  { type: 'offer', attempt, sdp, iceServers } or { type: 'full' }
 //   viewer → host  { type: 'answer', viewer, attempt, sdp }
-// The offer and answer hold everything needed to connect. A viewer who lost
+// The offer and answer hold everything needed to connect; `iceServers` lets
+// the viewer use the host's relay server, if there is one. A viewer who lost
 // the connection joins again, with the next attempt.
 //
 // Once connected, a data channel tells the viewer what plays, and tells both
@@ -144,7 +145,12 @@ export function createHost(
     await gathered(connection);
     const { sdp } = connection.localDescription;
     if (!sdp.includes('a=candidate:')) onNoAddress();
-    await channel.send(id, { type: 'offer', attempt, sdp });
+    await channel.send(id, {
+      type: 'offer',
+      attempt,
+      sdp,
+      iceServers: hasRelay(settings) ? settings.iceServers : undefined,
+    });
   }
 
   channel.onmessage = async ({ type, viewer, attempt, sdp }) => {
@@ -300,12 +306,14 @@ export function joinHost(
     return current;
   }
 
-  channel.onmessage = async ({ type, attempt: to, sdp }) => {
+  channel.onmessage = async ({ type, attempt: to, sdp, iceServers }) => {
     if (type === 'full') finish('full');
     if (type !== 'offer' || to !== attempt || finished) return;
     const current = connection;
     if (current.remoteDescription) return;
     try {
+      if (iceServers)
+        current.setConfiguration({ ...current.getConfiguration(), iceServers });
       await current.setRemoteDescription({ type, sdp });
       const answer = await current.createAnswer();
       await current.setLocalDescription({

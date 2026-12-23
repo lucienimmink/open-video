@@ -254,7 +254,7 @@ test('an invitation can be turned down', async ({ page }) => {
   await expect(page).toHaveURL('/');
 });
 
-test('uses the relay server from the server, or goes without', async ({
+test('the host passes the relay server on; the direct route goes first', async ({
   page,
 }) => {
   const turn = {
@@ -262,7 +262,7 @@ test('uses the relay server from the server, or goes without', async ({
     username: 'user',
     credential: 'secret',
   };
-  // The host gets one, the viewer an error.
+  // Only the host gets one from the server, the viewer an error.
   await page.route('**/api/ice', route => route.fulfill({ json: [turn] }));
   await page.addInitScript(() => {
     const Original = window.RTCPeerConnection;
@@ -288,7 +288,7 @@ test('uses the relay server from the server, or goes without', async ({
         .iceServers.flatMap(({ urls }) => urls),
     );
   expect(await servers(page)).toEqual(turn.urls);
-  expect(await servers(viewer)).toEqual(['stun:stun.cloudflare.com:3478']);
+  expect(await servers(viewer)).toEqual(turn.urls); // passed on by the host
   await page.keyboard.press('t');
   await expect(page.locator('.together-status')).toHaveText(
     '1 person is watching along',
@@ -309,4 +309,91 @@ test('?relay tells when the relay server does not work', async ({ page }) => {
   await expect(banner(page)).toContainText("The relay server doesn't work", {
     timeout: 10_000,
   });
+});
+
+// A server with a relay server and an account.
+async function mockAccount(page) {
+  const server = { relay: 'signed-out' };
+  await page.route('**/api/login', async route => {
+    const request = route.request();
+    if (request.method() === 'GET')
+      return route.fulfill({ json: { relay: server.relay } });
+    if (request.method() === 'DELETE') server.relay = 'signed-out';
+    else if (request.postDataJSON().password === 'right')
+      server.relay = 'signed-in';
+    else return route.fulfill({ status: 401 });
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/ice', route =>
+    route.fulfill({
+      json:
+        server.relay === 'signed-in'
+          ? [{ urls: 'turn:127.0.0.1:9', username: 'a', credential: 'b' }]
+          : [{ urls: 'stun:127.0.0.1:9' }],
+    }),
+  );
+}
+const iceUrls = viewer =>
+  viewer.evaluate(() =>
+    window.connection.getConfiguration().iceServers.flatMap(({ urls }) => urls),
+  );
+
+test('signing in shares the relay server with viewers', async ({ page }) => {
+  await mockAccount(page);
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  await page.keyboard.press('t');
+  await page.getByLabel('User name').fill('someone');
+  await page.getByLabel('Password').fill('wrong');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.account-problem')).toHaveText(
+    'Wrong user name or password',
+  );
+  await page.getByLabel('Password').fill('right');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.together-relay')).toContainText('Any network');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.evaluate(() => document.activeElement.blur());
+
+  const { viewer, errors } = await openViewer(page);
+  await expectToReceive(viewer);
+  // From the host: the viewer has no account.
+  expect(await iceUrls(viewer)).toEqual(['turn:127.0.0.1:9']);
+  expect(errors).toEqual([]);
+
+  await page.keyboard.press('t');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('.together-relay')).toContainText(
+    'Direct connections only',
+  );
+});
+
+test('skipping the sign-in shares directly, and is remembered', async ({
+  page,
+}) => {
+  await mockAccount(page);
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  await page.keyboard.press('t');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.locator('.together-relay')).toContainText(
+    'Direct connections only',
+  );
+  await page.getByRole('button', { name: 'Stop sharing' }).click();
+  await page.evaluate(() => document.activeElement.blur());
+
+  // Doesn't ask again: the link shows at once.
+  const { viewer } = await openViewer(page);
+  await expectToReceive(viewer);
+  expect(await iceUrls(viewer)).toEqual(['stun:stun.cloudflare.com:3478']);
+
+  // It can still be done later.
+  await page.keyboard.press('t');
+  await page.getByRole('button', { name: 'Sign in…' }).click();
+  await page.getByLabel('User name').fill('someone');
+  await page.getByLabel('Password').fill('right');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.locator('.together-relay')).toContainText('Any network');
 });

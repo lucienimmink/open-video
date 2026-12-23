@@ -54,6 +54,7 @@ export const dialogs = {
   screen: $('.screen-dialog'),
   together: $('.together-dialog'),
   watch: $('.watch-dialog'),
+  account: $('.account-dialog'),
   url: $('.url-dialog'),
 };
 

@@ -8,6 +8,7 @@ const KEYS = {
   upscaling: 'upscaling',
   subtitleSize: 'subtitle-size',
   subtitleBackground: 'subtitle-background',
+  directOnly: 'direct-only',
 };
 
 // Playback speeds, in the order [ and ] step through them.
@@ -94,6 +95,13 @@ export function saveSubtitleStyle({ size, background }) {
   localStorage.setItem(KEYS.subtitleSize, String(size));
   localStorage.setItem(KEYS.subtitleBackground, background ? '1' : '0');
 }
+
+// Whether to share without the relay server, and not ask to sign in for it.
+export const loadDirectOnly = () =>
+  localStorage.getItem(KEYS.directOnly) === '1';
+
+export const saveDirectOnly = on =>
+  localStorage.setItem(KEYS.directOnly, on ? '1' : '0');
 
 // The next value in `steps` from `value`, `direction` (+1 or -1) steps away,
 // stopping at the ends. Values between two steps go to the nearer side.

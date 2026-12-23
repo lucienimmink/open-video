@@ -1032,8 +1032,13 @@ dialog p {
   border-radius: 9999px;
   padding: 10px 14px;
 }
-.together-status {
+.together-status,
+.account-problem {
   min-height: 1.4em;
+}
+.together-account {
+  padding: 2px 8px;
+  font-size: inherit;
 }
 .url-input {
   box-sizing: border-box;
