@@ -1,6 +1,6 @@
 // The screenshots in public/ (web app manifest and README) and
-// docs/screenshots/ (README only), and the social card. Run with pnpm screenshots; needs FFmpeg
-// to render the video once, into .tmp/.
+// docs/screenshots/ (README only), and the social card. Run with pnpm
+// screenshots; needs FFmpeg to render the video once, into .tmp/.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

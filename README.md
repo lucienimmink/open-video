@@ -1,6 +1,6 @@
 # Open-video
 
-Play videos from your computer in a web browser. A small PWA that showcases [Project Fugu](https://developer.chrome.com/docs/capabilities) APIs.
+Play videos from your computer or the web in a browser, and watch them together with others. A small PWA that showcases [Project Fugu](https://developer.chrome.com/docs/capabilities) APIs.
 
 ![The start screen, with a playlist to continue and recently played videos](public/screenshot-wide-start.png)
 
@@ -29,7 +29,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
 - **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/), or a small neural network from [WebSR](https://github.com/sb2702/websr). It's off by default; turn it on in the right-click menu. See [Upscaling](#upscaling).
-- **Works offline** after the first visit.
+- **Works offline** after the first visit, except for streams and watching together.
 
 ![The playlist panel next to a playing video, with buttons to shuffle, add videos and close](docs/screenshots/playlist.png)
 
@@ -92,8 +92,8 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **The video goes from your browser to theirs** (WebRTC, encrypted) and isn't stored anywhere. It's compressed again on the way, and takes up to 8 Mbit/s of your upload for one viewer, and 12 Mbit/s for all of them together.
 - **The browsers find each other** through a small mailbox on the site's server, with messages it can't read: the key is the part of the link after the `#`, which isn't sent to the server. Cloudflare's STUN server tells each browser its address on the internet. You and your viewers can find out each other's IP address.
 - **Use the same version** on both sides: the bottom of the start screen shows when the app was built. Reload the page to get the newest version.
-- **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video then goes through a relay server (TURN), if the site has one (see [Deployment](#deployment)). The relay server can't see the video, which is encrypted between the browsers. It gets at most 5 Mbit/s per viewer, about 5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
-- **Sharing needs Chrome or Edge.** Video from another site can only be shared if that site allows it (CORS).
+- **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video then goes through a relay server (TURN), if the site has one (see [Relay server](#relay-server-turn)). The relay server can't see the video, which is encrypted between the browsers. It gets at most 5 Mbit/s per viewer, about 5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
+- **Sharing needs Chrome or Edge.** Watching along hasn't been tested in Firefox and Safari yet. Video from another site can only be shared if that site allows it (CORS).
 
 ### Upscaling
 
@@ -107,17 +107,18 @@ Enhanced and Neural are only used while the video is shown larger than its own r
 
 ## Footprint
 
-Open Video is small and light: no framework, no runtime dependencies besides [Mediabunny](https://mediabunny.dev), and nothing loaded before it's needed.
+Open Video is small and light: no framework, no dependencies in the browser besides [Mediabunny](https://mediabunny.dev), and nothing loaded before it's needed.
 
 | What                                 | Size (gzip)                                        |
 | ------------------------------------ | -------------------------------------------------- |
-| Start screen (HTML, CSS, JavaScript) | **16 KB** (48 KB uncompressed)                     |
-| File inspection, WebCodecs player    | 113 KB, loaded when the first video is opened      |
+| Start screen (HTML, CSS, JavaScript) | **30 KB** (92 KB uncompressed)                     |
+| File inspection, WebCodecs player    | 120 KB, loaded when the first video is opened      |
 | AC-3 / E-AC-3 audio decoder          | 305 KB, only for videos with Dolby Digital audio   |
 | Enhanced upscaling                   | 4 KB, loaded when it is turned on                  |
 | Neural upscaling                     | 35 KB more, loaded when it is turned on            |
+| Watching together                    | 4 KB, loaded when it's first used                  |
 | Software HEVC decoder                | 377 KB, only for HEVC on devices without hardware  |
-| Installed for offline use            | 3.2 MB (everything above, uncompressed, and icons) |
+| Installed for offline use            | 3.4 MB (everything above, uncompressed, and icons) |
 
 At run time, measured in Chromium on Linux with audio muted:
 
@@ -127,7 +128,7 @@ At run time, measured in Chromium on Linux with audio muted:
 | Playing 1080p30 H.264 (`<video>`)  | 2.0 MB            | 18%, decoded by the browser without the GPU        |
 | Playing 1080p30 HEVC (WebAssembly) | 3.8 MB            | about 40%, 0 dropped frames; 6% on the page itself |
 
-Playing MPEG-TS or AC-3 files with WebCodecs takes about 3 MB of JavaScript memory. The page is about 570 DOM elements, most of them icons. The measurements were made without a GPU; with hardware video decoding, the browser does less work. The software HEVC decoder runs in a Web Worker, so the controls stay responsive while it works.
+Playing MPEG-TS or AC-3 files with WebCodecs takes about 3 MB of JavaScript memory. The start screen is about 330 DOM elements. The measurements were made without a GPU; with hardware video decoding, the browser does less work. The software HEVC decoder runs in a Web Worker, so the controls stay responsive while it works.
 
 ## Browser support
 
@@ -143,6 +144,8 @@ Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or s
 | Fullscreen on a chosen screen    | [Window Management](https://developer.chrome.com/docs/capabilities/web-apis/window-management)                                                                   |
 | Choose audio output              | [Audio Output Devices](https://developer.mozilla.org/docs/Web/API/Audio_Output_Devices_API)                                                                      |
 | Play more formats                | [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API), via [Mediabunny](https://mediabunny.dev)                                                  |
+| Live streams                     | HLS via [Mediabunny](https://mediabunny.dev)                                                                                                                     |
+| Watch together                   | [WebRTC](https://developer.mozilla.org/docs/Web/API/WebRTC_API), [captureStream()](https://developer.mozilla.org/docs/Web/API/HTMLMediaElement/captureStream)    |
 | Playback checks                  | [Media Capabilities](https://developer.mozilla.org/docs/Web/API/Media_Capabilities_API)                                                                          |
 | App shortcuts                    | [Manifest shortcuts](https://developer.mozilla.org/docs/Web/Manifest/shortcuts), [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler) |
 | Share to the app                 | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)                                                                     |
@@ -173,11 +176,11 @@ pnpm shortcut-icons # redraw the app shortcut icons
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced and neural upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced and neural upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, streams (web videos, HLS and a stand-in for the AceStream engine), watching together (between two windows, without a relay server), and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
-The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. The tests serve the app on port 4174; set `PLAYWRIGHT_PORT` to use another, for example when Windows has reserved that port (`netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ranges). File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (570 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
+The tests need an installed Chrome or Chromium: Playwright's own Chromium can't play H.264 or AAC. The config finds the usual install locations; set `CHROMIUM_PATH` to use another. The tests serve the app on port 4174; set `PLAYWRIGHT_PORT` to use another, for example when Windows has reserved that port (`netsh interface ipv4 show excludedportrange protocol=tcp` lists the reserved ranges). File and folder pickers are replaced by versions that return files from the browser's private file system, so no dialogs open. The test videos are in `tests/fixtures/` (780 KB); `tests/fixtures/generate.sh` recreates them with FFmpeg.
 
 ### Screenshots
 
@@ -207,16 +210,19 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/context-menu.js`       | The right-click menu on the video                                                       |
 | `src/app/media-keys.js`         | Media keys and OS media controls                                                        |
 | `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                    |
-| `src/app/launch.js`             | Launches of the installed app: file handlers and app shortcuts                          |
+| `src/app/launch.js`             | Launches of the installed app: file handlers, app shortcuts, and invitation links       |
 | `src/app/start-screen.js`       | Start screen and recently played files                                                  |
 | `src/app/subtitle-overlay.js`   | Subtitle rendering                                                                      |
 | `src/app/messages.js`           | Banner messages and the on-screen display                                               |
 | `src/app/page.js`               | Window title, window size and page state classes                                        |
 | `src/app/upscaling.js`          | Enhanced upscaling: when to use it, and drawing each frame                              |
+| `src/app/invitations.js`        | Loads the code for watching together when it's needed                                   |
 | `src/app/together.js`           | Watching together: inviting someone, and watching along                                 |
 | `src/lib/peer.js`               | The WebRTC connection for watching together                                             |
 | `src/lib/invite.js`             | Invitation links and the encrypted messages between browsers                            |
-| `netlify/`                      | The mailbox for those messages, as a Netlify Function                                   |
+| `src/lib/ice.js`                | Gets the STUN and TURN servers that help browsers connect                               |
+| `src/lib/streams.js`            | Web addresses, HLS and the AceStream engine                                             |
+| `netlify/`                      | Netlify Functions: the mailbox for those messages, and the STUN and TURN servers        |
 | `src/app/stats.js`              | Debug info panel                                                                        |
 | `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                     |
 | `src/app/dom.js`                | The page's elements                                                                     |
@@ -226,6 +232,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
 | `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                             |
 | `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                         |
+| `src/webcodecs/ticker.js`       | Keeps the WebCodecs player going in a hidden tab                                        |
 | `src/webcodecs/hevc/`           | Software HEVC decoder: Mediabunny integration, Web Worker, build output                 |
 | `wasm/hevc/`                    | HEVC decoder source bridge (`bridge.c`) and build script                                |
 | `src/sw.js`                     | Service worker: offline cache and share-target handling                                 |
@@ -265,7 +272,27 @@ Limits of software decoding:
 
 ## Deployment
 
+The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
+
+- **Content security policy**: the page only loads this site's own scripts, styles, images and workers; no inline scripts or styles, no `eval()`. Exceptions it needs: `'wasm-unsafe-eval'` to compile the WebAssembly decoders, `blob:` URLs for videos and for Mediabunny's workers, and, for [streams](#streams), video and requests from any `https:` site and from the AceStream engine on this computer (`http://127.0.0.1:6878`).
+- **Other security headers**: no framing by other sites, no MIME sniffing, no referrer, an isolated browsing context (`Cross-Origin-Opener-Policy`), files only for this site (`Cross-Origin-Resource-Policy`), and no camera, location, payment or USB access (`Permissions-Policy`; the microphone stays allowed, see [Permission prompts](#permission-prompts)).
+- **Caching**: built files in `/assets/` have a content hash in their name and are cached for a year as immutable. Icons and screenshots are cached for a day, then refreshed in the background. `index.html`, `sw.js` and the manifest keep Netlify's default, checked on every visit, so a new deploy shows up right away.
+
+`pnpm preview` sends the same headers (a small plugin in `vite.config.js`), so the end-to-end tests run under the same policy as the live site; a test fails when the policy blocks anything. The dev server (`pnpm start`) doesn't: its hot reloading needs inline scripts. A new feature that loads something from elsewhere needs its source added to the policy.
+
+The site's address is written out in full where search engines and link previews need it: the metadata in `index.html`, `public/robots.txt` and `public/sitemap.xml`. Change it there when the site moves; a unit test checks that they agree.
+
+To check the live headers:
+
+```sh
+curl -sI https://play-video-app.netlify.app/
+```
+
+### Server for watching together
+
 Watching together uses three [Netlify Functions](https://docs.netlify.com/build/functions/overview/) in `netlify/functions/`, which Netlify deploys by itself: the mailbox where browsers leave messages for each other, kept in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), a daily clean-up, and the list of servers that help browsers connect. While someone shares, the app looks in the mailbox every 1.5 seconds, and after five minutes every 5 seconds; each time counts as a function call. The dev server, `pnpm preview` and the tests run the same code with the messages in memory (see `vite.config.js`).
+
+### Relay server (TURN)
 
 For viewers whose network doesn't allow a direct connection, set up a TURN server with environment variables in Netlify (scope: Functions), and deploy again. Without one, only direct connections work.
 
@@ -291,22 +318,6 @@ Browsers need this password to connect, so **anyone who uses the site can find i
 For local use, put the variables in a `.env` file, which Git ignores.
 
 To check the TURN server, open the app with `?relay` and share a video: everything then goes through it, and the invitation says "1 person is watching along (1 through the relay server)" once someone watches. If the server refuses the user name or password, or can't be reached, a message says so; for Cloudflare, the reason is in the log of the function `ice` in Netlify.
-
-The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
-
-- **Content security policy**: the page only loads this site's own scripts, styles, images and workers; no inline scripts or styles, no `eval()`. Exceptions it needs: `'wasm-unsafe-eval'` to compile the WebAssembly decoders, and `blob:` URLs for videos and for Mediabunny's workers.
-- **Other security headers**: no framing by other sites, no MIME sniffing, no referrer, an isolated browsing context (`Cross-Origin-Opener-Policy`), files only for this site (`Cross-Origin-Resource-Policy`), and no camera, location, payment or USB access (`Permissions-Policy`; the microphone stays allowed, see [Permission prompts](#permission-prompts)).
-- **Caching**: built files in `/assets/` have a content hash in their name and are cached for a year as immutable. Icons and screenshots are cached for a day, then refreshed in the background. `index.html`, `sw.js` and the manifest keep Netlify's default, checked on every visit, so a new deploy shows up right away.
-
-`pnpm preview` sends the same headers (a small plugin in `vite.config.js`), so the end-to-end tests run under the same policy as the live site; a test fails when the policy blocks anything. The dev server (`pnpm start`) doesn't: its hot reloading needs inline scripts. A new feature that loads something from elsewhere needs its source added to the policy.
-
-The site's address is written out in full where search engines and link previews need it: the metadata in `index.html`, `public/robots.txt` and `public/sitemap.xml`. Change it there when the site moves; a unit test checks that they agree.
-
-To check the live headers:
-
-```sh
-curl -sI https://play-video-app.netlify.app/
-```
 
 ## License
 
