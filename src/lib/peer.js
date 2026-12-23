@@ -37,13 +37,14 @@ const ANSWER_TIME = 5 * 60_000;
 const GATHERING_TIMEOUT = 3000;
 const GATHERING_REST = 200;
 
-// Sends the current tracks to those who join. `configuration` is (a promise
-// of) one from ./ice.js. `onChange` is called with the number of connected
+// Sends the current tracks to those who join. `configure` gives (a
+// promise of) a configuration from ./ice.js, for each viewer a new one: its
+// password expires. `onChange` is called with the number of connected
 // viewers, and how many of those are connected through the relay server;
 // `onNoAddress` when there is no address at all for a viewer to connect to.
 export function createHost(
   channel,
-  { configuration, onChange = () => {}, onNoAddress = () => {} },
+  { configure, onChange = () => {}, onNoAddress = () => {} },
 ) {
   const viewers = new Map();
   let tracks = { video: null, audio: null };
@@ -94,7 +95,7 @@ export function createHost(
   }
 
   async function join(id, attempt) {
-    const settings = await configuration;
+    const settings = await configure();
     if (closed) return;
     drop(id);
     // A lost viewer doesn't keep the place.

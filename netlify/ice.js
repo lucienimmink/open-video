@@ -3,14 +3,56 @@
 //
 // STUN tells a browser its own address on the internet. TURN passes the
 // (encrypted) video on where a direct connection isn't possible. It's
-// optional, and set with environment variables:
-//   TURN_URLS        one or more turn: or turns: addresses, with commas between
+// optional, and set with environment variables. For Cloudflare's:
+//   TURN_KEY_ID
+//   TURN_KEY_API_TOKEN  the key's secret, which stays on the server: browsers
+//                       get a user name and password that expire
+// Or, when those aren't set, for any other:
+//   TURN_URLS           turn: or turns: addresses, with commas between them
 //   TURN_USERNAME
-//   TURN_CREDENTIAL
-// The browser needs these to connect, so whoever uses the app can read them.
+//   TURN_CREDENTIAL     the browser needs it to connect, so whoever uses the
+//                       app can read it
 const STUN = { urls: 'stun:stun.cloudflare.com:3478' };
+const CLOUDFLARE = 'https://rtc.live.cloudflare.com/v1/turn/keys';
+// In seconds. A connection through the relay server ends with its password;
+// the app then connects again with a new one.
+const LIFETIME = 6 * 60 * 60;
+// In milliseconds, less than the app waits (src/lib/ice.js).
+const TIMEOUT = 3000;
 
-export function iceServers(env) {
+export async function iceServers(env) {
+  const id = env.TURN_KEY_ID?.trim();
+  const token = env.TURN_KEY_API_TOKEN?.trim();
+  if (!id || !token) return fixedServers(env);
+  try {
+    return await cloudflareServers(id, token);
+  } catch (error) {
+    // Direct connections still work. This ends up in the function's log.
+    console.error(`No TURN server from Cloudflare: ${error.message}`);
+    return [STUN];
+  }
+}
+
+async function cloudflareServers(id, token) {
+  const response = await fetch(
+    `${CLOUDFLARE}/${encodeURIComponent(id)}/credentials/generate-ice-servers`,
+    {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ ttl: LIFETIME }),
+      signal: AbortSignal.timeout(TIMEOUT),
+    },
+  );
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const { iceServers: servers } = await response.json();
+  if (!Array.isArray(servers)) throw new Error('unexpected answer');
+  return servers;
+}
+
+function fixedServers(env) {
   // One address that isn't valid would make the browser refuse them all.
   const urls = (env.TURN_URLS ?? '')
     .split(/[\s,'"[\]]+/)
@@ -36,5 +78,5 @@ export async function handleIce(request, env) {
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin') return reply(403);
   if (request.method !== 'GET') return reply(405);
-  return reply(200, JSON.stringify(iceServers(env)));
+  return reply(200, JSON.stringify(await iceServers(env)));
 }

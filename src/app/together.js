@@ -44,7 +44,7 @@ async function startSharing() {
     onProblem: () => showMessage("Can't reach the server for invitations"),
   });
   const host = createHost(channel, {
-    configuration: configure(),
+    configure,
     onChange: showViewers,
     onNoAddress: () =>
       showMessage(

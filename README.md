@@ -267,7 +267,18 @@ Limits of software decoding:
 
 Watching together uses three [Netlify Functions](https://docs.netlify.com/build/functions/overview/) in `netlify/functions/`, which Netlify deploys by itself: the mailbox where browsers leave messages for each other, kept in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), a daily clean-up, and the list of servers that help browsers connect. While someone shares, the app looks in the mailbox every 1.5 seconds, and after five minutes every 5 seconds; each time counts as a function call. The dev server, `pnpm preview` and the tests run the same code with the messages in memory (see `vite.config.js`).
 
-For viewers whose network doesn't allow a direct connection, set a TURN server with these environment variables in Netlify (scope: Functions), and deploy again:
+For viewers whose network doesn't allow a direct connection, set up a TURN server with environment variables in Netlify (scope: Functions), and deploy again. Without one, only direct connections work.
+
+With [Cloudflare's TURN service](https://developers.cloudflare.com/realtime/turn/), create a TURN key in its dashboard, under **Realtime** > **TURN Server**:
+
+| Variable             | Value                             |
+| -------------------- | --------------------------------- |
+| `TURN_KEY_ID`        | The key's ID                      |
+| `TURN_KEY_API_TOKEN` | The key's secret, shown only once |
+
+The secret stays on the server. The function `/api/ice` uses it to get a user name and password that work for six hours, for each viewer who joins.
+
+With another TURN server, which is used when the variables above aren't set:
 
 | Variable          | Value                                                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -275,9 +286,11 @@ For viewers whose network doesn't allow a direct connection, set a TURN server w
 | `TURN_USERNAME`   | The user name                                                                                                            |
 | `TURN_CREDENTIAL` | The password                                                                                                             |
 
-The function `/api/ice` gives them to the app when someone shares or watches. Browsers need them to connect, so **anyone who uses the site can find them**: use an account for this app only, with a traffic limit. Without these variables, only direct connections work. For local use, put them in a `.env` file, which Git ignores.
+Browsers need this password to connect, so **anyone who uses the site can find it**: use an account for this app only, with a traffic limit.
 
-To check the TURN server, open the app with `?relay` and share a video: everything then goes through it, and the invitation says "1 person is watching along (1 through the relay server)" once someone watches. If the server refuses the user name or password, or can't be reached, a message says so.
+For local use, put the variables in a `.env` file, which Git ignores.
+
+To check the TURN server, open the app with `?relay` and share a video: everything then goes through it, and the invitation says "1 person is watching along (1 through the relay server)" once someone watches. If the server refuses the user name or password, or can't be reached, a message says so; for Cloudflare, the reason is in the log of the function `ice` in Netlify.
 
 The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
 
