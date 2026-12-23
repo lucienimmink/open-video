@@ -59,7 +59,15 @@ function onPlayStateChange() {
   document.body.classList.toggle('paused', paused);
 }
 
+// Watching along: the start screen makes way for someone else's video.
+function onWatchingChange() {
+  const { classList } = document.body;
+  classList.toggle('watching', session.watching);
+  if (session.watching) classList.remove('idle', 'paused');
+}
+
 export function setupPage() {
+  session.on('watchingchange', onWatchingChange);
   session.on('loadedmetadata', onLoadedMetadata);
   session.on('play pause', onPlayStateChange);
   session.on('enginechange', () =>

@@ -501,6 +501,7 @@ export function setupPlayback() {
   session.on('pause', saveCurrentPosition);
   session.on('ended', onEnded);
   session.on('error', onError);
+  session.on('stopplayback', () => session.file && stopPlayback());
   session.on('waiting', onWaiting);
   session.on('playing pause ended', clearStatus);
   window.addEventListener('pagehide', event => {

@@ -47,6 +47,8 @@ const ICONS = {
     '<path d="M1.5 3.5h9M1.5 7.5h9M1.5 11.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10 10v5l4.5-2.5z"/>',
   'list-add':
     '<path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  together:
+    '<circle cx="5.5" cy="5" r="2.5"/><path d="M.5 13.5c0-3 2-5 5-5s5 2 5 5z"/><path d="M10.5 2.8a2.3 2.3 0 0 1 0 4.4M12 9c2 .5 3.2 2.200 3.200 4.500" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
   shuffle:
     '<path d="M1.5 4.5h2.5c3.5 0 4.5 7 8 7h2M1.5 11.5h2.5c1.3 0 2.2-1 3-2.3M9.5 6.8c.8-1.3 1.7-2.3 3-2.3h1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 2v5l2.5-2.5zM12.5 9v5l2.5-2.5z"/>',
   'drag-handle':

@@ -146,6 +146,8 @@
           <dd>Next / previous video in the playlist</dd>
           <dt><kbd>L</kbd></dt>
           <dd>Show / hide the playlist</dd>
+          <dt><kbd>T</kbd></dt>
+          <dd>Watch together</dd>
           <dt><kbd>+</kbd></dt>
           <dd>Add videos to the playlist</dd>
           <dt><kbd>Z</kbd></dt>
@@ -210,6 +212,13 @@
         aria-label="Next video"
         title="Next video (Shift+N)"
       ></button>
+      <button
+        type="button"
+        class="control-leave flat circular"
+        aria-label="Stop watching along"
+        title="Stop watching along"
+      ></button>
+      <span class="control-watching"></span>
       <span class="control-elapsed">0:00</span>
       <input
         type="range"
@@ -251,6 +260,12 @@
         aria-label="Playlist"
         title="Playlist (L)"
         aria-expanded="false"
+      ></button>
+      <button
+        type="button"
+        class="control-together flat circular"
+        aria-label="Watch together"
+        title="Watch together (T)"
       ></button>
       <button
         type="button"
@@ -345,6 +360,43 @@
         <menu class="responses">
           <button type="button" class="url-cancel">Cancel</button>
           <button value="open" class="suggested-action">Open</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="together-dialog" aria-labelledby="together-heading">
+      <form method="dialog">
+        <h2 id="together-heading" class="title-2">Watch together</h2>
+        <p class="body">
+          Someone with this link can watch along, for as long as you keep the
+          app open. Your browsers connect directly, so you can find out each
+          other's IP address.
+        </p>
+        <input class="url-input together-link" aria-label="Link" readonly />
+        <p class="together-status row-subtitle" role="status"></p>
+        <menu class="responses">
+          <button type="button" class="together-share">Share…</button>
+          <button type="button" class="together-copy suggested-action">
+            Copy link
+          </button>
+        </menu>
+        <menu class="responses">
+          <button type="button" class="together-stop">Stop sharing</button>
+          <button value="done">Done</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="watch-dialog" aria-labelledby="watch-heading">
+      <form method="dialog">
+        <h2 id="watch-heading" class="title-2">Watch along?</h2>
+        <p class="body">
+          Someone invited you to watch their video. Your browsers connect
+          directly, so you can find out each other's IP address.
+        </p>
+        <menu class="responses">
+          <button type="button" class="watch-cancel">Cancel</button>
+          <button value="watch" class="suggested-action">Watch</button>
         </menu>
       </form>
     </dialog>

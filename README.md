@@ -10,6 +10,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 
 - **Open videos** with the Open video button, by dropping them anywhere in the window, or (once installed) from your operating system's "Open with" menu.
 - **Open a URL**: press W to play a video from the web, a live stream (HLS) or an AceStream link. See [Streams](#streams).
+- **Watch together**: press T to invite someone to watch along live, with a link. They only need a browser. See [Watching together](#watching-together).
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other, including those in subfolders. A toast shows the name of each video as it starts.
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
@@ -59,6 +60,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | A                 | Choose audio output                                         |
 | O                 | Open video                                                  |
 | Shift+O           | Open folder                                                 |
+| T                 | Watch together                                              |
 | W                 | Open URL                                                    |
 | ?                 | Show / hide this list of shortcuts (Esc also hides it)      |
 
@@ -79,6 +81,16 @@ Open URL (W) takes the `https://` address of a video or an HLS playlist (`.m3u8`
 - **AceStream** is peer-to-peer, which a web page can't do. Install and start the [AceStream](https://www.acestream.org) engine on the same computer; the app plays what it serves on port 6878. The browser may ask whether the site can reach apps on this device: allow it. Opening can take a minute, while the engine finds peers.
 - **Not every site works.** HLS, and formats that need WebCodecs, only play from sites that let other sites read their videos (CORS). Other videos play without that, but without enhanced upscaling.
 - HLS plays in the best quality offered; it doesn't switch to a lower one on a slow connection. Encrypted (DRM) streams, RTSP, RTMP and magnet links aren't supported.
+
+### Watching together
+
+While a video plays, press T (or the button in the control bar) and send someone the link. They see and hear what you play, live, until you stop sharing or close the app; you control the video, they have their own volume. The next video in the playlist follows by itself.
+
+- **One viewer at a time**, for now. Anyone with the link can take the place, so only share it with the person it's for.
+- **The video goes from your browser to theirs** (WebRTC, encrypted) and isn't stored anywhere. It's compressed again on the way, and takes up to 8 Mbit/s of your upload.
+- **The browsers find each other** through a small mailbox on the site's server, with messages it can't read: the key is the part of the link after the `#`, which isn't sent to the server. Cloudflare's STUN server tells each browser its address on the internet. You can both find out each other's IP address.
+- **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. There is no relay server (TURN) to get around that.
+- **Sharing needs Chrome or Edge.** Video from another site can only be shared if that site allows it (CORS). Subtitles aren't shared yet.
 
 ### Upscaling
 
@@ -198,6 +210,10 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/messages.js`           | Banner messages and the on-screen display                                               |
 | `src/app/page.js`               | Window title, window size and page state classes                                        |
 | `src/app/upscaling.js`          | Enhanced upscaling: when to use it, and drawing each frame                              |
+| `src/app/together.js`           | Watching together: inviting someone, and watching along                                 |
+| `src/lib/peer.js`               | The WebRTC connection for watching together                                             |
+| `src/lib/invite.js`             | Invitation links and the encrypted messages between browsers                            |
+| `netlify/`                      | The mailbox for those messages, as a Netlify Function                                   |
 | `src/app/stats.js`              | Debug info panel                                                                        |
 | `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                     |
 | `src/app/dom.js`                | The page's elements                                                                     |
@@ -245,6 +261,8 @@ Limits of software decoding:
 - HEVC is covered by patents. Before distributing this decoder publicly, check whether you need a license.
 
 ## Deployment
+
+Watching together uses two [Netlify Functions](https://docs.netlify.com/build/functions/overview/) in `netlify/functions/`, which Netlify deploys by itself: the mailbox where browsers leave messages for each other, kept in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), and a daily clean-up. While someone shares, the app looks in the mailbox every 1.5 seconds, and after five minutes every 5 seconds; each time counts as a function call. The dev server, `pnpm preview` and the tests run the same code with the messages in memory (see `vite.config.js`).
 
 The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
 

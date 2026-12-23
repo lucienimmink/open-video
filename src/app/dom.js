@@ -31,6 +31,9 @@ export const controls = {
   seek: $('.control-seek'),
   buffer: $('.control-buffer'),
   bufferLabel: $('.control-buffer-label'),
+  watching: $('.control-watching'),
+  leave: $('.control-leave'),
+  together: $('.control-together'),
   elapsed: $('.control-elapsed'),
   duration: $('.control-duration'),
   volume: $('.control-volume-slider'),
@@ -47,6 +50,8 @@ export const controls = {
 export const dialogs = {
   audio: $('.audio-dialog'),
   screen: $('.screen-dialog'),
+  together: $('.together-dialog'),
+  watch: $('.watch-dialog'),
   url: $('.url-dialog'),
 };
 

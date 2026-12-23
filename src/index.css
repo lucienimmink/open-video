@@ -537,10 +537,34 @@ body:not(.idle):not(.pointer-active):not(.paused) {
   opacity: 0;
   transition: opacity 0.3s ease-in-out;
 }
-.watching .start,
-.watching .controls,
 .idle .controls {
   display: none;
+}
+/* Someone else's video: only the controls that are the viewer's own. */
+.watching
+  .controls
+  > :is(
+    .control-previous,
+    .control-play,
+    .control-next,
+    .control-elapsed,
+    .control-seek,
+    .control-buffer,
+    .control-duration,
+    .control-subtitles,
+    .control-playlist,
+    .control-together
+  ),
+body:not(.watching) :is(.control-watching, .control-leave) {
+  display: none;
+}
+.control-watching {
+  flex: 1;
+  min-width: 0;
+  margin: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .controls.revealed,
 .controls.paused,
@@ -993,6 +1017,9 @@ dialog p {
   flex: 1;
   border-radius: 9999px;
   padding: 10px 14px;
+}
+.together-status {
+  min-height: 1.4em;
 }
 .url-input {
   box-sizing: border-box;

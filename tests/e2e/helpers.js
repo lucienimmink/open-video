@@ -5,7 +5,7 @@ import { test as base, expect } from '@playwright/test';
 const FIXTURES = new URL('../fixtures/', import.meta.url);
 
 // MIME types the test files get, as a file manager would give them.
-const TYPES = {
+export const TYPES = {
   mp4: 'video/mp4',
   mkv: 'video/x-matroska',
   ts: 'video/mp2t',
@@ -14,7 +14,7 @@ const TYPES = {
 
 // Runs in the page: window.testFiles(specs) makes Files from the specs
 // below, fetching test videos from /__fixtures__/.
-function defineTestFiles(types) {
+export function defineTestFiles(types) {
   window.testFiles = specs =>
     Promise.all(
       specs.map(async ({ name, fixture, text }) => {

@@ -38,6 +38,3 @@ setupContextMenu();
 setupStartScreen();
 setupOpenFiles();
 setupLaunch();
-// A prototype, only loaded when asked for.
-if (/[?&](together|watch)\b/.test(location.search))
-  import('./app/together.js').then(m => m.setupTogether());

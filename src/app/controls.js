@@ -2,6 +2,7 @@
 import { controls, video } from './dom.js';
 import { session } from './session.js';
 import * as commands from './commands.js';
+import { inviteViewer, leave } from './invitations.js';
 import { next, previous } from './playback.js';
 import { liftSubtitles } from './subtitle-overlay.js';
 import { icon, volumeIcon } from '../lib/icons.js';
@@ -141,6 +142,8 @@ function setupButtons() {
   setIcon(controls.next, 'skip-forward');
   setIcon(controls.subtitles, 'subtitles');
   setIcon(controls.pip, 'picture-in-picture');
+  setIcon(controls.together, 'together');
+  setIcon(controls.leave, 'close');
 
   onClick(controls.play, commands.togglePlay);
   onClick(controls.previous, previous);
@@ -148,6 +151,8 @@ function setupButtons() {
   onClick(controls.mute, commands.toggleMute);
   onClick(controls.subtitles, commands.toggleSubtitles);
   onClick(controls.pip, commands.togglePictureInPicture);
+  onClick(controls.together, inviteViewer);
+  onClick(controls.leave, leave);
   onClick(controls.fullscreen, commands.toggleFullscreen);
 }
 
@@ -176,7 +181,9 @@ export function setupControls() {
     'loadedmetadata durationchange play pause timeupdate seeked subtitleschange playlistchange',
     updateControls,
   );
-  document.addEventListener('fullscreenchange', updateControls);
+  // Also used without a file, when watching along.
+  document.addEventListener('fullscreenchange', updateToggles);
+  updateToggles();
   video.addEventListener('volumechange', updateVolumeControls);
   window.addEventListener('pointermove', revealControls);
   updateVolumeControls();

@@ -5,10 +5,12 @@
 // timeupdate, ...) of whatever is playing, and adds its own:
 //   load             a new file starts loading
 //   stop             playback ended for good: back to the start screen
+//   stopplayback     asks to stop what plays
 //   enginechange     switched between the <video> element and WebCodecs
 //   subtitleschange  subtitles were added, shown or hidden, or restyled
 //   viewchange       the fit changed, or the video moved to or from the
 //                    picture-in-picture window
+//   watchingchange   started or stopped watching along with someone else
 //   playlistchange   the playlist, or the entry that plays, changed
 import { video } from './dom.js';
 
@@ -25,6 +27,9 @@ class Session extends EventTarget {
   // the element can't play by itself (see ../webcodecs/player.js). Both have
   // the same transport API: play(), pause(), currentTime, duration, ...
   media = video;
+  // Whether the element shows someone else's video (./together.js). There is
+  // no file then.
+  watching = false;
   subtitlesVisible = true;
   // Playback speed, kept from video to video until the app closes.
   speed = 1;
@@ -58,6 +63,18 @@ class Session extends EventTarget {
   // file may have been opened in the meantime.
   isCurrent(file) {
     return file === this.file;
+  }
+
+  startWatching() {
+    // Stops what plays here; without a file its events are ignored.
+    this.emit('stopplayback');
+    this.watching = true;
+    this.emit('watchingchange');
+  }
+
+  stopWatching() {
+    this.watching = false;
+    this.emit('watchingchange');
   }
 
   emit(type) {

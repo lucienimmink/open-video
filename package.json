@@ -44,6 +44,7 @@
   },
   "dependencies": {
     "@mediabunny/ac3": "1.66.8",
+    "@netlify/blobs": "11.1.15",
     "mediabunny": "1.66.8"
   }
 }

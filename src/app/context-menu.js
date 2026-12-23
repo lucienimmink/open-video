@@ -6,6 +6,7 @@ import { video } from './dom.js';
 import { session } from './session.js';
 import { flash, report } from './messages.js';
 import * as commands from './commands.js';
+import { inviteViewer } from './invitations.js';
 import { next, previous } from './playback.js';
 import {
   addFiles,
@@ -229,6 +230,7 @@ function build() {
           { accel: 'L' },
         ),
         item('Add Videos…', () => report(addFiles()), { accel: '+' }),
+        item('Watch Together…', inviteViewer, { accel: 'T' }),
       ),
       section(
         choiceRow(

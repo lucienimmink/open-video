@@ -1,5 +1,6 @@
 // How the installed app is launched: with files from the OS (file handlers)
-// or from its shortcut menu (manifest shortcuts, /?action=<name>). With
+// from its shortcut menu (manifest shortcuts, /?action=<name>), or with an
+// invitation to watch along (/#watch=<secret>, see ../lib/invite.js). With
 // launch_handler focus-existing, a launch into a running app arrives here
 // instead of reloading the page.
 import { session } from './session.js';
@@ -7,7 +8,9 @@ import { flash, showWarning } from './messages.js';
 import { video } from './dom.js';
 import { togglePlay, toggleMute } from './commands.js';
 import { next, playSources, previous } from './playback.js';
+import { watchAlong } from './invitations.js';
 import { volumeIcon } from '../lib/icons.js';
+import { secretOf } from '../lib/invite.js';
 import { ACTION_PARAM } from '../shared/app-shortcuts.js';
 
 // Actions that need a video. An action may return an icon to flash.
@@ -37,6 +40,11 @@ export function runAction(name) {
 
 const actionOf = url => new URL(url).searchParams.get(ACTION_PARAM);
 
+function openInvitation(url) {
+  const secret = secretOf(url);
+  if (secret) watchAlong(secret);
+}
+
 export function setupLaunch() {
   // A cold start: the page was loaded at the shortcut's URL.
   const initialURL = location.href;
@@ -45,6 +53,8 @@ export function setupLaunch() {
     history.replaceState(null, '', '/');
     runAction(initialAction);
   }
+  openInvitation(initialURL);
+  window.addEventListener('hashchange', () => openInvitation(location.href));
   if (!('launchQueue' in window)) return;
   // The launch queue repeats the cold start's launch: skip that one.
   let first = true;
@@ -55,6 +65,7 @@ export function setupLaunch() {
     else if (targetURL && !repeat) {
       const action = actionOf(targetURL);
       if (action) runAction(action);
+      openInvitation(targetURL);
     }
   });
 }

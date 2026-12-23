@@ -19,7 +19,7 @@ let scrolled = 0;
 // overlay, the playlist, a dialog) is left alone; so is Ctrl+wheel, which
 // zooms.
 const isOverPlayer = event =>
-  session.file &&
+  (session.file || session.watching) &&
   !event.ctrlKey &&
   !document.body.classList.contains('idle') &&
   !document.querySelector('dialog[open]') &&

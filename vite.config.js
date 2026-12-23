@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
+import { handleMailbox, memoryStore } from './netlify/mailbox.js';
 import { headersFor, parseHeaders } from './scripts/netlify-headers.js';
 import { ACCEPT, VIDEO_TYPES } from './src/shared/video-types.js';
 import { SHARE_ACTION } from './src/shared/share-target.js';
@@ -26,6 +27,36 @@ const netlifyHeaders = () => ({
   },
 });
 
+// The Netlify Function for watching together (netlify/functions/watch.mjs),
+// with its messages in memory.
+const mailbox = () => {
+  const store = memoryStore();
+  const serve = server => {
+    server.middlewares.use('/api/watch', async (request, response) => {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      const { status, headers, body } = await handleMailbox(
+        new Request(new URL(request.originalUrl, 'http://localhost'), {
+          method: request.method,
+          headers: { 'sec-fetch-site': request.headers['sec-fetch-site'] },
+          body: chunks.length ? Buffer.concat(chunks) : undefined,
+        }),
+        store,
+      ).then(async reply => ({
+        status: reply.status,
+        headers: Object.fromEntries(reply.headers),
+        body: await reply.text(),
+      }));
+      response.writeHead(status, headers).end(body);
+    });
+  };
+  return {
+    name: 'mailbox',
+    configureServer: serve,
+    configurePreviewServer: serve,
+  };
+};
+
 export default {
   build: {
     // The WebAssembly decoders (AC-3 ~1.2 MB, HEVC ~1.6 MB) are one chunk
@@ -40,6 +71,7 @@ export default {
   },
   plugins: [
     netlifyHeaders(),
+    mailbox(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',

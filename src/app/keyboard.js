@@ -4,6 +4,7 @@ import { session } from './session.js';
 import { flash, report } from './messages.js';
 import * as commands from './commands.js';
 import { SEEK_STEP, VOLUME_STEP } from './commands.js';
+import { inviteViewer } from './invitations.js';
 import { next, previous } from './playback.js';
 import { addFiles, openFiles, openFolder, openUrl } from './open-files.js';
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
@@ -30,12 +31,20 @@ const playerActions = {
   u: () => report(cycleUpscaling()),
   c: commands.toggleSubtitles,
   l: () => togglePlaylist(),
+  t: () => inviteViewer(),
   '+': () => report(addFiles()),
   1: () => commands.sizeToVideo(0.75),
   2: () => commands.sizeToVideo(1),
   3: () => commands.sizeToVideo(1.5),
   4: () => commands.sizeToVideo(2),
 };
+
+// The ones that also make sense for someone else's video.
+const WATCHING_KEYS = new Set(['ArrowUp', 'ArrowDown', 'p', 'z', 'u']);
+
+const playerAction = key =>
+  (session.file || (session.watching && WATCHING_KEYS.has(key))) &&
+  playerActions[key];
 
 // Shortcuts that always work.
 const appActions = {
@@ -69,8 +78,7 @@ export function handleKeydown(event) {
     return;
   }
   if (inFormControl(event.target)) return;
-  const action =
-    appActions[event.key] ?? (session.file && playerActions[event.key]);
+  const action = appActions[event.key] ?? playerAction(event.key);
   if (!action) return;
   event.preventDefault();
   const iconName = action();
