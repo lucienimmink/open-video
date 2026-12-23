@@ -97,7 +97,7 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **The browsers find each other** through a small mailbox on the site's server, with messages it can't read: the key is the part of the link after the `#`, which isn't sent to the server. Cloudflare's STUN server tells each browser its address on the internet. You and your viewers can find out each other's IP address.
 - **Use the same version** on both sides: the bottom of the start screen shows when the app was built. Click that line to get the newest version.
 - **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video can then go through a relay server (TURN), if the site has one and you sign in when you share. Without an account, choose Skip: then only direct connections work. Your viewers don't need an account. See [Relay server](#relay-server-turn). The relay server can't see the video, which is encrypted between the browsers. It gets at most 5 Mbit/s per viewer, about 5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
-- **Sharing needs Chrome or Edge.** Watching along hasn't been tested in Firefox and Safari yet. Video from another site can only be shared if that site allows it (CORS).
+- **Sharing needs Chrome or Edge.** Watching along works in Firefox too; it hasn't been tested in Safari yet. Video from another site can only be shared if that site allows it (CORS).
 
 ### Upscaling
 
