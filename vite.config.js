@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { handleIce } from './netlify/ice.js';
 import { handleMailbox, memoryStore } from './netlify/mailbox.js';
 import { headersFor, parseHeaders } from './scripts/netlify-headers.js';
 import { ACCEPT, VIDEO_TYPES } from './src/shared/video-types.js';
@@ -27,31 +29,35 @@ const netlifyHeaders = () => ({
   },
 });
 
-// The Netlify Function for watching together (netlify/functions/watch.mjs),
-// with its messages in memory.
-const mailbox = () => {
+// The Netlify Functions for watching together (netlify/functions/), with the
+// messages in memory. The TURN server's settings can be in a .env file.
+const functions = () => {
   const store = memoryStore();
+  const env = loadEnv('', process.cwd(), 'TURN_');
+  const routes = {
+    '/api/watch': request => handleMailbox(request, store),
+    '/api/ice': request => handleIce(request, env),
+  };
   const serve = server => {
-    server.middlewares.use('/api/watch', async (request, response) => {
-      const chunks = [];
-      for await (const chunk of request) chunks.push(chunk);
-      const { status, headers, body } = await handleMailbox(
-        new Request(new URL(request.originalUrl, 'http://localhost'), {
-          method: request.method,
-          headers: { 'sec-fetch-site': request.headers['sec-fetch-site'] },
-          body: chunks.length ? Buffer.concat(chunks) : undefined,
-        }),
-        store,
-      ).then(async reply => ({
-        status: reply.status,
-        headers: Object.fromEntries(reply.headers),
-        body: await reply.text(),
-      }));
-      response.writeHead(status, headers).end(body);
-    });
+    for (const [path, handle] of Object.entries(routes))
+      server.middlewares.use(path, async (request, response) => {
+        const chunks = [];
+        for await (const chunk of request) chunks.push(chunk);
+        const site = request.headers['sec-fetch-site'];
+        const reply = await handle(
+          new Request(new URL(request.originalUrl, 'http://localhost'), {
+            method: request.method,
+            headers: site ? { 'sec-fetch-site': site } : {},
+            body: chunks.length ? Buffer.concat(chunks) : undefined,
+          }),
+        );
+        response
+          .writeHead(reply.status, Object.fromEntries(reply.headers))
+          .end(await reply.text());
+      });
   };
   return {
-    name: 'mailbox',
+    name: 'functions',
     configureServer: serve,
     configurePreviewServer: serve,
   };
@@ -73,7 +79,7 @@ export default {
   },
   plugins: [
     netlifyHeaders(),
-    mailbox(),
+    functions(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',

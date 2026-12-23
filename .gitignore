@@ -14,6 +14,7 @@ dist
 
 ## env
 .env
+.env.*
 
 # use pnpm
 package-lock.json

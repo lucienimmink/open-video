@@ -253,3 +253,60 @@ test('an invitation can be turned down', async ({ page }) => {
   await expect(page.locator('.watch-dialog')).toBeHidden();
   await expect(page).toHaveURL('/');
 });
+
+test('uses the relay server from the server, or goes without', async ({
+  page,
+}) => {
+  const turn = {
+    urls: ['turn:127.0.0.1:9'], // nothing there: the direct route still works
+    username: 'user',
+    credential: 'secret',
+  };
+  // The host gets one, the viewer an error.
+  await page.route('**/api/ice', route => route.fulfill({ json: [turn] }));
+  await page.addInitScript(() => {
+    const Original = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends Original {
+      constructor(...options) {
+        super(...options);
+        window.connection = this;
+      }
+    };
+  });
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  await page
+    .context()
+    .route('**/api/ice', route => route.fulfill({ status: 500 }));
+  const { viewer, errors } = await openViewer(page);
+  await expectToReceive(viewer);
+  const servers = target =>
+    target.evaluate(() =>
+      window.connection
+        .getConfiguration()
+        .iceServers.flatMap(({ urls }) => urls),
+    );
+  expect(await servers(page)).toEqual(turn.urls);
+  expect(await servers(viewer)).toEqual(['stun:stun.cloudflare.com:3478']);
+  await page.keyboard.press('t');
+  await expect(page.locator('.together-status')).toHaveText(
+    '1 person is watching along',
+  );
+  expect(errors).toEqual([]);
+});
+
+test('?relay tells when the relay server does not work', async ({ page }) => {
+  await page.context().route('**/api/ice', route =>
+    route.fulfill({
+      json: [{ urls: 'turn:127.0.0.1:9', username: 'a', credential: 'b' }],
+    }),
+  );
+  await openApp(page, '/?relay');
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  await openViewer(page);
+  await expect(banner(page)).toContainText("The relay server doesn't work", {
+    timeout: 10_000,
+  });
+});

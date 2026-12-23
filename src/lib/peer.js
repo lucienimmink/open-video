@@ -11,12 +11,16 @@
 //
 // Once connected, a data channel tells the viewer what plays, and tells both
 // when the other leaves.
+import { hasRelay } from './ice.js';
+
 export const HOST = 'host';
 const MAX_VIEWERS = 4;
 // In bits per second: for one viewer, and for all of them together, as each
 // gets their own copy.
 const MAX_VIDEO_BITRATE = 8_000_000;
 const MAX_TOTAL_BITRATE = 12_000_000;
+// For one viewer through the relay server (TURN), which counts all traffic.
+const MAX_RELAY_BITRATE = 2_500_000;
 // WebRTC starts at 0.3 Mbit/s, with a blurred picture, and takes over ten
 // seconds to work its way up. From here it's sharp at once; on a slower
 // connection it goes down within a second or so.
@@ -32,24 +36,32 @@ const ANSWER_TIME = 5 * 60_000;
 // Finding addresses can wait long for a network that doesn't answer.
 const GATHERING_TIMEOUT = 3000;
 const GATHERING_REST = 200;
-// Tells a browser its own address on the internet. No video goes through it.
-const CONFIGURATION = {
-  iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
-};
 
-// Sends the current tracks to those who join. `onChange` is called with the
-// number of connected viewers.
-export function createHost(channel, { onChange = () => {} } = {}) {
+// Sends the current tracks to those who join. `configuration` is (a promise
+// of) one from ./ice.js. `onChange` is called with the number of connected
+// viewers, and how many of those are connected through the relay server;
+// `onNoAddress` when there is no address at all for a viewer to connect to.
+export function createHost(
+  channel,
+  { configuration, onChange = () => {}, onNoAddress = () => {} },
+) {
   const viewers = new Map();
   let tracks = { video: null, audio: null };
   let info = {};
+  let closed = false;
   let lastCount = 0;
+  let lastRelayed = 0;
 
   function countViewers() {
-    const count = [...viewers.values()].filter(
+    const connected = [...viewers.values()].filter(
       ({ connection }) => connection.connectionState === 'connected',
-    ).length;
-    if (count !== lastCount) onChange((lastCount = count));
+    );
+    const count = connected.length;
+    const relayed = connected.filter(isRelayed).length;
+    if (count === lastCount && relayed === lastRelayed) return;
+    lastCount = count;
+    lastRelayed = relayed;
+    onChange(count, relayed);
   }
 
   // Each viewer's share of the upload.
@@ -57,8 +69,12 @@ export function createHost(channel, { onChange = () => {} } = {}) {
     Math.min(MAX_VIDEO_BITRATE, Math.floor(MAX_TOTAL_BITRATE / viewers.size));
 
   function divideBitrate() {
-    const maxBitrate = shareOfBitrate();
-    for (const { video } of viewers.values()) {
+    const share = shareOfBitrate();
+    for (const viewer of viewers.values()) {
+      const { video } = viewer;
+      const maxBitrate = isRelayed(viewer)
+        ? Math.min(share, MAX_RELAY_BITRATE)
+        : share;
       const parameters = video.getParameters();
       if (!parameters.encodings?.length) continue;
       parameters.encodings[0].maxBitrate = maxBitrate;
@@ -78,6 +94,8 @@ export function createHost(channel, { onChange = () => {} } = {}) {
   }
 
   async function join(id, attempt) {
+    const settings = await configuration;
+    if (closed) return;
     drop(id);
     // A lost viewer doesn't keep the place.
     for (const [other, { connection }] of viewers)
@@ -86,7 +104,7 @@ export function createHost(channel, { onChange = () => {} } = {}) {
       await channel.send(id, { type: 'full' });
       return;
     }
-    const connection = new RTCPeerConnection(CONFIGURATION);
+    const connection = new RTCPeerConnection(settings);
     const sender = (kind, options) =>
       connection.addTransceiver(tracks[kind] ?? kind, {
         direction: 'sendonly',
@@ -109,7 +127,14 @@ export function createHost(channel, { onChange = () => {} } = {}) {
     connection.onconnectionstatechange = () => {
       const { connectionState: state } = connection;
       if (state === 'failed') dropThis();
-      if (state === 'connected') divideBitrate();
+      if (state === 'connected') {
+        // The route can still change, to or from the relay server.
+        iceOf(connection).onselectedcandidatepairchange = () => {
+          divideBitrate();
+          countViewers();
+        };
+        divideBitrate();
+      }
       // They will want to come back.
       if (state === 'disconnected') channel.hurry();
       countViewers();
@@ -117,6 +142,7 @@ export function createHost(channel, { onChange = () => {} } = {}) {
     await connection.setLocalDescription();
     await gathered(connection);
     const { sdp } = connection.localDescription;
+    if (!sdp.includes('a=candidate:')) onNoAddress();
     await channel.send(id, { type: 'offer', attempt, sdp });
   }
 
@@ -156,18 +182,32 @@ export function createHost(channel, { onChange = () => {} } = {}) {
         if (data.readyState === 'open') data.send(JSON.stringify(info));
     },
     close() {
+      closed = true;
       for (const id of [...viewers.keys()]) drop(id);
       channel.close();
     },
   };
 }
 
-// Joins a host, as `viewer` (the box the channel receives in). Calls back
-// with a stream, which keeps its tracks for every video until the connection
-// is made again; with what plays; and with the state: 'connected', 'lost'
-// (trying to get it back), or for good 'failed', 'gone' (it didn't come back),
-// 'unanswered', 'ended' or 'full'.
-export function joinHost(channel, viewer, { onStream, onInfo, onState }) {
+// All of a connection goes over one route.
+const iceOf = connection => connection.sctp.transport.iceTransport;
+
+function isRelayed({ connection }) {
+  if (connection.connectionState !== 'connected') return false;
+  const { local, remote } = iceOf(connection).getSelectedCandidatePair() ?? {};
+  return local?.type === 'relay' || remote?.type === 'relay';
+}
+
+// Joins a host, as `viewer` (the box the channel receives in), with a
+// `configuration` from ./ice.js. Calls back with a stream, which keeps its
+// tracks for every video until the connection is made again; with what plays;
+// and with the state: 'connected', 'lost' (trying to get it back), or for good
+// 'failed', 'gone' (it didn't come back), 'unanswered', 'ended' or 'full'.
+export function joinHost(
+  channel,
+  viewer,
+  { configuration, onStream, onInfo, onState },
+) {
   let connection = null;
   let attempt = 0;
   let finished = false;
@@ -224,7 +264,7 @@ export function joinHost(channel, viewer, { onStream, onInfo, onState }) {
   }
 
   function connect() {
-    const current = new RTCPeerConnection(CONFIGURATION);
+    const current = new RTCPeerConnection(configuration);
     const stream = new MediaStream();
     const isCurrent = () => !finished && current === connection;
     current.ontrack = ({ track }) => {
@@ -320,17 +360,18 @@ export function withStartBitrate(sdp, bitrate) {
     .join('');
 }
 
-// Waits for the addresses to be found: this browser's own on the network and
-// the one on the internet. Other networks (of virtual machines, a VPN) may
+// Waits for the addresses to be found: this browser's own on the network, the
+// one on the internet and, last, one on the relay server if there is any. Other networks (of virtual machines, a VPN) may
 // never answer, so it doesn't wait long for more after that.
 const gathered = connection =>
   new Promise(resolve => {
+    const last = hasRelay(connection.getConfiguration()) ? 'relay' : 'srflx';
     const check = () => {
       if (connection.iceGatheringState === 'complete') resolve();
     };
     connection.addEventListener('icegatheringstatechange', check);
     connection.addEventListener('icecandidate', ({ candidate }) => {
-      if (candidate?.type === 'srflx') setTimeout(resolve, GATHERING_REST);
+      if (candidate?.type === last) setTimeout(resolve, GATHERING_REST);
     });
     setTimeout(resolve, GATHERING_TIMEOUT);
     check();

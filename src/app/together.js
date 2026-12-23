@@ -4,8 +4,13 @@ import { controls, dialogs, video } from './dom.js';
 import { session } from './session.js';
 import { flash, hideMessage, showInfo, showMessage } from './messages.js';
 import { HOST, createHost, joinHost } from '../lib/peer.js';
+import { loadConfiguration } from '../lib/ice.js';
 import { createSecret, inviteLink, openChannel } from '../lib/invite.js';
 import { showDialog } from '../lib/dialog.js';
+
+// `?relay` sends everything through the relay server, to check that it works.
+const relayOnly = () => new URLSearchParams(location.search).has('relay');
+const configure = () => loadConfiguration({ relayOnly: relayOnly() });
 
 // --- Sharing -------------------------------------------------------------------
 
@@ -38,7 +43,16 @@ async function startSharing() {
   const channel = await openChannel(secret, HOST, {
     onProblem: () => showMessage("Can't reach the server for invitations"),
   });
-  const host = createHost(channel, { onChange: showViewers });
+  const host = createHost(channel, {
+    configuration: configure(),
+    onChange: showViewers,
+    onNoAddress: () =>
+      showMessage(
+        relayOnly()
+          ? "The relay server doesn't work: check its address and password"
+          : "Can't connect: no network found",
+      ),
+  });
   sharing = { host, channel, link: inviteLink(secret) };
   try {
     await shareCurrent();
@@ -115,9 +129,10 @@ let viewerCount = 0;
 const viewersLabel = count =>
   count === 1 ? '1 person is' : `${count} people are`;
 
-function showViewers(count) {
+function showViewers(count, relayed = 0) {
+  const route = relayed ? ` (${relayed} through the relay server)` : '';
   invite.status.textContent = count
-    ? `${viewersLabel(count)} watching along`
+    ? `${viewersLabel(count)} watching along${route}`
     : 'Nobody is watching along yet';
   if (count > viewerCount)
     showInfo(`${viewersLabel(count)} watching along`, 3000);
@@ -154,7 +169,7 @@ invite.stop.addEventListener('click', () => {
 
 const NO_ANSWER_AFTER = 20_000;
 const ENDINGS = {
-  failed: "Couldn't connect. Some networks don't allow a direct connection.",
+  failed: "Couldn't connect. One of the networks may not allow it.",
   ended: 'The other side stopped sharing',
   full: 'There is no room for more viewers',
   gone: 'The connection was lost',
@@ -187,14 +202,18 @@ export async function watchAlong(secret) {
   );
 
   const viewer = crypto.randomUUID();
-  const channel = await openChannel(secret, viewer, {
-    onProblem: () => showMessage("Can't reach the server for invitations"),
-  });
+  const [channel, configuration] = await Promise.all([
+    openChannel(secret, viewer, {
+      onProblem: () => showMessage("Can't reach the server for invitations"),
+    }),
+    configure(),
+  ]);
   if (watching !== current) {
     channel.close();
     return;
   }
   current.connection = joinHost(channel, viewer, {
+    configuration,
     onStream(stream) {
       if (watching !== current) return;
       video.srcObject = stream;

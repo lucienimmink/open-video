@@ -92,7 +92,7 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **The video goes from your browser to theirs** (WebRTC, encrypted) and isn't stored anywhere. It's compressed again on the way, and takes up to 8 Mbit/s of your upload for one viewer, and 12 Mbit/s for all of them together.
 - **The browsers find each other** through a small mailbox on the site's server, with messages it can't read: the key is the part of the link after the `#`, which isn't sent to the server. Cloudflare's STUN server tells each browser its address on the internet. You and your viewers can find out each other's IP address.
 - **Use the same version** on both sides: the bottom of the start screen shows when the app was built. Reload the page to get the newest version.
-- **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. There is no relay server (TURN) to get around that.
+- **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video then goes through a relay server (TURN), if the site has one (see [Deployment](#deployment)). The relay server can't see the video, which is encrypted between the browsers. It gets at most 2.5 Mbit/s per viewer, about 2.5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
 - **Sharing needs Chrome or Edge.** Video from another site can only be shared if that site allows it (CORS).
 
 ### Upscaling
@@ -265,7 +265,19 @@ Limits of software decoding:
 
 ## Deployment
 
-Watching together uses two [Netlify Functions](https://docs.netlify.com/build/functions/overview/) in `netlify/functions/`, which Netlify deploys by itself: the mailbox where browsers leave messages for each other, kept in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), and a daily clean-up. While someone shares, the app looks in the mailbox every 1.5 seconds, and after five minutes every 5 seconds; each time counts as a function call. The dev server, `pnpm preview` and the tests run the same code with the messages in memory (see `vite.config.js`).
+Watching together uses three [Netlify Functions](https://docs.netlify.com/build/functions/overview/) in `netlify/functions/`, which Netlify deploys by itself: the mailbox where browsers leave messages for each other, kept in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), a daily clean-up, and the list of servers that help browsers connect. While someone shares, the app looks in the mailbox every 1.5 seconds, and after five minutes every 5 seconds; each time counts as a function call. The dev server, `pnpm preview` and the tests run the same code with the messages in memory (see `vite.config.js`).
+
+For viewers whose network doesn't allow a direct connection, set a TURN server with these environment variables in Netlify (scope: Functions), and deploy again:
+
+| Variable          | Value                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `TURN_URLS`       | The `turn:` and `turns:` addresses, with commas between them. Include one with `turns:` on port 443 for strict networks. |
+| `TURN_USERNAME`   | The user name                                                                                                            |
+| `TURN_CREDENTIAL` | The password                                                                                                             |
+
+The function `/api/ice` gives them to the app when someone shares or watches. Browsers need them to connect, so **anyone who uses the site can find them**: use an account for this app only, with a traffic limit. Without these variables, only direct connections work. For local use, put them in a `.env` file, which Git ignores.
+
+To check the TURN server, open the app with `?relay` and share a video: everything then goes through it, and the invitation says "1 person is watching along (1 through the relay server)" once someone watches. If the server refuses the user name or password, or can't be reached, a message says so.
 
 The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
 

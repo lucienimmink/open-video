@@ -45,6 +45,8 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm preview --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}`,
+    // Not through the TURN server in a .env file: its traffic is limited.
+    env: { TURN_URLS: '' },
     reuseExistingServer: false,
     timeout: 120_000,
   },
