@@ -1,8 +1,8 @@
 // The screenshots in public/ (web app manifest and README) and
-// docs/screenshots/ (README only). Run with pnpm screenshots; needs FFmpeg
+// docs/screenshots/ (README only), and the social card. Run with pnpm screenshots; needs FFmpeg
 // to render the video once, into .tmp/.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   expect,
@@ -171,4 +171,35 @@ test('debug info', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
   await page.screenshot({ path: output('debug.png') });
+});
+
+// The image that link previews show (og:image in index.html).
+test('social card', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await playFolder(page);
+  const dataUrl = (type, bytes) =>
+    `data:${type};base64,${bytes.toString('base64')}`;
+  const screenshot = dataUrl('image/png', await page.screenshot());
+  const logo = dataUrl('image/svg+xml', readFileSync(`${root}public/logo.svg`));
+  // Away from the app, whose security policy blocks inline styles.
+  await page.goto('about:blank');
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.setContent(
+    readFileSync(new URL('social-card.html', import.meta.url), 'utf8'),
+  );
+  await page.evaluate(
+    async images => {
+      for (const [selector, src] of Object.entries(images)) {
+        const image = document.querySelector(selector);
+        image.src = src;
+        await image.decode();
+      }
+    },
+    { '.logo': logo, '.screenshot': screenshot },
+  );
+  await page.screenshot({
+    path: `${root}public/social-card.jpg`,
+    type: 'jpeg',
+    quality: 85,
+  });
 });

@@ -45,6 +45,8 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /shortcuts/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/social-card.jpg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /screenshot-*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

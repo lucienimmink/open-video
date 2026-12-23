@@ -8,9 +8,12 @@ import { icon } from '../lib/icons.js';
 import { formatTime } from '../lib/format.js';
 import { isStream } from '../lib/streams.js';
 
+// The title in index.html, also for search engines.
+const startTitle = document.title;
+
 function showStart() {
   document.body.classList.add('idle');
-  document.title = 'Open Video';
+  document.title = startTitle;
   renderRecent();
 }
 

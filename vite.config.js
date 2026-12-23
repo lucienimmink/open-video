@@ -62,7 +62,8 @@ export default {
         scope: '/',
         name: 'Open Video',
         short_name: 'Open Video',
-        description: 'Play video files from your computer',
+        description:
+          'Free video player in your browser for MP4, MKV, WebM and HEVC, with subtitles, playlists and live streams. Your files stay on your computer.',
         lang: 'en',
         display: 'fullscreen',
         display_override: ['window-controls-overlay', 'standalone'],

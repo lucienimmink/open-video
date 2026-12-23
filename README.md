@@ -166,7 +166,7 @@ The tests need an installed Chrome or Chromium: Playwright's own Chromium can't 
 
 ### Screenshots
 
-`pnpm screenshots` retakes the screenshots in `public/` (used by the web app manifest and this README) and `docs/screenshots/` (this README only), with the same browser and server as the end-to-end tests. The script is `tests/screenshots/screenshots.spec.js`. It needs [FFmpeg](https://ffmpeg.org) once, to render the Mandelbrot video into `.tmp/screenshots/`.
+`pnpm screenshots` retakes the screenshots in `public/` (used by the web app manifest and this README) and `docs/screenshots/` (this README only), and the social card that link previews show (`public/social-card.jpg`, laid out in `tests/screenshots/social-card.html`), with the same browser and server as the end-to-end tests. The script is `tests/screenshots/screenshots.spec.js`. It needs [FFmpeg](https://ffmpeg.org) once, to render the Mandelbrot video into `.tmp/screenshots/`.
 
 `pnpm shortcut-icons` redraws the app shortcut icons in `public/shortcuts/` from the app's own icons (`src/lib/icons.js`), in the same browser. Run it after changing a shortcut (`src/shared/app-shortcuts.js`) or its icon.
 
@@ -253,6 +253,8 @@ The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `p
 - **Caching**: built files in `/assets/` have a content hash in their name and are cached for a year as immutable. Icons and screenshots are cached for a day, then refreshed in the background. `index.html`, `sw.js` and the manifest keep Netlify's default, checked on every visit, so a new deploy shows up right away.
 
 `pnpm preview` sends the same headers (a small plugin in `vite.config.js`), so the end-to-end tests run under the same policy as the live site; a test fails when the policy blocks anything. The dev server (`pnpm start`) doesn't: its hot reloading needs inline scripts. A new feature that loads something from elsewhere needs its source added to the policy.
+
+The site's address is written out in full where search engines and link previews need it: the metadata in `index.html`, `public/robots.txt` and `public/sitemap.xml`. Change it there when the site moves; a unit test checks that they agree.
 
 To check the live headers:
 

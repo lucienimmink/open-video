@@ -90,7 +90,7 @@ test('shows an error for a file it cannot play', async ({ page }) => {
   await dropFiles(page, textFile('broken.mp4', 'not a video'));
   await expect(banner(page)).toContainText('broken.mp4');
   await expect(page.locator('body')).toHaveClass(/idle/);
-  await expect(page).toHaveTitle('Open Video');
+  await expect(page).toHaveTitle('Open Video – play videos in your browser');
 });
 
 test('a new file replaces the playing one', async ({ page }) => {

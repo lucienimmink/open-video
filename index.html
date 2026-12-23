@@ -6,7 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="description" content="Play video files from your computer." />
+    <meta
+      name="description"
+      content="Free video player in your browser for MP4, MKV, WebM and HEVC, with subtitles, playlists and live streams. Your files stay on your computer."
+    />
     <meta name="color-scheme" content="light dark" />
     <!-- The app has its own dark style: Dark Reader leaves it alone. -->
     <meta name="darkreader-lock" />
@@ -22,7 +25,52 @@
     />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
-    <title>Open Video</title>
+    <link rel="apple-touch-icon" href="/logo-192x192.png" />
+    <title>Open Video – play videos in your browser</title>
+
+    <!-- Search engines and link previews. They need full addresses. -->
+    <link rel="canonical" href="https://play-video-app.netlify.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Video" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://play-video-app.netlify.app/" />
+    <meta
+      property="og:title"
+      content="Open Video – play videos in your browser"
+    />
+    <meta
+      property="og:description"
+      content="Free video player in your browser for MP4, MKV, WebM and HEVC, with subtitles, playlists and live streams. Your files stay on your computer."
+    />
+    <meta
+      property="og:image"
+      content="https://play-video-app.netlify.app/social-card.jpg"
+    />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Open Video playing a video, with its control bar"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Open Video",
+        "url": "https://play-video-app.netlify.app/",
+        "description": "Free video player in your browser for MP4, MKV, WebM and HEVC, with subtitles, playlists and live streams. Your files stay on your computer.",
+        "image": "https://play-video-app.netlify.app/social-card.jpg",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "license": "https://github.com/lucienimmink/open-video/blob/main/LICENSE",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": { "@type": "Person", "name": "Lucien Immink" }
+      }
+    </script>
   </head>
   <body class="idle">
     <video autoplay></video>

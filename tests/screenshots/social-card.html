@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- The social card, 1200×630. The script fills in the two images. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(135deg, #1a5fb4, #0d2f5e);
+        color: #fff;
+        font-family: 'Adwaita Sans', Inter, Cantarell, system-ui, sans-serif;
+      }
+      .text {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 64px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 430px;
+      }
+      .logo {
+        width: 128px;
+        margin-left: -8px;
+      }
+      h1 {
+        margin: 16px 0;
+        font-size: 72px;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      p {
+        margin: 0;
+        font-size: 34px;
+        line-height: 1.35;
+      }
+      .screenshot {
+        position: absolute;
+        top: 95px;
+        left: 540px;
+        width: 782px;
+        border-radius: 16px;
+        box-shadow: 0 16px 48px rgb(0 0 0 / 50%);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="text">
+      <img class="logo" alt="" />
+      <h1>Open Video</h1>
+      <p>Play your videos and live streams in the browser</p>
+    </div>
+    <img class="screenshot" alt="" />
+  </body>
+</html>
