@@ -16,7 +16,13 @@ import {
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleShortcuts } from './keyboard.js';
 import { getVideoScale } from './page.js';
-import { FIT_MODES, SPEEDS, SUBTITLE_SIZES } from './preferences.js';
+import { getUpscaling, setUpscaling } from './upscaling.js';
+import {
+  FIT_MODES,
+  SPEEDS,
+  SUBTITLE_SIZES,
+  UPSCALING_MODES,
+} from './preferences.js';
 import { formatPercent, formatSpeed } from '../lib/format.js';
 import { icon } from '../lib/icons.js';
 import { pictureInPictureSupported } from '../lib/pip.js';
@@ -242,6 +248,16 @@ function build() {
             text: `${value * 100}%`,
             checked: scale === value,
             action: () => commands.sizeToVideo(value),
+          })),
+        ),
+        choiceRow(
+          'Upscaling',
+          '',
+          UPSCALING_MODES.map(({ mode, text, label }) => ({
+            label,
+            text,
+            checked: getUpscaling() === mode,
+            action: () => report(setUpscaling(mode)),
           })),
         ),
       ),

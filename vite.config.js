@@ -31,6 +31,8 @@ export default {
     // The WebAssembly decoders (AC-3 ~1.2 MB, HEVC ~1.6 MB) are one chunk
     // each by design, loaded only for files that need them.
     chunkSizeWarningLimit: 1700,
+    // Keep license notices (/*! ... */), such as the upscaler's.
+    rolldownOptions: { output: { comments: { legal: true } } },
   },
   worker: {
     // The HEVC worker loads its decoder with a dynamic import.

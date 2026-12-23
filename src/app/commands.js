@@ -1,7 +1,14 @@
 // What the user can do to the player, from the keyboard, the control bar or
 // the media keys. Commands give their own feedback (on-screen display or a
 // warning); those that return an icon name leave showing it to the caller.
-import { controls, dialogs, osd, subtitleOverlay, video } from './dom.js';
+import {
+  controls,
+  dialogs,
+  osd,
+  subtitleOverlay,
+  upscaleCanvas,
+  video,
+} from './dom.js';
 import { session } from './session.js';
 import { flash, report, showWarning } from './messages.js';
 import { toggleSubtitles as toggleSubtitleTrack } from './playback.js';
@@ -85,6 +92,7 @@ export function setFit(fit) {
   const mode = FIT_MODES.find(m => m.fit === fit);
   video.style.objectFit = mode.fit;
   saveFitMode(mode);
+  session.emit('viewchange');
   flash(mode.icon, mode.label);
 }
 
@@ -183,10 +191,11 @@ export function chooseAudioOutput() {
 export function setupCommands({ onKeydown, onPointerMove, onWheel }) {
   pipOptions = {
     video,
-    extras: [subtitleOverlay, controls.root, osd],
+    extras: [upscaleCanvas, subtitleOverlay, controls.root, osd],
     onKeydown,
     onPointerMove,
     onWheel,
+    onMove: () => session.emit('viewchange'),
   };
   restoreSettings();
 }

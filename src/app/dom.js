@@ -2,6 +2,7 @@
 const $ = selector => document.querySelector(selector);
 
 export const video = $('video');
+export const upscaleCanvas = $('.upscale-canvas');
 
 export const banner = {
   root: $('.banner'),

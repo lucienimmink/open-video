@@ -35,6 +35,7 @@ export async function enterPictureInPicture({
   onKeydown,
   onPointerMove,
   onWheel,
+  onMove,
 }) {
   if (isPictureInPicture()) return;
   if (!('documentPictureInPicture' in window)) {
@@ -53,6 +54,7 @@ export async function enterPictureInPicture({
   const elements = [video, ...extras];
   const places = elements.map(el => [el, el.parentNode, el.nextSibling]);
   pipWindow.document.body.append(...elements);
+  onMove?.();
   pipWindow.addEventListener('keydown', onKeydown);
   if (onPointerMove) pipWindow.addEventListener('pointermove', onPointerMove);
   if (onWheel) pipWindow.addEventListener('wheel', onWheel, { passive: false });
@@ -61,6 +63,7 @@ export async function enterPictureInPicture({
     () => {
       for (const [el, parent, next] of places) parent.insertBefore(el, next);
       pipWindow = null;
+      onMove?.();
     },
     { once: true },
   );

@@ -26,6 +26,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next and mute/unmute. They control the running app instead of opening a new window.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
+- **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/). It's off by default; turn it on in the right-click menu. See [Upscaling](#upscaling).
 - **Works offline** after the first visit.
 
 ![The playlist panel next to a playing video, with buttons to shuffle, add videos and close](docs/screenshots/playlist.png)
@@ -66,6 +67,15 @@ Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mp
 
 Not everything in these containers will play. WebCodecs uses the same video decoders as the browser, so it adds formats, not codecs. Videos using codecs the browser can't decode won't play either way: MPEG-2 (most `.mpeg`/`.mpg` files), DivX/Xvid (most `.avi` files), DTS and TrueHD audio aren't supported.
 
+### Upscaling
+
+The Upscaling row in the right-click menu has two settings; the choice is remembered.
+
+- **Standard** (the default) leaves scaling to the browser. This is also the setting for upscaling by the graphics driver, such as NVIDIA RTX Video Super Resolution: turn that on in the driver's own settings, where your browser and graphics card support it. A web page can't detect it or turn it on, so the app can't show whether it is active.
+- **Enhanced** draws the video with FSR 1.0 in WebGL2, for smoother edges and a sharper picture. It covers the browser's output, so driver upscaling has no effect with it. It needs a graphics card, and turns itself off when that can't keep up.
+
+Enhanced is only used while the video is shown larger than its own resolution, and not for HDR videos, which would lose their HDR range. In browsers without Document Picture-in-Picture, the floating window shows the video without it. [Debug info](#debug-info) shows what is in use.
+
 ## Footprint
 
 Open Video is small and light: no framework, no runtime dependencies besides [Mediabunny](https://mediabunny.dev), and nothing loaded before it's needed.
@@ -75,6 +85,7 @@ Open Video is small and light: no framework, no runtime dependencies besides [Me
 | Start screen (HTML, CSS, JavaScript) | **16 KB** (48 KB uncompressed)                     |
 | File inspection, WebCodecs player    | 113 KB, loaded when the first video is opened      |
 | AC-3 / E-AC-3 audio decoder          | 305 KB, only for videos with Dolby Digital audio   |
+| Enhanced upscaling                   | 4 KB, loaded when it is turned on                  |
 | Software HEVC decoder                | 377 KB, only for HEVC on devices without hardware  |
 | Installed for offline use            | 3.2 MB (everything above, uncompressed, and icons) |
 
@@ -132,7 +143,7 @@ pnpm shortcut-icons # redraw the app shortcut icons
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
@@ -171,10 +182,12 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/subtitle-overlay.js`   | Subtitle rendering                                                                      |
 | `src/app/messages.js`           | Banner messages and the on-screen display                                               |
 | `src/app/page.js`               | Window title, window size and page state classes                                        |
+| `src/app/upscaling.js`          | Enhanced upscaling: when to use it, and drawing each frame                              |
 | `src/app/stats.js`              | Debug info panel                                                                        |
-| `src/app/preferences.js`        | Remembered settings (volume, fit, subtitle style, debug)                                |
+| `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                     |
 | `src/app/dom.js`                | The page's elements                                                                     |
 | `src/lib/`                      | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
+| `src/lib/upscaler.js`           | The FSR 1.0 upscaler in WebGL2                                                          |
 | `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
 | `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                             |
 | `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                         |

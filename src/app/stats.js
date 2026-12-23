@@ -3,6 +3,7 @@
 import { stats as panel, video } from './dom.js';
 import { session } from './session.js';
 import { showInfo } from './messages.js';
+import { describeUpscaling } from './upscaling.js';
 import { loadDebug, saveDebug } from './preferences.js';
 import {
   formatBitrate,
@@ -101,6 +102,7 @@ function playbackRows() {
     'Output',
     `${innerWidth}×${innerHeight} @${devicePixelRatio}x · ${video.style.objectFit} · volume ${formatPercent(video.volume)}${video.muted ? ' (muted)' : ''}`,
   ]);
+  rows.push(['Upscaling', describeUpscaling()]);
   return rows;
 }
 

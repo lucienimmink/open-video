@@ -15,6 +15,7 @@ import { setupStats } from './app/stats.js';
 import { handleWheel, setupMouse } from './app/mouse.js';
 import { setupPlaylist } from './app/playlist.js';
 import { setupContextMenu } from './app/context-menu.js';
+import { setupUpscaling } from './app/upscaling.js';
 import { setupLaunch } from './app/launch.js';
 
 setupMessages();
@@ -26,6 +27,7 @@ setupCommands({
   onPointerMove: revealControls,
   onWheel: handleWheel,
 });
+setupUpscaling();
 setupControls();
 setupMediaKeys();
 setupKeyboard();

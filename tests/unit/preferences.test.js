@@ -15,10 +15,12 @@ const {
   loadDebug,
   loadFitMode,
   loadSubtitleStyle,
+  loadUpscaling,
   loadVolume,
   saveDebug,
   saveFitMode,
   saveSubtitleStyle,
+  saveUpscaling,
   saveVolume,
   stepFrom,
 } = await import('../../src/app/preferences.js');
@@ -46,6 +48,14 @@ test('fit: cover by default, then what was saved', () => {
 test('fit: an unknown stored value falls back to cover', () => {
   storage.set('object-fit', 'scale-down');
   assert.equal(loadFitMode().fit, 'cover');
+});
+
+test('upscaling: standard by default, then what was saved', () => {
+  assert.equal(loadUpscaling(), 'standard');
+  saveUpscaling('enhanced');
+  assert.equal(loadUpscaling(), 'enhanced');
+  storage.set('upscaling', 'unknown');
+  assert.equal(loadUpscaling(), 'standard');
 });
 
 test('debug: off by default, remembered when saved', () => {

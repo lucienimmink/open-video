@@ -7,6 +7,8 @@
 //   stop             playback ended for good: back to the start screen
 //   enginechange     switched between the <video> element and WebCodecs
 //   subtitleschange  subtitles were added, shown or hidden, or restyled
+//   viewchange       the fit changed, or the video moved to or from the
+//                    picture-in-picture window
 //   playlistchange   the playlist, or the entry that plays, changed
 import { video } from './dom.js';
 

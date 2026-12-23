@@ -5,6 +5,7 @@ const KEYS = {
   muted: 'muted',
   fit: 'object-fit',
   debug: 'debug',
+  upscaling: 'upscaling',
   subtitleSize: 'subtitle-size',
   subtitleBackground: 'subtitle-background',
 };
@@ -20,6 +21,20 @@ export const FIT_MODES = [
   { fit: 'cover', icon: 'fit-cover', label: 'Fill window (crop)' },
   { fit: 'contain', icon: 'fit-contain', label: 'Fit (black bars)' },
   { fit: 'fill', icon: 'fit-fill', label: 'Stretch' },
+];
+
+// How an enlarged video is scaled; the first is the default.
+export const UPSCALING_MODES = [
+  {
+    mode: 'standard',
+    text: 'Standard',
+    label: 'Standard upscaling (browser or GPU driver)',
+  },
+  {
+    mode: 'enhanced',
+    text: 'Enhanced',
+    label: 'Enhanced upscaling (sharper)',
+  },
 ];
 
 export function loadVolume() {
@@ -40,6 +55,15 @@ export const loadFitMode = () =>
   FIT_MODES[0];
 
 export const saveFitMode = mode => localStorage.setItem(KEYS.fit, mode.fit);
+
+export const loadUpscaling = () =>
+  (
+    UPSCALING_MODES.find(
+      ({ mode }) => mode === localStorage.getItem(KEYS.upscaling),
+    ) ?? UPSCALING_MODES[0]
+  ).mode;
+
+export const saveUpscaling = mode => localStorage.setItem(KEYS.upscaling, mode);
 
 // ?debug in the URL turns debug info on and ?debug=0 turns it off; either
 // way the choice is remembered.
