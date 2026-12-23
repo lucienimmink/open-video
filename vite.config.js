@@ -131,7 +131,8 @@ export default {
         lang: 'en',
         display: 'fullscreen',
         display_override: ['window-controls-overlay', 'standalone'],
-        orientation: 'natural',
+        // Turns with the phone; 'natural' would keep it upright.
+        orientation: 'any',
         theme_color: '#000000',
         background_color: '#000000',
         launch_handler: {

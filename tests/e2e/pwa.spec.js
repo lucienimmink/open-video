@@ -9,6 +9,7 @@ test('has a complete manifest', async ({ page, request }) => {
   expect(manifest).toMatchObject({
     name: 'Open Video',
     display: 'fullscreen',
+    orientation: 'any',
     start_url: expect.any(String),
   });
   expect(manifest.icons.some(icon => icon.purpose?.includes('maskable'))).toBe(
