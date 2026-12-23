@@ -17,6 +17,10 @@ const MAX_VIEWERS = 4;
 // gets their own copy.
 const MAX_VIDEO_BITRATE = 8_000_000;
 const MAX_TOTAL_BITRATE = 12_000_000;
+// WebRTC starts at 0.3 Mbit/s, with a blurred picture, and takes over ten
+// seconds to work its way up. From here it's sharp at once; on a slower
+// connection it goes down within a second or so.
+const START_BITRATE = 4_000_000;
 // A connection that is lost often comes back by itself within this time.
 const RECOVERY_TIME = 4000;
 // After that the viewer joins again: how long each attempt may take, and how
@@ -48,16 +52,18 @@ export function createHost(channel, { onChange = () => {} } = {}) {
     if (count !== lastCount) onChange((lastCount = count));
   }
 
-  // Shares the upload between the viewers.
+  // Each viewer's share of the upload.
+  const shareOfBitrate = () =>
+    Math.min(MAX_VIDEO_BITRATE, Math.floor(MAX_TOTAL_BITRATE / viewers.size));
+
   function divideBitrate() {
-    const maxBitrate = Math.min(
-      MAX_VIDEO_BITRATE,
-      Math.floor(MAX_TOTAL_BITRATE / viewers.size),
-    );
+    const maxBitrate = shareOfBitrate();
     for (const { video } of viewers.values()) {
       const parameters = video.getParameters();
       if (!parameters.encodings?.length) continue;
       parameters.encodings[0].maxBitrate = maxBitrate;
+      // By default, video gets smaller to keep every frame.
+      parameters.degradationPreference = 'balanced';
       // Refused while still connecting: it's done again after that.
       video.setParameters(parameters).catch(() => {});
     }
@@ -119,7 +125,10 @@ export function createHost(channel, { onChange = () => {} } = {}) {
       if (type === 'join') await join(viewer, attempt);
       const known = viewers.get(viewer);
       if (type === 'answer' && known?.attempt === attempt)
-        await known.connection.setRemoteDescription({ type, sdp });
+        await known.connection.setRemoteDescription({
+          type,
+          sdp: withStartBitrate(sdp, Math.min(START_BITRATE, shareOfBitrate())),
+        });
     } catch {
       // They can try again.
       drop(viewer);
@@ -131,7 +140,7 @@ export function createHost(channel, { onChange = () => {} } = {}) {
     // connected and see the new tracks.
     async setTracks(video, audio) {
       tracks = { video: video ?? null, audio: audio ?? null };
-      // Smooth motion matters more than sharp stills.
+      // It's video, not a shared screen.
       if (video) video.contentHint = 'motion';
       await Promise.all(
         [...viewers.values()].flatMap(viewer => [
@@ -287,6 +296,28 @@ export function withStereo(sdp) {
     new RegExp(`(a=fmtp:${opus} [^\\r\\n]*)`),
     '$1;stereo=1;maxaveragebitrate=192000',
   );
+}
+
+// Tells Chromium, the browser that sends, how fast to start: a setting of its
+// own, per video codec in the description of the other side.
+export function withStartBitrate(sdp, bitrate) {
+  const setting = `x-google-start-bitrate=${Math.round(bitrate / 1000)}`;
+  return sdp
+    .split(/(?=^m=)/m)
+    .map(section => {
+      if (!section.startsWith('m=video')) return section;
+      const codecs = section.matchAll(
+        /^a=rtpmap:(\d+) (?:VP8|VP9|H264|H265|AV1)\/.*\r\n/gm,
+      );
+      for (const [line, id] of codecs) {
+        const options = new RegExp(`^(a=fmtp:${id} [^\\r\\n]*)`, 'm');
+        section = options.test(section)
+          ? section.replace(options, `$1;${setting}`)
+          : section.replace(line, `${line}a=fmtp:${id} ${setting}\r\n`);
+      }
+      return section;
+    })
+    .join('');
 }
 
 // Waits for the addresses to be found: this browser's own on the network and
