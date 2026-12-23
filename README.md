@@ -26,7 +26,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 - **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next and mute/unmute. They control the running app instead of opening a new window.
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
-- **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/). It's off by default; turn it on in the right-click menu. See [Upscaling](#upscaling).
+- **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/), or a small neural network from [WebSR](https://github.com/sb2702/websr). It's off by default; turn it on in the right-click menu. See [Upscaling](#upscaling).
 - **Works offline** after the first visit.
 
 ![The playlist panel next to a playing video, with buttons to shuffle, add videos and close](docs/screenshots/playlist.png)
@@ -69,12 +69,13 @@ Not everything in these containers will play. WebCodecs uses the same video deco
 
 ### Upscaling
 
-The Upscaling row in the right-click menu has two settings; the choice is remembered.
+The Upscaling row in the right-click menu has three settings; the choice is remembered.
 
 - **Standard** (the default) leaves scaling to the browser. This is also the setting for upscaling by the graphics driver, such as NVIDIA RTX Video Super Resolution: turn that on in the driver's own settings, where your browser and graphics card support it. A web page can't detect it or turn it on, so the app can't show whether it is active.
-- **Enhanced** draws the video with FSR 1.0 in WebGL2, for smoother edges and a sharper picture. It covers the browser's output, so driver upscaling has no effect with it. It needs a graphics card, and turns itself off when that can't keep up.
+- **Enhanced** draws the video with FSR 1.0 in WebGL2, for smoother edges and a sharper picture. It covers the browser's output, so driver upscaling has no effect with it (nor with Neural). It needs a graphics card, and turns itself off when that can't keep up.
+- **Neural** first doubles the video's size with a small neural network (WebSR's cnn-s, also in WebGL2), for the sharpest picture. It needs a faster graphics card, and about 300 MB of its memory for a 1080p video. When the card can't keep up, or for videos larger than 1080p, Enhanced is used instead.
 
-Enhanced is only used while the video is shown larger than its own resolution, and not for HDR videos, which would lose their HDR range. In browsers without Document Picture-in-Picture, the floating window shows the video without it. [Debug info](#debug-info) shows what is in use.
+Enhanced and Neural are only used while the video is shown larger than its own resolution, and not for HDR videos, which would lose their HDR range. In browsers without Document Picture-in-Picture, the floating window shows the video without them. [Debug info](#debug-info) shows what is in use.
 
 ## Footprint
 
@@ -86,6 +87,7 @@ Open Video is small and light: no framework, no runtime dependencies besides [Me
 | File inspection, WebCodecs player    | 113 KB, loaded when the first video is opened      |
 | AC-3 / E-AC-3 audio decoder          | 305 KB, only for videos with Dolby Digital audio   |
 | Enhanced upscaling                   | 4 KB, loaded when it is turned on                  |
+| Neural upscaling                     | 35 KB more, loaded when it is turned on            |
 | Software HEVC decoder                | 377 KB, only for HEVC on devices without hardware  |
 | Installed for offline use            | 3.2 MB (everything above, uncompressed, and icons) |
 
@@ -143,7 +145,7 @@ pnpm shortcut-icons # redraw the app shortcut icons
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced and neural upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
@@ -188,6 +190,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/dom.js`                | The page's elements                                                                     |
 | `src/lib/`                      | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...       |
 | `src/lib/upscaler.js`           | The FSR 1.0 upscaler in WebGL2                                                          |
+| `src/lib/neural/`               | The neural network that doubles a frame in WebGL2, and its weights (from WebSR)         |
 | `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config  |
 | `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                             |
 | `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                         |

@@ -46,6 +46,8 @@ export default {
       srcDir: 'src',
       filename: 'sw.js',
       injectManifest: {
+        // The neural upscaler's weights are a .bin file.
+        globPatterns: ['**/*.{js,css,html,bin}'],
         // Precache the WebAssembly decoders too, so they work offline.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },

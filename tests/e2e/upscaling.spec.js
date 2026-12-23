@@ -116,8 +116,14 @@ test.describe('with a graphics card', () => {
     expect(await stored(page, 'upscaling')).toBe('standard');
   });
 
-  for (const fit of ['cover', 'contain', 'fill']) {
-    test(`shows the same picture in the same place: ${fit}`, async ({
+  for (const [fit, name] of [
+    ['cover', 'Enhanced'],
+    ['contain', 'Enhanced'],
+    ['fill', 'Enhanced'],
+    ['cover', 'Neural'],
+    ['contain', 'Neural'],
+  ]) {
+    test(`${name} shows the same picture in the same place: ${fit}`, async ({
       page,
     }) => {
       const presses = ['cover', 'contain', 'fill'].indexOf(fit);
@@ -133,14 +139,39 @@ test.describe('with a graphics card', () => {
       });
       const before = await page.screenshot();
       await page.keyboard.press('Shift+F10');
-      await mode(page, /^Enhanced/).dispatchEvent('click');
+      await mode(page, new RegExp(`^${name}`)).dispatchEvent('click');
       await expect(canvas(page)).not.toHaveAttribute('hidden');
+      await expect(osd(page)).toHaveText(new RegExp(`^${name}`));
       const after = await page.screenshot();
       const { changed, large } = await difference(page, before, after);
       expect(changed, 'sharper').toBeGreaterThan(0.005);
       expect(large, 'but the same picture').toBeLessThan(0.02);
     });
   }
+
+  test('neural: remembered, and shown in the debug info', async ({ page }) => {
+    await page.keyboard.press('Shift+D');
+    await choose(page, /^Neural/);
+    await expect(osd(page)).toHaveText(/^Neural upscaling/);
+    await expect(page.locator('.stats')).toContainText('Neural (WebSR');
+    expect(await stored(page, 'upscaling')).toBe('neural');
+    await choose(page, /^Enhanced/);
+    await expect(page.locator('.stats')).toContainText('Enhanced (FSR 1)');
+  });
+
+  test('neural: uses Enhanced when the network cannot be loaded', async ({
+    page,
+  }) => {
+    await page.route('**/*.bin', route => route.abort());
+    await choose(page, /^Neural/);
+    await expect(banner(page)).toContainText('using Enhanced');
+    await expect(canvas(page)).toBeVisible();
+    await openMenu(page);
+    await expect(mode(page, /^Enhanced/)).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  });
 
   test('follows the window; off when the video is not enlarged', async ({
     page,
@@ -191,9 +222,7 @@ test.describe('with a graphics card', () => {
   });
 });
 
-test('turns itself off when the graphics card is too slow', async ({
-  page,
-}) => {
+test('steps down when the graphics card is too slow', async ({ page }) => {
   await reportGpu(page, 'Test GPU');
   await page.addInitScript(() => {
     const gl = WebGL2RenderingContext.prototype;
@@ -202,9 +231,13 @@ test('turns itself off when the graphics card is too slow', async ({
   await openApp(page);
   await dropFiles(page, video('native.mp4'));
   await waitForPlayback(page);
-  await choose(page, /^Enhanced/);
+  await choose(page, /^Neural/);
   await expect(canvas(page)).toBeVisible();
-  await expect(banner(page)).toContainText('too slow', { timeout: 15_000 });
+  await expect(banner(page)).toContainText('using Enhanced', {
+    timeout: 15_000,
+  });
+  await expect(canvas(page)).toBeVisible();
+  await expect(banner(page)).toContainText('turned off', { timeout: 15_000 });
   await expect(canvas(page)).toBeHidden();
   expect((await playerState(page)).playing).toBe(true);
 });

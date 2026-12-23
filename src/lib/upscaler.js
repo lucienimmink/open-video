@@ -105,6 +105,27 @@ void main() {
   color = vec4(clamp(sum / weight, low, high), 1.0);
 }`;
 
+// Fits the network's enlargement, which is always twice the video's size, to
+// a smaller size: bilinear, or the average of 2×2 pixels for half the size.
+const SHRINK = `#version 300 es
+precision highp float;
+uniform highp sampler2D source;
+uniform vec4 rect;
+out vec4 color;
+void main() {
+  vec2 uv = (gl_FragCoord.xy - rect.xy) / rect.zw;
+  uv.y = 1.0 - uv.y;
+  vec2 size = vec2(textureSize(source, 0));
+  vec2 pp = uv * size - 0.5;
+  ivec2 ip = ivec2(floor(pp)), last = ivec2(size) - 1;
+  vec2 f = fract(pp);
+  vec3 a = texelFetch(source, clamp(ip, ivec2(0), last), 0).rgb;
+  vec3 b = texelFetch(source, clamp(ip + ivec2(1, 0), ivec2(0), last), 0).rgb;
+  vec3 c = texelFetch(source, clamp(ip + ivec2(0, 1), ivec2(0), last), 0).rgb;
+  vec3 d = texelFetch(source, clamp(ip + 1, ivec2(0), last), 0).rgb;
+  color = vec4(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), 1.0);
+}`;
+
 const RCAS = `#version 300 es
 precision highp float;
 uniform highp sampler2D source;
@@ -192,6 +213,8 @@ export class Upscaler {
   #gl;
   #easu;
   #rcas;
+  #shrink;
+  #network = null;
   #uniforms;
   #frame;
   #enlarged;
@@ -225,14 +248,31 @@ export class Upscaler {
     this.#gl = gl;
     this.#easu = createProgram(gl, EASU);
     this.#rcas = createProgram(gl, RCAS);
+    this.#shrink = createProgram(gl, SHRINK);
     this.#uniforms = {
       rect: gl.getUniformLocation(this.#easu, 'rect'),
+      shrinkRect: gl.getUniformLocation(this.#shrink, 'rect'),
       bounds: gl.getUniformLocation(this.#rcas, 'bounds'),
       sharpness: gl.getUniformLocation(this.#rcas, 'sharpness'),
     };
     this.#frame = createTexture(gl);
     this.#enlarged = createTexture(gl);
     this.#framebuffer = gl.createFramebuffer();
+  }
+
+  // Loads the neural network (see ./neural/network.js) from its weights.
+  // Returns whether the graphics card can run it.
+  setNetwork(NeuralNetwork, weights) {
+    this.#network ??= NeuralNetwork.create(this.#gl, weights);
+    return this.#network !== null;
+  }
+
+  get hasNetwork() {
+    return this.#network !== null;
+  }
+
+  releaseNetwork() {
+    this.#network?.release();
   }
 
   // Whether the GPU is still busy with the frame drawn before.
@@ -271,8 +311,9 @@ export class Upscaler {
     );
   }
 
-  // Draws the video's current frame, laid out by videoLayout().
-  draw(video, { width, height, rect }) {
+  // Draws the video's current frame, laid out by videoLayout(). With `neural`
+  // the network doubles it first; FSR then only does what is left.
+  draw(video, { width, height, scale, rect }, { neural = false } = {}) {
     const gl = this.#gl;
     this.#resize(width, height);
     const left = Math.max(0, rect.x);
@@ -282,11 +323,23 @@ export class Upscaler {
 
     gl.bindTexture(gl.TEXTURE_2D, this.#frame);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+    let frame = this.#frame;
+    if (neural)
+      frame = this.#network.run(frame, video.videoWidth, video.videoHeight);
+    const shrink = neural && scale <= 2;
+
+    gl.bindTexture(gl.TEXTURE_2D, frame);
     gl.viewport(left, bottom, right - left, top - bottom);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#framebuffer);
-    gl.useProgram(this.#easu);
-    gl.uniform4f(this.#uniforms.rect, rect.x, rect.y, rect.width, rect.height);
+    gl.useProgram(shrink ? this.#shrink : this.#easu);
+    gl.uniform4f(
+      shrink ? this.#uniforms.shrinkRect : this.#uniforms.rect,
+      rect.x,
+      rect.y,
+      rect.width,
+      rect.height,
+    );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // The black bars stay transparent: the page shows there.
@@ -295,7 +348,8 @@ export class Upscaler {
     gl.bindTexture(gl.TEXTURE_2D, this.#enlarged);
     gl.useProgram(this.#rcas);
     gl.uniform4f(this.#uniforms.bounds, left, bottom, right, top);
-    gl.uniform1f(this.#uniforms.sharpness, SHARPNESS);
+    // The network's picture is sharp already.
+    gl.uniform1f(this.#uniforms.sharpness, neural ? 0 : SHARPNESS);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     if (this.#fence) gl.deleteSync(this.#fence);

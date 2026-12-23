@@ -35,6 +35,11 @@ export const UPSCALING_MODES = [
     text: 'Enhanced',
     label: 'Enhanced upscaling (sharper)',
   },
+  {
+    mode: 'neural',
+    text: 'Neural',
+    label: 'Neural upscaling (sharpest, needs a faster GPU)',
+  },
 ];
 
 export function loadVolume() {

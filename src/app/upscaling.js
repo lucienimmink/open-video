@@ -5,7 +5,8 @@
 // page can't detect or turn on driver upscaling, only stay out of its way.
 //
 // Enhanced draws each frame on a canvas over the element, with a sharper
-// scaler (../lib/upscaler.js). The element keeps playing below, so it shows
+// scaler (../lib/upscaler.js). Neural does too, but first doubles the frame
+// with a neural network (../lib/neural/network.js). The element keeps playing below, so it shows
 // again whenever the canvas has nothing to add.
 import { upscaleCanvas as canvas, video } from './dom.js';
 import { session } from './session.js';
@@ -16,12 +17,16 @@ import {
   saveUpscaling,
 } from './preferences.js';
 import { videoLayout } from '../lib/video-layout.js';
+import weightsUrl from '../lib/neural/cnn-s.bin?url';
 
 // Below this, enlarging is not visible.
 const MIN_SCALE = 1.01;
 // The GPU can't keep up when it is still busy with the previous frame for
 // more than half of this many frames.
 const CHECK_FRAMES = 60;
+
+// Larger videos would need too much time, and over 300 MB of textures.
+const MAX_NEURAL_PIXELS = 1920 * 1088;
 
 const supported = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 
@@ -39,57 +44,107 @@ let idleReason = 'no video yet';
 export const getUpscaling = () => mode;
 
 export function describeUpscaling() {
-  if (mode !== 'enhanced') return 'Browser or GPU driver';
-  return idleReason ? `Browser (${idleReason})` : 'Enhanced (FSR 1)';
+  if (mode === 'standard') return 'Browser or GPU driver';
+  if (idleReason) return `Browser (${idleReason})`;
+  if (usesNetwork()) return 'Neural (WebSR cnn-s)';
+  return `Enhanced (FSR 1)${mode === 'neural' ? ', too large for neural' : ''}`;
 }
 
 export async function setUpscaling(value) {
   mode = value;
-  if (mode === 'enhanced' && !(await start())) {
-    if (mode !== 'enhanced') return; // changed while loading
-    mode = 'standard';
-    showWarning(
-      'Enhanced upscaling needs a graphics card this browser can use',
-    );
-    return;
+  if (mode === 'standard') stop();
+  else {
+    const works = await start();
+    if (!works) return; // changed while loading
+    if (works !== value) {
+      showWarning(
+        works === 'standard'
+          ? 'This upscaling needs a graphics card this browser can use'
+          : 'Neural upscaling is not available here: using Enhanced',
+      );
+      return;
+    }
   }
-  if (mode !== value) return;
-  if (mode !== 'enhanced') stop();
   saveUpscaling(mode);
   flash('upscale', UPSCALING_MODES.find(m => m.mode === mode).label);
 }
 
-// Resolves whether enhanced upscaling works here.
+// Starts the chosen mode, or the best one below it that works here. Resolves
+// to the mode that started, or null if another was chosen in the meantime.
 async function start() {
-  if (!supported) return false;
-  const { Upscaler } = await import('../lib/upscaler.js');
-  if (mode !== 'enhanced') return false;
-  upscaler ??= Upscaler.create(canvas);
-  if (!upscaler) return false;
+  const wanted = mode;
+  const works = await load(wanted);
+  if (mode !== wanted) return null;
+  mode = works;
+  if (mode === 'standard') {
+    stop();
+    return mode;
+  }
+  if (mode !== 'neural') upscaler.releaseNetwork();
   framesChecked = framesBusy = 0;
   video.cancelVideoFrameCallback(frameRequest);
   frameRequest = video.requestVideoFrameCallback(onFrame);
   observeSize();
   draw();
-  return true;
+  return mode;
+}
+
+// Loads what a mode needs. Resolves to the mode that works.
+async function load(wanted) {
+  if (!supported) return 'standard';
+  const { Upscaler } = await import('../lib/upscaler.js');
+  upscaler ??= Upscaler.create(canvas);
+  if (!upscaler) return 'standard';
+  if (wanted !== 'neural') return wanted;
+  try {
+    const [{ NeuralNetwork }, weights] = await Promise.all([
+      import('../lib/neural/network.js'),
+      fetchWeights(),
+    ]);
+    // Without an upscaler the context was lost: it starts again later.
+    return !upscaler || upscaler.setNetwork(NeuralNetwork, weights)
+      ? 'neural'
+      : 'enhanced';
+  } catch {
+    return 'enhanced';
+  }
+}
+
+async function fetchWeights() {
+  const response = await fetch(weightsUrl);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.arrayBuffer();
 }
 
 function stop() {
   if (supported) video.cancelVideoFrameCallback(frameRequest);
   resizeObserver?.disconnect();
   canvas.hidden = true;
+  upscaler?.releaseNetwork();
 }
+
+const usesNetwork = () =>
+  mode === 'neural' &&
+  Boolean(upscaler?.hasNetwork) &&
+  video.videoWidth * video.videoHeight <= MAX_NEURAL_PIXELS;
 
 function onFrame() {
   frameRequest = video.requestVideoFrameCallback(onFrame);
-  if (!canvas.hidden && upscaler && isTooSlow()) {
-    // Not saved: it may keep up with other videos, or on the next visit.
+  if (!canvas.hidden && upscaler && isTooSlow()) stepDown();
+  draw();
+}
+
+// Not saved: the next video, or the next visit, may do better.
+function stepDown() {
+  if (usesNetwork()) {
+    mode = 'enhanced';
+    upscaler.releaseNetwork();
+    showWarning('Neural upscaling is too slow on this device: using Enhanced');
+  } else {
     mode = 'standard';
     stop();
     showWarning('Enhanced upscaling is too slow on this device: turned off');
-    return;
   }
-  draw();
 }
 
 function isTooSlow() {
@@ -104,7 +159,7 @@ function isTooSlow() {
 // Shows the current frame on the canvas, or hides the canvas when the
 // element itself does as well or better.
 function draw() {
-  if (mode !== 'enhanced') return;
+  if (mode === 'standard') return;
   const layout = videoLayout({
     videoWidth: video.videoWidth,
     videoHeight: video.videoHeight,
@@ -115,7 +170,7 @@ function draw() {
   });
   idleReason = whyIdle(layout);
   canvas.hidden = idleReason !== null;
-  if (!idleReason) upscaler.draw(video, layout);
+  if (!idleReason) upscaler.draw(video, layout, { neural: usesNetwork() });
 }
 
 function whyIdle(layout) {
@@ -150,7 +205,7 @@ function observeSize() {
 }
 
 function onViewChange() {
-  if (mode !== 'enhanced' || !upscaler) return;
+  if (mode === 'standard' || !upscaler) return;
   observeSize();
   draw();
 }
@@ -168,13 +223,8 @@ export function setupUpscaling() {
     canvas.hidden = true;
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    if (mode === 'enhanced') report(start());
+    if (mode !== 'standard') report(start());
   });
   // Without a graphics card (anymore), it's standard for this visit.
-  if (mode === 'enhanced')
-    report(
-      start().then(works => {
-        if (!works) mode = 'standard';
-      }),
-    );
+  if (mode !== 'standard') report(start());
 }

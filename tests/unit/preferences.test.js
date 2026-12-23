@@ -54,6 +54,8 @@ test('upscaling: standard by default, then what was saved', () => {
   assert.equal(loadUpscaling(), 'standard');
   saveUpscaling('enhanced');
   assert.equal(loadUpscaling(), 'enhanced');
+  saveUpscaling('neural');
+  assert.equal(loadUpscaling(), 'neural');
   storage.set('upscaling', 'unknown');
   assert.equal(loadUpscaling(), 'standard');
 });
