@@ -181,7 +181,7 @@ const section = (...items) => {
 function build() {
   const { media, playlist } = session;
   const hasPlaylist = playlist.length > 1;
-  const hasSubtitles = video.textTracks.length > 0;
+  const hasSubtitles = session.hasSubtitles;
   const fullscreen = Boolean(document.fullscreenElement);
   const scale = getVideoScale();
   const { subtitleStyle } = commands;

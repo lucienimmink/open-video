@@ -2,7 +2,7 @@
 // with someone else. Loaded when it's first used.
 import { controls, dialogs, video } from './dom.js';
 import { session } from './session.js';
-import { hideMessage, showInfo, showMessage } from './messages.js';
+import { flash, hideMessage, showInfo, showMessage } from './messages.js';
 import { HOST, createHost, joinHost } from '../lib/peer.js';
 import { createSecret, inviteLink, openChannel } from '../lib/invite.js';
 import { showDialog } from '../lib/dialog.js';
@@ -73,19 +73,55 @@ async function shareCurrent() {
     throw new Error("This video can't be shared: its site doesn't allow it");
   }
   [captured = null] = stream.getVideoTracks();
-  sharing.host.setInfo({ title: session.file.name });
+  sendInfo();
   await sharing.host.setTracks(captured, stream.getAudioTracks()[0]);
   old?.stop();
 }
 
+// How often to tell the time, while nothing else changes.
+const INFO_INTERVAL = 1000;
+let lastInfo = 0;
+
+// Tells viewers what they see; without a file, that there is nothing to see.
+function sendInfo() {
+  if (!sharing) return;
+  lastInfo = Date.now();
+  const { file, media } = session;
+  sharing.host.setInfo(
+    file
+      ? {
+          title: file.name,
+          paused: media.paused,
+          time: media.currentTime,
+          duration: session.isLive ? null : media.duration || 0,
+          hasSubtitles: session.hasSubtitles,
+          subtitle: session.subtitle,
+        }
+      : { title: null },
+  );
+}
+
+session.on(
+  'play pause seeked durationchange subtitle subtitleschange',
+  sendInfo,
+);
+session.on('stop', sendInfo);
+session.on('timeupdate', () => {
+  if (Date.now() - lastInfo >= INFO_INTERVAL) sendInfo();
+});
+
 let viewerCount = 0;
+
+const viewersLabel = count =>
+  count === 1 ? '1 person is' : `${count} people are`;
 
 function showViewers(count) {
   invite.status.textContent = count
-    ? 'Someone is watching along'
+    ? `${viewersLabel(count)} watching along`
     : 'Nobody is watching along yet';
-  if (count > viewerCount) showInfo('Someone is watching along', 3000);
-  if (count < viewerCount && sharing) showInfo('Your viewer left', 3000);
+  if (count > viewerCount)
+    showInfo(`${viewersLabel(count)} watching along`, 3000);
+  if (count < viewerCount && sharing) showInfo('A viewer left', 3000);
   viewerCount = count;
 }
 
@@ -120,7 +156,9 @@ const NO_ANSWER_AFTER = 20_000;
 const ENDINGS = {
   failed: "Couldn't connect. Some networks don't allow a direct connection.",
   ended: 'The other side stopped sharing',
-  full: 'Someone else is watching along already',
+  full: 'There is no room for more viewers',
+  gone: 'The connection was lost',
+  unanswered: 'No answer. The video may not be open anymore.',
 };
 
 dialogs.watch
@@ -152,32 +190,39 @@ export async function watchAlong(secret) {
   const channel = await openChannel(secret, viewer, {
     onProblem: () => showMessage("Can't reach the server for invitations"),
   });
-  const connection = await joinHost(channel, viewer, {
+  if (watching !== current) {
+    channel.close();
+    return;
+  }
+  current.connection = joinHost(channel, viewer, {
     onStream(stream) {
       if (watching !== current) return;
       video.srcObject = stream;
       video.play().catch(() => {});
     },
-    onInfo({ title }) {
-      if (watching !== current) return;
-      controls.watching.textContent = title;
-      document.title = title;
+    onInfo(info) {
+      if (watching === current) showRemote(info);
     },
     onState(state) {
       if (watching !== current) return;
       clearTimeout(current.timer);
       if (state === 'connected') hideMessage();
-      else if (state === 'disconnected')
-        showInfo('Connection lost, trying again…');
+      else if (state === 'lost') showInfo('Connection lost, trying again…');
       else {
         leave();
         showMessage(ENDINGS[state]);
       }
     },
   });
-  // It may be over before it began.
-  if (watching === current) current.connection = connection;
-  else connection.close();
+}
+
+function showRemote(info) {
+  const before = session.remote;
+  session.setRemote(info);
+  document.title = info.title ?? 'Open Video';
+  // Shows why the picture stops or moves again.
+  if (before?.title === info.title && before.paused !== info.paused)
+    flash(info.paused ? 'pause' : 'play');
 }
 
 // Closes the connection. The page stays as it is.
@@ -187,7 +232,6 @@ function stopWatching() {
   watching.connection?.close();
   watching = null;
   video.srcObject = null;
-  controls.watching.textContent = '';
   forgetInvitation();
   session.stopWatching();
 }

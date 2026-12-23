@@ -10,6 +10,8 @@
 //   subtitleschange  subtitles were added, shown or hidden, or restyled
 //   viewchange       the fit changed, or the video moved to or from the
 //                    picture-in-picture window
+//   subtitle         another subtitle, or none, at this moment
+//   remotechange     news about what someone else plays (session.remote)
 //   watchingchange   started or stopped watching along with someone else
 //   playlistchange   the playlist, or the entry that plays, changed
 import { video } from './dom.js';
@@ -30,6 +32,11 @@ class Session extends EventTarget {
   // Whether the element shows someone else's video (./together.js). There is
   // no file then.
   watching = false;
+  // What they play then: { title, paused, time, duration (null when live),
+  // hasSubtitles, subtitle }; or null when that isn't known.
+  remote = null;
+  // The subtitle at this moment, also when subtitles are hidden.
+  subtitle = '';
   subtitlesVisible = true;
   // Playback speed, kept from video to video until the app closes.
   speed = 1;
@@ -49,6 +56,12 @@ class Session extends EventTarget {
     const { buffered, currentTime } = video;
     const end = buffered.length ? buffered.end(buffered.length - 1) : 0;
     return { ahead: Math.max(0, end - currentTime), full: 10 };
+  }
+
+  get hasSubtitles() {
+    return this.watching
+      ? Boolean(this.remote?.hasSubtitles)
+      : video.textTracks.length > 0;
   }
 
   get hasPrevious() {
@@ -72,8 +85,14 @@ class Session extends EventTarget {
     this.emit('watchingchange');
   }
 
+  setRemote(remote) {
+    this.remote = remote;
+    this.emit('remotechange');
+  }
+
   stopWatching() {
     this.watching = false;
+    this.setRemote(null);
     this.emit('watchingchange');
   }
 

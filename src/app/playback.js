@@ -246,7 +246,7 @@ async function loadSubtitles(source) {
 
 // Returns whether subtitles show now, or null if the video has none.
 export function toggleSubtitles() {
-  if (!video.textTracks.length) return null;
+  if (!session.hasSubtitles) return null;
   session.subtitlesVisible = !session.subtitlesVisible;
   session.emit('subtitleschange');
   return session.subtitlesVisible;

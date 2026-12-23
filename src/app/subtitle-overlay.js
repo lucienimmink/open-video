@@ -11,17 +11,24 @@ const text = document.createElement('span');
 text.className = 'subtitle-text';
 
 function renderSubtitles() {
+  const subtitle = session.watching
+    ? (session.remote?.subtitle ?? '')
+    : currentSubtitle();
+  text.textContent = session.subtitlesVisible ? subtitle : '';
+  subtitleOverlay.hidden = !text.textContent;
+  if (subtitle === session.subtitle) return;
+  session.subtitle = subtitle;
+  session.emit('subtitle');
+}
+
+function currentSubtitle() {
   const track = video.textTracks[0];
-  const lines = [];
-  if (session.file && session.subtitlesVisible && track?.cues) {
-    const time = session.media.currentTime;
-    for (const cue of track.cues) {
-      if (cue.startTime <= time && time < cue.endTime)
-        lines.push(cue.getCueAsHTML().textContent);
-    }
-  }
-  text.textContent = lines.join('\n');
-  subtitleOverlay.hidden = !lines.length;
+  if (!session.file || !track?.cues) return '';
+  const time = session.media.currentTime;
+  return [...track.cues]
+    .filter(cue => cue.startTime <= time && time < cue.endTime)
+    .map(cue => cue.getCueAsHTML().textContent)
+    .join('\n');
 }
 
 // Subtitles move up while the controls show.
@@ -45,6 +52,6 @@ function applyStyle() {
 export function setupSubtitleOverlay() {
   subtitleOverlay.append(text);
   applyStyle();
-  session.on('load timeupdate seeked', renderSubtitles);
+  session.on('load timeupdate seeked remotechange', renderSubtitles);
   session.on('subtitleschange', onSubtitlesChange);
 }

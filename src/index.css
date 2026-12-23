@@ -551,12 +551,17 @@ body:not(.idle):not(.pointer-active):not(.paused) {
     .control-seek,
     .control-buffer,
     .control-duration,
-    .control-subtitles,
     .control-playlist,
     .control-together
   ),
-body:not(.watching) :is(.control-watching, .control-leave) {
+body:not(.watching)
+  :is(.control-watching, .control-watching-time, .control-leave) {
   display: none;
+}
+.control-watching-time {
+  margin: 0 6px;
+  font-size: 0.9em;
+  white-space: nowrap;
 }
 .control-watching {
   flex: 1;

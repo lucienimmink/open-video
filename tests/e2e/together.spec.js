@@ -7,6 +7,7 @@ import {
   expect,
   openApp,
   playerState,
+  subtitles,
   test,
   video,
   waitForPlayback,
@@ -136,22 +137,89 @@ test('the viewer sees what plays, and only their own controls', async ({
   await expect(viewer.locator('.control-watching')).toHaveText('Episode 2.mp4');
 });
 
-test('leaving makes room for the next viewer', async ({ page }) => {
+test('the viewer sees when it is paused, and how far it is', async ({
+  page,
+}) => {
   await openApp(page);
   await dropFiles(page, video('native.mp4'));
   await waitForPlayback(page, 0);
-  const first = await openViewer(page);
-  await expectToReceive(first.viewer);
-  const second = await openViewer(page);
-  await expect(banner(second.viewer)).toHaveText(/Someone else/);
-  await expect(second.viewer.locator('body')).toHaveClass(/idle/);
+  const { viewer, errors } = await openViewer(page);
+  const time = viewer.locator('.control-watching-time');
+  await expect(time).toHaveText(/^0:0\d \/ 0:20$/);
+  await page.keyboard.press(' ');
+  await expect(time).toHaveText(/^Paused · 0:\d\d \/ 0:20$/);
+  await page.keyboard.press(' ');
+  await expect(time).toHaveText(/^0:\d\d \/ 0:20$/);
+  expect(errors).toEqual([]);
+});
 
-  await first.viewer.mouse.move(300, 300);
-  await first.viewer.locator('.control-leave').click();
-  await expect(first.viewer.locator('body')).toHaveClass(/idle/);
-  await expect(banner(page)).toHaveText('Your viewer left');
-  const third = await openViewer(page);
-  await expectToReceive(third.viewer);
+test('subtitles come along, and the viewer can hide them', async ({ page }) => {
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'), subtitles('native.srt', 'Hello'));
+  await waitForPlayback(page, 0);
+  const { viewer } = await openViewer(page);
+  const overlay = viewer.locator('.subtitle-overlay');
+  await expect(overlay).toHaveText('Hello');
+  await viewer.keyboard.press('c');
+  await expect(overlay).toBeHidden();
+  await viewer.keyboard.press('c');
+  await expect(overlay).toBeVisible();
+  // Hidden here, they still show there.
+  await page.keyboard.press('c');
+  await expect(page.locator('.subtitle-overlay')).toBeHidden();
+  await expect(overlay).toHaveText('Hello');
+  await dropFiles(page, video('native.mp4', 'next.mp4'));
+  await expect(overlay).toBeHidden();
+});
+
+test('four can watch along; leaving makes room', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  const viewers = [];
+  for (let i = 1; i <= 4; i++) {
+    viewers.push((await openViewer(page)).viewer);
+    await expect(page.locator('.together-status')).toHaveText(
+      i === 1 ? '1 person is watching along' : `${i} people are watching along`,
+      { timeout: 10_000 },
+    );
+  }
+  const fifth = await openViewer(page);
+  await expect(banner(fifth.viewer)).toHaveText(/no room/);
+  await expect(fifth.viewer.locator('body')).toHaveClass(/idle/);
+
+  await viewers[0].mouse.move(300, 300);
+  await viewers[0].locator('.control-leave').click();
+  await expect(viewers[0].locator('body')).toHaveClass(/idle/);
+  await expect(banner(page)).toHaveText('A viewer left');
+  const again = await openViewer(page);
+  await again.viewer.waitForFunction(
+    () => window.connection.connectionState === 'connected',
+  );
+  await expect(page.locator('.together-status')).toHaveText(
+    '4 people are watching along',
+  );
+});
+
+test('a lost connection is made again', async ({ page }) => {
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  const { viewer, errors } = await openViewer(page);
+  await expectToReceive(viewer);
+  // As if the network went away.
+  await viewer.evaluate(() => {
+    window.lost = window.connection;
+    Object.defineProperty(window.lost, 'connectionState', { value: 'failed' });
+    window.lost.dispatchEvent(new Event('connectionstatechange'));
+  });
+  await expect(banner(viewer)).toHaveText(/Connection lost/);
+  await viewer.waitForFunction(() => window.connection !== window.lost);
+  await expectToReceive(viewer);
+  await expect(banner(viewer)).toHaveCount(0);
+  await expect(viewer.locator('.control-watching')).toHaveText('native.mp4');
+  expect(errors).toEqual([]);
 });
 
 test('stopping, and opening a video while watching along', async ({ page }) => {
@@ -162,7 +230,7 @@ test('stopping, and opening a video while watching along', async ({ page }) => {
   await expectToReceive(viewer);
   await page.keyboard.press('t');
   await expect(page.locator('.together-status')).toHaveText(
-    'Someone is watching along',
+    '1 person is watching along',
   );
   await page.getByRole('button', { name: 'Stop sharing' }).click();
   await expect(banner(viewer)).toHaveText('The other side stopped sharing');

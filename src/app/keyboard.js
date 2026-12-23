@@ -40,7 +40,7 @@ const playerActions = {
 };
 
 // The ones that also make sense for someone else's video.
-const WATCHING_KEYS = new Set(['ArrowUp', 'ArrowDown', 'p', 'z', 'u']);
+const WATCHING_KEYS = new Set(['ArrowUp', 'ArrowDown', 'p', 'z', 'u', 'c']);
 
 const playerAction = key =>
   (session.file || (session.watching && WATCHING_KEYS.has(key))) &&

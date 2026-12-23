@@ -97,6 +97,8 @@ export async function openChannel(secret, box, { onProblem = () => {} } = {}) {
   let lastMessage = 0;
   let failures = 0;
   let timer = null;
+  let paused = false;
+  let polling = false;
 
   const channel = {
     onmessage: null,
@@ -113,6 +115,16 @@ export async function openChannel(secret, box, { onProblem = () => {} } = {}) {
     hurry() {
       started = Date.now();
     },
+    // Stops looking for messages, until resume().
+    pause() {
+      paused = true;
+      clearTimeout(timer);
+    },
+    resume() {
+      if (!paused) return;
+      paused = false;
+      poll();
+    },
     close() {
       clearTimeout(timer);
       aborter.abort();
@@ -126,6 +138,8 @@ export async function openChannel(secret, box, { onProblem = () => {} } = {}) {
   }
 
   async function poll() {
+    if (polling) return;
+    polling = true;
     try {
       const response = await fetch(address(box), { signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -141,7 +155,8 @@ export async function openChannel(secret, box, { onProblem = () => {} } = {}) {
       if (signal.aborted) return;
       if (++failures === MAX_FAILURES) onProblem();
     }
-    if (signal.aborted) return;
+    polling = false;
+    if (signal.aborted || paused) return;
     timer = setTimeout(poll, pollInterval());
   }
   timer = setTimeout(poll);

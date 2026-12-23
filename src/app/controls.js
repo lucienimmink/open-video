@@ -42,6 +42,23 @@ function updateControls() {
   updateSubtitlePosition();
 }
 
+// What someone else plays: its name and how far it is.
+function updateRemote() {
+  const { remote } = session;
+  controls.watching.textContent = remote?.title ?? '';
+  controls.watchingTime.textContent = remote ? remoteTime(remote) : '';
+  updateToggles();
+}
+
+function remoteTime({ title, paused, time, duration }) {
+  if (!title) return 'Waiting for the next video';
+  const position =
+    duration === null
+      ? 'Live'
+      : `${formatTime(time)} / ${formatTime(duration)}`;
+  return paused ? `Paused · ${position}` : position;
+}
+
 function updatePlayButton() {
   const { paused } = session.media;
   setIcon(controls.play, paused ? 'play' : 'pause');
@@ -84,7 +101,7 @@ function updateBuffer() {
 
 function updateToggles() {
   const { subtitles, pip, fullscreen } = controls;
-  subtitles.hidden = !video.textTracks.length;
+  subtitles.hidden = !session.hasSubtitles;
   subtitles.classList.toggle('checked', session.subtitlesVisible);
   subtitles.ariaPressed = String(session.subtitlesVisible);
   pip.hidden = !pictureInPictureSupported;
@@ -181,7 +198,9 @@ export function setupControls() {
     'loadedmetadata durationchange play pause timeupdate seeked subtitleschange playlistchange',
     updateControls,
   );
+  session.on('remotechange', updateRemote);
   // Also used without a file, when watching along.
+  session.on('subtitleschange', updateToggles);
   document.addEventListener('fullscreenchange', updateToggles);
   updateToggles();
   video.addEventListener('volumechange', updateVolumeControls);

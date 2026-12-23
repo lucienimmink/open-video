@@ -32,6 +32,7 @@ export const controls = {
   buffer: $('.control-buffer'),
   bufferLabel: $('.control-buffer-label'),
   watching: $('.control-watching'),
+  watchingTime: $('.control-watching-time'),
   leave: $('.control-leave'),
   together: $('.control-together'),
   elapsed: $('.control-elapsed'),
