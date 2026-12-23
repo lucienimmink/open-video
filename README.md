@@ -50,6 +50,7 @@ Play videos from your computer in a web browser. A small PWA that showcases [Pro
 | Alt+↑ / Alt+↓     | Move the focused video up / down in the playlist            |
 | Z                 | Fill window (crop) / fit (black bars) / stretch; remembered |
 | 1 / 2 / 3 / 4     | Window size 75% / 100% / 150% / 200% of the video           |
+| U                 | Standard / enhanced / neural upscaling; remembered          |
 | C                 | Subtitles on / off                                          |
 | P                 | Picture-in-picture                                          |
 | F                 | Fullscreen                                                  |
@@ -69,7 +70,7 @@ Not everything in these containers will play. WebCodecs uses the same video deco
 
 ### Upscaling
 
-The Upscaling row in the right-click menu has three settings; the choice is remembered.
+The Upscaling row in the right-click menu (or U) has three settings; the choice is remembered.
 
 - **Standard** (the default) leaves scaling to the browser. This is also the setting for upscaling by the graphics driver, such as NVIDIA RTX Video Super Resolution: turn that on in the driver's own settings, where your browser and graphics card support it. A web page can't detect it or turn it on, so the app can't show whether it is active.
 - **Enhanced** draws the video with FSR 1.0 in WebGL2, for smoother edges and a sharper picture. It covers the browser's output, so driver upscaling has no effect with it (nor with Neural). It needs a graphics card, and turns itself off when that can't keep up.

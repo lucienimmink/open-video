@@ -31,6 +31,8 @@ const MAX_NEURAL_PIXELS = 1920 * 1088;
 const supported = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 
 let mode = loadUpscaling();
+// What was asked for last: `mode` falls back when that doesn't work here.
+let requested = mode;
 let upscaler = null;
 let frameRequest = 0;
 let resizeObserver = null;
@@ -50,7 +52,16 @@ export function describeUpscaling() {
   return `Enhanced (FSR 1)${mode === 'neural' ? ', too large for neural' : ''}`;
 }
 
+// Goes on from what was asked for, so a mode that doesn't work is passed.
+export function cycleUpscaling() {
+  const current = UPSCALING_MODES.findIndex(m => m.mode === requested);
+  return setUpscaling(
+    UPSCALING_MODES[(current + 1) % UPSCALING_MODES.length].mode,
+  );
+}
+
 export async function setUpscaling(value) {
+  requested = value;
   mode = value;
   if (mode === 'standard') stop();
   else {

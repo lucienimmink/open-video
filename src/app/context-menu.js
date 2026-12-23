@@ -252,7 +252,7 @@ function build() {
         ),
         choiceRow(
           'Upscaling',
-          '',
+          'U',
           UPSCALING_MODES.map(({ mode, text, label }) => ({
             label,
             text,

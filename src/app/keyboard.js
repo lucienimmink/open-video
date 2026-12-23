@@ -8,6 +8,7 @@ import { next, previous } from './playback.js';
 import { addFiles, openFiles, openFolder } from './open-files.js';
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleDebug } from './stats.js';
+import { cycleUpscaling } from './upscaling.js';
 
 // Shortcuts that need a video. An action may return an icon to flash.
 const playerActions = {
@@ -26,6 +27,7 @@ const playerActions = {
   P: () => previous() && 'skip-backward',
   p: commands.togglePictureInPicture,
   z: commands.cycleFit,
+  u: () => report(cycleUpscaling()),
   c: commands.toggleSubtitles,
   l: () => togglePlaylist(),
   '+': () => report(addFiles()),

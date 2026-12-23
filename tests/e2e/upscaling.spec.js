@@ -149,6 +149,26 @@ test.describe('with a graphics card', () => {
     });
   }
 
+  test('U goes through the modes', async ({ page }) => {
+    for (const name of ['Enhanced', 'Neural', 'Standard']) {
+      await page.keyboard.press('u');
+      await expect(osd(page)).toHaveText(new RegExp(`^${name} upscaling`));
+      expect(await stored(page, 'upscaling')).toBe(name.toLowerCase());
+    }
+    await expect(canvas(page)).toBeHidden();
+  });
+
+  test('U passes a mode that does not work', async ({ page }) => {
+    await page.route('**/*.bin', route => route.abort());
+    await page.keyboard.press('u');
+    await expect(osd(page)).toHaveText(/^Enhanced/);
+    await page.keyboard.press('u');
+    await expect(banner(page)).toContainText('using Enhanced');
+    await page.keyboard.press('u');
+    await expect(osd(page)).toHaveText(/^Standard/);
+    await expect(canvas(page)).toBeHidden();
+  });
+
   test('neural: remembered, and shown in the debug info', async ({ page }) => {
     await page.keyboard.press('Shift+D');
     await choose(page, /^Neural/);
