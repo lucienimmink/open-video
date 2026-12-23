@@ -1,6 +1,7 @@
 // Enhanced upscaling: a canvas over the video, drawn with WebGL.
 import {
   banner,
+  currentTime,
   dropFiles,
   expect,
   openApp,
@@ -116,16 +117,26 @@ test.describe('with a graphics card', () => {
     expect(await stored(page, 'upscaling')).toBe('standard');
   });
 
-  for (const [fit, name] of [
+  for (const [fit, name, fixture = 'native.mp4'] of [
     ['cover', 'Enhanced'],
     ['contain', 'Enhanced'],
     ['fill', 'Enhanced'],
     ['cover', 'Neural'],
     ['contain', 'Neural'],
+    ['cover', 'Enhanced', 'anamorphic.mp4'],
+    ['cover', 'Neural', 'anamorphic.mp4'],
   ]) {
-    test(`${name} shows the same picture in the same place: ${fit}`, async ({
+    test(`${name} shows the same picture in the same place: ${fit}, ${fixture}`, async ({
       page,
     }) => {
+      if (fixture !== 'native.mp4') {
+        await dropFiles(page, video(fixture));
+        await expect.poll(() => currentTime(page)).toBeGreaterThan(0.5);
+        await page.keyboard.press(' ');
+        await expect
+          .poll(async () => (await playerState(page)).playing)
+          .toBe(false);
+      }
       const presses = ['cover', 'contain', 'fill'].indexOf(fit);
       for (let i = 0; i < presses; i++) await page.keyboard.press('z');
       expect((await playerState(page)).fit).toBe(fit);

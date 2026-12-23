@@ -6,6 +6,7 @@
 #   sample.ts   MPEG-TS: the element can't open it, so it plays with WebCodecs
 #   ac3.mkv     H.264 + AC-3: AC-3 audio is decoded in WebAssembly
 #   hevc.mp4    H.265: hardware decoding, or the software (WebAssembly) decoder
+#   anamorphic.mp4  H.264, no audio, stored as 320×180 but shown as 427×180
 set -eu
 cd "$(dirname "$0")"
 
@@ -24,4 +25,6 @@ ff -f lavfi -i "$VIDEO:duration=6" -f lavfi -i "$AUDIO:duration=6" \
   -c:v libx265 -preset medium -crf 38 -pix_fmt yuv420p -tag:v hvc1 \
   -x265-params log-level=error:keyint=25 \
   -c:a aac -b:a 24k -ac 1 -movflags +faststart hevc.mp4
-ls -l native.mp4 sample.ts ac3.mkv hevc.mp4
+ff -f lavfi -i "$VIDEO:duration=3" -vf setsar=4/3 $H264 -an \
+  -movflags +faststart anamorphic.mp4
+ls -l native.mp4 sample.ts ac3.mkv hevc.mp4 anamorphic.mp4

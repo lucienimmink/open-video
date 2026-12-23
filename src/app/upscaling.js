@@ -227,6 +227,7 @@ export function setupUpscaling() {
   video.addEventListener('loadstart', () => {
     hdr = null;
     canvas.hidden = true;
+    upscaler?.resetSource();
   });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault(); // so it can be restored

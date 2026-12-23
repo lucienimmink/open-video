@@ -126,6 +126,16 @@ void main() {
   color = vec4(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), 1.0);
 }`;
 
+// Writes the size of a texture as a colour: two bytes for each side.
+const MEASURE = `#version 300 es
+precision highp float;
+uniform highp sampler2D source;
+out vec4 color;
+void main() {
+  ivec2 size = textureSize(source, 0);
+  color = vec4(size.x >> 8, size.x & 255, size.y >> 8, size.y & 255) / 255.0;
+}`;
+
 const RCAS = `#version 300 es
 precision highp float;
 uniform highp sampler2D source;
@@ -214,7 +224,9 @@ export class Upscaler {
   #easu;
   #rcas;
   #shrink;
+  #measure;
   #network = null;
+  #frameSize = null;
   #uniforms;
   #frame;
   #enlarged;
@@ -249,6 +261,7 @@ export class Upscaler {
     this.#easu = createProgram(gl, EASU);
     this.#rcas = createProgram(gl, RCAS);
     this.#shrink = createProgram(gl, SHRINK);
+    this.#measure = createProgram(gl, MEASURE);
     this.#uniforms = {
       rect: gl.getUniformLocation(this.#easu, 'rect'),
       shrinkRect: gl.getUniformLocation(this.#shrink, 'rect'),
@@ -311,9 +324,39 @@ export class Upscaler {
     );
   }
 
+  // Another video may have another frame size.
+  resetSource() {
+    this.#frameSize = null;
+  }
+
+  // The size of the frame's texture. That isn't always videoWidth by
+  // videoHeight: anamorphic videos (many DVD rips) are stored narrower or
+  // wider than they show. Only a shader can tell, and reading its answer
+  // makes the browser wait for the GPU, so it's done once per video.
+  // Uses the framebuffer of #resize(), which is at least one pixel.
+  #measureFrame({ videoWidth, videoHeight }) {
+    const known = this.#frameSize;
+    if (known?.videoWidth === videoWidth && known.videoHeight === videoHeight)
+      return known;
+    const gl = this.#gl;
+    const bytes = new Uint8Array(4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.#framebuffer);
+    gl.viewport(0, 0, 1, 1);
+    gl.useProgram(this.#measure);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+    this.#frameSize = {
+      videoWidth,
+      videoHeight,
+      width: bytes[0] * 256 + bytes[1],
+      height: bytes[2] * 256 + bytes[3],
+    };
+    return this.#frameSize;
+  }
+
   // Draws the video's current frame, laid out by videoLayout(). With `neural`
   // the network doubles it first; FSR then only does what is left.
-  draw(video, { width, height, scale, rect }, { neural = false } = {}) {
+  draw(video, { width, height, rect }, { neural = false } = {}) {
     const gl = this.#gl;
     this.#resize(width, height);
     const left = Math.max(0, rect.x);
@@ -324,9 +367,12 @@ export class Upscaler {
     gl.bindTexture(gl.TEXTURE_2D, this.#frame);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
     let frame = this.#frame;
-    if (neural)
-      frame = this.#network.run(frame, video.videoWidth, video.videoHeight);
-    const shrink = neural && scale <= 2;
+    let shrink = false;
+    if (neural) {
+      const size = this.#measureFrame(video);
+      frame = this.#network.run(frame, size.width, size.height);
+      shrink = rect.width <= size.width * 2 && rect.height <= size.height * 2;
+    }
 
     gl.bindTexture(gl.TEXTURE_2D, frame);
     gl.viewport(left, bottom, right - left, top - bottom);
