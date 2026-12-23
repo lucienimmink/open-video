@@ -1,20 +1,15 @@
 // The menu for a right-click on the video (or the Menu key, Shift+F10):
 // the player's actions, with their keyboard shortcuts. Styled after
 // libadwaita's popover menus; built each time it opens, so it shows the
-// current state.
+// current state and only what can be done now.
 import { video } from './dom.js';
 import { session } from './session.js';
 import { flash, report } from './messages.js';
 import * as commands from './commands.js';
+import { available } from './available.js';
 import { inviteViewer } from './invitations.js';
 import { next, previous } from './playback.js';
-import {
-  addFiles,
-  folderPickerSupported,
-  openFiles,
-  openUrl,
-  openFolder,
-} from './open-files.js';
+import { addFiles, openFiles, openUrl, openFolder } from './open-files.js';
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleShortcuts } from './keyboard.js';
 import { getVideoScale } from './page.js';
@@ -27,9 +22,6 @@ import {
 } from './preferences.js';
 import { formatPercent, formatSpeed } from '../lib/format.js';
 import { icon } from '../lib/icons.js';
-import { pictureInPictureSupported } from '../lib/pip.js';
-import { screensSupported } from '../lib/screens.js';
-import { audioOutputSupported } from '../lib/audio-output.js';
 
 const SCALES = [0.75, 1, 1.5, 2];
 // Where the browser's own menu stays: on the controls and panels, which
@@ -58,7 +50,7 @@ function run(action) {
 // except the + key itself, which is spelled out.
 const toAriaKeys = accel => (accel === '+' ? 'Plus' : accel);
 
-function item(label, action, { accel, checked, disabled } = {}) {
+function item(label, action, { accel, checked } = {}) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'menu-item';
@@ -67,7 +59,6 @@ function item(label, action, { accel, checked, disabled } = {}) {
     checked === undefined ? 'menuitem' : 'menuitemcheckbox',
   );
   if (checked !== undefined) button.ariaChecked = String(checked);
-  button.disabled = Boolean(disabled);
   // Named by the label alone; the shortcut is announced as one.
   button.ariaLabel = label;
   const text = document.createElement('span');
@@ -179,9 +170,7 @@ const section = (...items) => {
 };
 
 function build() {
-  const { media, playlist } = session;
-  const hasPlaylist = playlist.length > 1;
-  const hasSubtitles = session.hasSubtitles;
+  const { media } = session;
   const fullscreen = Boolean(document.fullscreenElement);
   const scale = getVideoScale();
   const { subtitleStyle } = commands;
@@ -192,36 +181,35 @@ function build() {
         item(media.paused ? 'Play' : 'Pause', commands.togglePlay, {
           accel: 'Space',
         }),
-        hasPlaylist &&
+        available.previous() &&
           item('Previous Video', () => previous() && 'skip-backward', {
             accel: 'Shift+P',
-            disabled: !session.hasPrevious,
           }),
-        hasPlaylist &&
+        available.next() &&
           item('Next Video', () => next() && 'skip-forward', {
             accel: 'Shift+N',
-            disabled: !session.hasNext,
           }),
-        stepperRow('Speed', '[ ]', {
-          value: formatSpeed(session.speed),
-          lower: {
-            label: 'Slower',
-            text: '−',
-            disabled: session.speed <= SPEEDS[0],
-            action: () => commands.changeSpeed(-1),
-          },
-          reset: {
-            label: 'Normal speed',
-            text: formatSpeed(session.speed),
-            action: () => commands.setSpeed(1),
-          },
-          raise: {
-            label: 'Faster',
-            text: '+',
-            disabled: session.speed >= SPEEDS.at(-1),
-            action: () => commands.changeSpeed(1),
-          },
-        }),
+        available.speed() &&
+          stepperRow('Speed', '[ ]', {
+            value: formatSpeed(session.speed),
+            lower: {
+              label: 'Slower',
+              text: '−',
+              disabled: session.speed <= SPEEDS[0],
+              action: () => commands.changeSpeed(-1),
+            },
+            reset: {
+              label: 'Normal speed',
+              text: formatSpeed(session.speed),
+              action: () => commands.setSpeed(1),
+            },
+            raise: {
+              label: 'Faster',
+              text: '+',
+              disabled: session.speed >= SPEEDS.at(-1),
+              action: () => commands.changeSpeed(1),
+            },
+          }),
       ),
       section(
         item(
@@ -230,7 +218,8 @@ function build() {
           { accel: 'L' },
         ),
         item('Add Videos…', () => report(addFiles()), { accel: '+' }),
-        item('Watch Together…', inviteViewer, { accel: 'T' }),
+        available.sharing() &&
+          item('Watch Together…', inviteViewer, { accel: 'T' }),
       ),
       section(
         choiceRow(
@@ -243,28 +232,30 @@ function build() {
             action: () => commands.setFit(mode.fit),
           })),
         ),
-        choiceRow(
-          'Size',
-          '1–4',
-          SCALES.map(value => ({
-            label: `Window size ${value * 100}%`,
-            text: `${value * 100}%`,
-            checked: scale === value,
-            action: () => commands.sizeToVideo(value),
-          })),
-        ),
-        choiceRow(
-          'Upscaling',
-          'U',
-          UPSCALING_MODES.map(({ mode, text, label }) => ({
-            label,
-            text,
-            checked: getUpscaling() === mode,
-            action: () => report(setUpscaling(mode)),
-          })),
-        ),
+        available.size() &&
+          choiceRow(
+            'Size',
+            '1–4',
+            SCALES.map(value => ({
+              label: `Window size ${value * 100}%`,
+              text: `${value * 100}%`,
+              checked: scale === value,
+              action: () => commands.sizeToVideo(value),
+            })),
+          ),
+        available.upscaling() &&
+          choiceRow(
+            'Upscaling',
+            'U',
+            UPSCALING_MODES.map(({ mode, text, label }) => ({
+              label,
+              text,
+              checked: getUpscaling() === mode,
+              action: () => report(setUpscaling(mode)),
+            })),
+          ),
       ),
-      hasSubtitles &&
+      available.subtitles() &&
         section(
           item('Subtitles', commands.toggleSubtitles, {
             accel: 'C',
@@ -295,23 +286,24 @@ function build() {
           }),
         ),
       section(
-        pictureInPictureSupported &&
+        available.pip() &&
           item('Picture-in-Picture', commands.togglePictureInPicture, {
             accel: 'P',
           }),
-        item(
-          fullscreen ? 'Leave Fullscreen' : 'Fullscreen',
-          commands.toggleFullscreen,
-          { accel: 'F' },
-        ),
-        screensSupported &&
+        available.fullscreen() &&
+          item(
+            fullscreen ? 'Leave Fullscreen' : 'Fullscreen',
+            commands.toggleFullscreen,
+            { accel: 'F' },
+          ),
+        available.screens() &&
           item('Fullscreen On…', commands.chooseScreen, { accel: 'S' }),
-        audioOutputSupported &&
+        available.audioOutput() &&
           item('Audio Output…', commands.chooseAudioOutput, { accel: 'A' }),
       ),
       section(
         item('Open Video…', () => report(openFiles()), { accel: 'O' }),
-        folderPickerSupported &&
+        available.folder() &&
           item('Open Folder…', () => report(openFolder()), {
             accel: 'Shift+O',
           }),

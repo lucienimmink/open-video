@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import {
   banner,
+  osd,
   expect,
   openApp,
   playerState,
@@ -151,9 +152,20 @@ test('plays a live stream: no position, seeking or speed', async ({ page }) => {
     /^[1-3] s buffered$/,
   );
   await page.keyboard.press('ArrowRight');
-  await expect(banner(page)).toHaveText(/can't be skipped/);
   await page.keyboard.press(']');
-  await expect(banner(page)).toHaveText(/normal speed/);
+  await page.waitForTimeout(300);
+  await expect(banner(page)).toBeHidden();
+  await expect(osd(page)).toBeHidden();
+  await page.mouse.click(400, 200, { button: 'right' });
+  const menu = page.locator('.context-menu');
+  await expect(menu.getByRole('group', { name: 'Fit' })).toBeVisible();
+  await expect(menu.getByRole('group', { name: 'Speed' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('?');
+  const shortcuts = page.locator('.shortcuts-overlay');
+  await expect(shortcuts.getByText('Play / pause')).toBeVisible();
+  await expect(shortcuts.getByText('Seek 5 seconds')).toBeHidden();
+  await expect(shortcuts.getByText('Normal speed')).toBeHidden();
 });
 
 test('a live stream waits when it runs out, and plays on', async ({ page }) => {

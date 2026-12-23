@@ -130,48 +130,49 @@
 
       <details class="shortcuts boxed-list">
         <summary>Keyboard shortcuts</summary>
+        <!-- data-when: only listed when that is possible, see available.js. -->
         <dl>
-          <dt><kbd>Space</kbd></dt>
+          <dt data-when="own"><kbd>Space</kbd></dt>
           <dd>Play / pause</dd>
-          <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+          <dt data-when="seek"><kbd>←</kbd> <kbd>→</kbd></dt>
           <dd>Seek 5 seconds</dd>
           <dt><kbd>↑</kbd> <kbd>↓</kbd></dt>
           <dd>Volume</dd>
-          <dt><kbd>[</kbd> <kbd>]</kbd></dt>
+          <dt data-when="speed"><kbd>[</kbd> <kbd>]</kbd></dt>
           <dd>Slower / faster (0.25× to 3×)</dd>
-          <dt><kbd>=</kbd></dt>
+          <dt data-when="speed"><kbd>=</kbd></dt>
           <dd>Normal speed</dd>
           <dt>Mouse wheel</dt>
           <dd>Volume</dd>
-          <dt>Right-click</dt>
+          <dt data-when="own">Right-click</dt>
           <dd>Menu with every action</dd>
-          <dt><kbd>Shift</kbd> <kbd>N</kbd> / <kbd>P</kbd></dt>
+          <dt data-when="skip"><kbd>Shift</kbd> <kbd>N</kbd> / <kbd>P</kbd></dt>
           <dd>Next / previous video in the playlist</dd>
-          <dt><kbd>L</kbd></dt>
+          <dt data-when="own"><kbd>L</kbd></dt>
           <dd>Show / hide the playlist</dd>
-          <dt><kbd>T</kbd></dt>
+          <dt data-when="sharing"><kbd>T</kbd></dt>
           <dd>Watch together</dd>
-          <dt><kbd>+</kbd></dt>
+          <dt data-when="own"><kbd>+</kbd></dt>
           <dd>Add videos to the playlist</dd>
           <dt><kbd>Z</kbd></dt>
           <dd>Fill / fit / stretch the video</dd>
-          <dt><kbd>1</kbd> – <kbd>4</kbd></dt>
+          <dt data-when="size"><kbd>1</kbd> – <kbd>4</kbd></dt>
           <dd>Window size 75% / 100% / 150% / 200%</dd>
-          <dt><kbd>U</kbd></dt>
+          <dt data-when="upscaling"><kbd>U</kbd></dt>
           <dd>Standard / enhanced / neural upscaling</dd>
-          <dt><kbd>C</kbd></dt>
+          <dt data-when="subtitles"><kbd>C</kbd></dt>
           <dd>Subtitles on / off</dd>
-          <dt><kbd>P</kbd></dt>
+          <dt data-when="pip"><kbd>P</kbd></dt>
           <dd>Picture-in-picture</dd>
-          <dt><kbd>F</kbd></dt>
+          <dt data-when="fullscreen"><kbd>F</kbd></dt>
           <dd>Fullscreen</dd>
-          <dt><kbd>S</kbd></dt>
+          <dt data-when="screens"><kbd>S</kbd></dt>
           <dd>Fullscreen on another screen</dd>
-          <dt><kbd>A</kbd></dt>
+          <dt data-when="audioOutput"><kbd>A</kbd></dt>
           <dd>Choose audio output</dd>
           <dt><kbd>O</kbd></dt>
           <dd>Open video</dd>
-          <dt><kbd>Shift</kbd> <kbd>O</kbd></dt>
+          <dt data-when="folder"><kbd>Shift</kbd> <kbd>O</kbd></dt>
           <dd>Open folder</dd>
           <dt><kbd>W</kbd></dt>
           <dd>Open URL</dd>
@@ -179,7 +180,13 @@
           <dd>Show / hide keyboard shortcuts</dd>
         </dl>
       </details>
-      <p class="build row-subtitle">Built <time></time></p>
+      <button
+        type="button"
+        class="build flat row-subtitle"
+        title="Get the newest version"
+      >
+        <span>Built <time></time></span>
+      </button>
     </main>
 
     <div class="banner toast hidden" role="status">

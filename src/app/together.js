@@ -2,6 +2,7 @@
 // with someone else. Loaded when it's first used.
 import { controls, dialogs, video } from './dom.js';
 import { session } from './session.js';
+import { sharingSupported } from './invitations.js';
 import { flash, hideMessage, showInfo, showMessage } from './messages.js';
 import { HOST, createHost, joinHost } from '../lib/peer.js';
 import { loadConfiguration } from '../lib/ice.js';
@@ -57,8 +58,7 @@ export async function inviteViewer() {
 }
 
 async function openInvitation() {
-  if (!('captureStream' in video) || !('RTCPeerConnection' in window))
-    throw new Error("This browser can't share videos");
+  if (!sharingSupported) throw new Error("This browser can't share videos");
   let state = await relayState();
   // Asks once; after that there is a button for it next to the link.
   if (state === 'signed-out' && !sharing && (!loadDirectOnly() || relayOnly()))

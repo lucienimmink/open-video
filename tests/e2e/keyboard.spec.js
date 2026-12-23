@@ -67,9 +67,11 @@ test('Z cycles the fit modes', async ({ page }) => {
   await expect.poll(() => stored(page, 'object-fit')).toBe('cover');
 });
 
-test('C toggles subtitles, or says there are none', async ({ page }) => {
+test('C toggles subtitles, and does nothing without them', async ({ page }) => {
   await page.keyboard.press('c');
-  await expect(banner(page)).toContainText('No subtitles');
+  await page.waitForTimeout(300);
+  await expect(banner(page)).toBeHidden();
+  await expect(osd(page)).toBeHidden();
 
   await dropFiles(page, subtitles('native.srt', 'Text'));
   await expect(page.locator('.subtitle-overlay')).toHaveText('Text');
@@ -129,11 +131,21 @@ test('A lists the audio outputs', async ({ page }) => {
 });
 
 test('1 to 4 size the window to the video', async ({ page }) => {
-  // A browser tab can't be resized, so record what the app asks for.
   await page.evaluate(() => {
     window.resizeCalls = [];
     window.resizeTo = (width, height) =>
       window.resizeCalls.push([width, height]);
+  });
+  // A browser tab can't be resized, so the key does nothing.
+  await page.keyboard.press('1');
+  await page.waitForTimeout(300);
+  await expect(osd(page)).toBeHidden();
+  expect(await page.evaluate(() => window.resizeCalls)).toEqual([]);
+  // As the installed app.
+  await page.evaluate(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = query =>
+      query.includes('display-mode') ? { matches: true } : original(query);
   });
   const lastSize = () =>
     page.evaluate(() => {

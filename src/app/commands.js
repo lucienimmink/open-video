@@ -10,7 +10,7 @@ import {
   video,
 } from './dom.js';
 import { session } from './session.js';
-import { flash, report, showWarning } from './messages.js';
+import { flash, report } from './messages.js';
 import { toggleSubtitles as toggleSubtitleTrack } from './playback.js';
 import { setVideoScale } from './page.js';
 import {
@@ -52,10 +52,7 @@ export function togglePlay() {
 
 // Seeks and shows the new position.
 export function seekBy(seconds) {
-  if (session.isLive) {
-    showWarning("Live streams can't be skipped through");
-    return;
-  }
+  if (session.isLive) return; // media keys can still ask
   const { media } = session;
   const duration = media.duration || 0;
   const time = clamp(media.currentTime + seconds, 0, duration);
@@ -109,10 +106,7 @@ export function sizeToVideo(scale) {
 // Playback speed, from 0.25× to 3×; the pitch stays the same. Applies to
 // both engines and carries over to the next video.
 export function setSpeed(speed) {
-  if (session.isLive) {
-    showWarning('Live streams play at normal speed');
-    return;
-  }
+  if (session.isLive) return;
   session.speed = speed;
   applySpeed();
   flash('speed', `Speed ${formatSpeed(speed)}`);
@@ -130,10 +124,7 @@ export function applySpeed() {
 
 export function toggleSubtitles() {
   const visible = toggleSubtitleTrack();
-  if (visible === null) {
-    showWarning('No subtitles: drop a .srt or .vtt file on the video');
-    return;
-  }
+  if (visible === null) return; // there are none
   return visible ? 'subtitles' : 'subtitles-off';
 }
 
@@ -171,9 +162,7 @@ export function enterPictureInPicture() {
 }
 
 export function togglePictureInPicture() {
-  if (!pip.pictureInPictureSupported)
-    showWarning("This browser doesn't support picture-in-picture");
-  else report(pip.togglePictureInPicture(pipOptions));
+  report(pip.togglePictureInPicture(pipOptions));
 }
 
 export function toggleFullscreen() {
@@ -181,15 +170,11 @@ export function toggleFullscreen() {
 }
 
 export function chooseScreen() {
-  if (!screens.screensSupported)
-    showWarning("This browser can't choose a screen; press F for fullscreen");
-  else report(screens.chooseScreen(dialogs.screen));
+  report(screens.chooseScreen(dialogs.screen));
 }
 
 export function chooseAudioOutput() {
-  if (!audioOutput.audioOutputSupported)
-    showWarning("This browser can't choose an audio output");
-  else report(audioOutput.chooseAudioOutput(video, dialogs.audio));
+  report(audioOutput.chooseAudioOutput(video, dialogs.audio));
 }
 
 // --- Setup -----------------------------------------------------------------

@@ -3,6 +3,11 @@ import { showDialog } from './dialog.js';
 
 export const screensSupported = 'getScreenDetails' in window;
 
+// Whether there is another screen to choose. Doesn't need permission.
+export const hasMoreScreens = () => screensSupported && screen.isExtended;
+
+export const fullscreenSupported = document.fullscreenEnabled;
+
 export const toggleFullscreen = () =>
   document.fullscreenElement
     ? document.exitFullscreen()

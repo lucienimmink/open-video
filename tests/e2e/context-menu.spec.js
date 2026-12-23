@@ -79,6 +79,17 @@ test('fit and window size can be chosen', async ({ page }) => {
     window.resizeTo = () => {}; // a browser tab can't be resized
   });
   await openMenu(page);
+  const size = menu(page).getByRole('group', { name: 'Size' });
+  await expect(size).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // As the installed app.
+  await page.evaluate(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = query =>
+      query.includes('display-mode') ? { matches: true } : original(query);
+  });
+  await openMenu(page);
+  await expect(size).toBeVisible();
   const fit = menu(page).getByRole('group', { name: 'Fit' });
   await expect(
     fit.getByRole('menuitemradio', { name: 'Fill window (crop)' }),
@@ -99,6 +110,34 @@ test('fit and window size can be chosen', async ({ page }) => {
   ).toHaveAttribute('aria-checked', 'true');
 });
 
+test('shows only what can be done now', async ({ page }) => {
+  const extended = value =>
+    page.evaluate(isExtended => {
+      Object.defineProperty(screen, 'isExtended', {
+        value: isExtended,
+        configurable: true,
+      });
+    }, value);
+  await dropFiles(
+    page,
+    video('native.mp4', 'a.mp4'),
+    video('native.mp4', 'b.mp4'),
+  );
+  await expect(page).toHaveTitle(/a\.mp4/);
+  await extended(false);
+  await openMenu(page);
+  await expect(menuItem(page, 'Next Video')).toBeVisible();
+  await expect(menuItem(page, 'Previous Video')).toHaveCount(0);
+  await expect(menuItem(page, 'Fullscreen On…')).toHaveCount(0);
+  await menuItem(page, 'Next Video').click();
+  await expect(page).toHaveTitle(/b\.mp4/);
+  await extended(true);
+  await openMenu(page);
+  await expect(menuItem(page, 'Next Video')).toHaveCount(0);
+  await expect(menuItem(page, 'Previous Video')).toBeVisible();
+  await expect(menuItem(page, 'Fullscreen On…')).toBeVisible();
+});
+
 test('shows subtitles only when there are some', async ({ page }) => {
   await openMenu(page);
   const item = menu(page).getByRole('menuitemcheckbox', { name: 'Subtitles' });
@@ -111,6 +150,25 @@ test('shows subtitles only when there are some', async ({ page }) => {
   await expect(item).toHaveAttribute('aria-checked', 'true');
   await item.click();
   await expect(page.locator('.subtitle-overlay')).toBeHidden();
+});
+
+test('the list of shortcuts leaves out the same', async ({ page }) => {
+  const overlay = page.locator('.shortcuts-overlay');
+  const listed = text => overlay.getByText(text, { exact: true });
+  await page.keyboard.press('?');
+  await expect(listed('Play / pause')).toBeVisible();
+  for (const text of [
+    'Next / previous video in the playlist',
+    'Subtitles on / off',
+    'Window size 75% / 100% / 150% / 200%',
+  ])
+    await expect(listed(text)).toBeHidden();
+  await page.keyboard.press('?');
+
+  await dropFiles(page, subtitles('native.srt', 'Text'));
+  await expect(page.locator('.subtitle-overlay')).toHaveText('Text');
+  await page.keyboard.press('?');
+  await expect(listed('Subtitles on / off')).toBeVisible();
 });
 
 test('the control bar and the start screen keep the browser menu', async ({

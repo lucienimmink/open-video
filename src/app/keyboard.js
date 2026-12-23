@@ -2,6 +2,7 @@
 import { shortcutsOverlay, start } from './dom.js';
 import { session } from './session.js';
 import { flash, report } from './messages.js';
+import { available } from './available.js';
 import * as commands from './commands.js';
 import { SEEK_STEP, VOLUME_STEP } from './commands.js';
 import { inviteViewer } from './invitations.js';
@@ -58,7 +59,45 @@ const appActions = {
   a: commands.chooseAudioOutput,
 };
 
+// What a key needs, as named in ./available.js. Without it, the key does
+// nothing and says nothing.
+const KEY_NEEDS = {
+  ArrowLeft: 'seek',
+  ArrowRight: 'seek',
+  '[': 'speed',
+  ']': 'speed',
+  '<': 'speed',
+  '>': 'speed',
+  '=': 'speed',
+  N: 'next',
+  P: 'previous',
+  p: 'pip',
+  u: 'upscaling',
+  c: 'subtitles',
+  t: 'sharing',
+  1: 'size',
+  2: 'size',
+  3: 'size',
+  4: 'size',
+  O: 'folder',
+  f: 'fullscreen',
+  s: 'screens',
+  a: 'audioOutput',
+};
+
+const canUse = key => !KEY_NEEDS[key] || available[KEY_NEEDS[key]]();
+
+// Leaves out what can't be done now.
+function updateList(list) {
+  for (const keys of list.querySelectorAll('[data-when]')) {
+    const hidden = !available[keys.dataset.when]();
+    keys.hidden = hidden;
+    keys.nextElementSibling.hidden = hidden; // what they do
+  }
+}
+
 export const toggleShortcuts = (show = shortcutsOverlay.hidden) => {
+  if (show) updateList(shortcutsOverlay);
   shortcutsOverlay.hidden = !show;
 };
 
@@ -79,7 +118,7 @@ export function handleKeydown(event) {
   }
   if (inFormControl(event.target)) return;
   const action = appActions[event.key] ?? playerAction(event.key);
-  if (!action) return;
+  if (!action || !canUse(event.key)) return;
   event.preventDefault();
   const iconName = action();
   if (typeof iconName === 'string') flash(iconName);
@@ -88,5 +127,9 @@ export function handleKeydown(event) {
 export function setupKeyboard() {
   // The overlay shows a copy of the start screen's list.
   shortcutsOverlay.append(start.shortcuts.cloneNode(true));
+  updateList(start.shortcuts);
+  start.shortcuts
+    .closest('details')
+    .addEventListener('toggle', () => updateList(start.shortcuts));
   window.addEventListener('keydown', handleKeydown);
 }

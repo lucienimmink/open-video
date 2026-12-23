@@ -56,6 +56,25 @@ test.describe('with the service worker', () => {
     await expect(page.locator('body')).toHaveClass(/idle/);
   });
 
+  test('the build line gets the newest version and reloads', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await ready(page);
+    const build = page.getByRole('button', { name: /^Built/ });
+    await Promise.all([page.waitForEvent('load'), build.click()]);
+    await expect(build).toBeEnabled();
+
+    // Playwright's offline mode doesn't stop the check for a new worker.
+    await page.evaluate(() => {
+      ServiceWorkerRegistration.prototype.update = () =>
+        Promise.reject(new TypeError('Failed to fetch'));
+    });
+    await build.click();
+    await expect(page.locator('.banner-text')).toContainText('Are you online?');
+    await expect(build).toBeEnabled();
+  });
+
   test('plays a video shared from another app', async ({ page }) => {
     await page.goto('/');
     await ready(page);

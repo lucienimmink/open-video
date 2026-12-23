@@ -276,6 +276,7 @@ body:not(.idle) .start {
 }
 .build {
   margin: 24px 0 0;
+  font-weight: normal;
 }
 .actions {
   display: flex;

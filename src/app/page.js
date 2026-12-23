@@ -34,6 +34,14 @@ function resizeToVideo() {
   );
 }
 
+// Only the installed app's own window can be resized, on a computer.
+export const canResizeWindow = () =>
+  !document.fullscreenElement &&
+  matchMedia('(pointer: fine)').matches &&
+  matchMedia(
+    '(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)',
+  ).matches;
+
 export const getVideoScale = () => videoScale;
 
 // Sizes the window to the video at a scale (0.75, 1, 1.5, 2...).

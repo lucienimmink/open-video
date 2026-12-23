@@ -19,7 +19,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video. The right-click menu makes them bigger or smaller (50% to 300%) and puts a dark background behind them; both are remembered.
 - **Playback speed**: from 0.25× to 3× with [ and ] (or < and >), = for normal speed, or the Speed row in the right-click menu. The pitch stays the same, also for files played with WebCodecs, whose audio is time-stretched in the app. The speed carries over to the next video until the app is closed.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
-- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action and its shortcut.
+- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action you can take at that moment, and its shortcut.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
@@ -38,6 +38,8 @@ Play videos from your computer or the web in a browser, and watch them together 
 ![The start screen in dark mode](docs/screenshots/start-dark.png)
 
 ### Keyboard shortcuts
+
+The lists in the app, like the right-click menu, only show what you can do at that moment: no speed for a live stream, for example, and window sizes only in the installed app.
 
 | Key               | Action                                                      |
 | ----------------- | ----------------------------------------------------------- |
@@ -68,7 +70,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 
 ![The keyboard shortcuts overlay (?) over a paused video](docs/screenshots/shortcuts.png)
 
-![The right-click menu over a paused video: playback, playlist, fit and window size, fullscreen and opening files, each with its shortcut](docs/screenshots/context-menu.png)
+![The right-click menu over a paused video: playback, playlist, fit and upscaling, fullscreen and opening files, each with its shortcut](docs/screenshots/context-menu.png)
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
@@ -93,7 +95,7 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **A lost connection** is made again by itself, for a minute and a half.
 - **The video goes from your browser to theirs** (WebRTC, encrypted) and isn't stored anywhere. It's compressed again on the way, and takes up to 8 Mbit/s of your upload for one viewer, and 12 Mbit/s for all of them together.
 - **The browsers find each other** through a small mailbox on the site's server, with messages it can't read: the key is the part of the link after the `#`, which isn't sent to the server. Cloudflare's STUN server tells each browser its address on the internet. You and your viewers can find out each other's IP address.
-- **Use the same version** on both sides: the bottom of the start screen shows when the app was built. Reload the page to get the newest version.
+- **Use the same version** on both sides: the bottom of the start screen shows when the app was built. Click that line to get the newest version.
 - **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video can then go through a relay server (TURN), if the site has one and you sign in when you share. Without an account, choose Skip: then only direct connections work. Your viewers don't need an account. See [Relay server](#relay-server-turn). The relay server can't see the video, which is encrypted between the browsers. It gets at most 5 Mbit/s per viewer, about 5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
 - **Sharing needs Chrome or Edge.** Watching along hasn't been tested in Firefox and Safari yet. Video from another site can only be shared if that site allows it (CORS).
 
@@ -216,6 +218,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/keyboard.js`           | Keyboard shortcuts and the shortcut overlay                                                  |
 | `src/app/mouse.js`              | Mouse input on the video: click, double-click, wheel for volume                              |
 | `src/app/context-menu.js`       | The right-click menu on the video                                                            |
+| `src/app/available.js`          | What can be done now, for that menu and the keyboard shortcuts                               |
 | `src/app/media-keys.js`         | Media keys and OS media controls                                                             |
 | `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                         |
 | `src/app/launch.js`             | Launches of the installed app: file handlers, app shortcuts, and invitation links            |
@@ -231,6 +234,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/lib/ice.js`                | Gets the STUN and TURN servers that help browsers connect                                    |
 | `src/lib/account.js`            | Signing in to use the relay server                                                           |
 | `src/lib/streams.js`            | Web addresses, HLS and the AceStream engine                                                  |
+| `src/lib/update.js`             | Gets the newest version of the app                                                           |
 | `netlify/`                      | Netlify Functions: the mailbox for those messages, the STUN and TURN servers, and signing in |
 | `src/app/stats.js`              | Debug info panel                                                                             |
 | `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                          |

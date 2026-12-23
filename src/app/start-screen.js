@@ -1,8 +1,9 @@
 // The start screen, with the recently played files.
 import { start } from './dom.js';
 import { session } from './session.js';
-import { report, showMessage } from './messages.js';
+import { report, showInfo, showMessage } from './messages.js';
 import { playSources } from './playback.js';
+import { updateApp } from '../lib/update.js';
 import { forgetFile, recentFiles } from '../lib/storage.js';
 import { icon } from '../lib/icons.js';
 import { formatMoment, formatTime } from '../lib/format.js';
@@ -86,8 +87,20 @@ function showBuildTime() {
   start.buildTime.textContent = formatMoment(new Date(__BUILD_TIME__));
 }
 
+async function update() {
+  start.build.disabled = true;
+  showInfo('Getting the newest version…');
+  try {
+    await updateApp();
+  } catch {
+    showMessage("Can't get the newest version. Are you online?");
+    start.build.disabled = false;
+  }
+}
+
 export function setupStartScreen() {
   showBuildTime();
+  start.build.addEventListener('click', update);
   session.on('load', hideStart);
   session.on('stop', showStart);
   renderRecent();

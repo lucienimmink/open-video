@@ -29,7 +29,8 @@ const CHECK_FRAMES = 60;
 // Larger videos would need too much time, and over 300 MB of textures.
 const MAX_NEURAL_PIXELS = 1920 * 1088;
 
-const supported = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+export const upscalingSupported =
+  'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 
 let mode = loadUpscaling();
 // What was asked for last: `mode` falls back when that doesn't work here.
@@ -103,7 +104,7 @@ async function start() {
 
 // Loads what a mode needs. Resolves to the mode that works.
 async function load(wanted) {
-  if (!supported) return 'standard';
+  if (!upscalingSupported) return 'standard';
   const { Upscaler } = await import('../lib/upscaler.js');
   upscaler ??= Upscaler.create(canvas);
   if (!upscaler) return 'standard';
@@ -129,7 +130,7 @@ async function fetchWeights() {
 }
 
 function stop() {
-  if (supported) video.cancelVideoFrameCallback(frameRequest);
+  if (upscalingSupported) video.cancelVideoFrameCallback(frameRequest);
   resizeObserver?.disconnect();
   canvas.hidden = true;
   upscaler?.releaseNetwork();

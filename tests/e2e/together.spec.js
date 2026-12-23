@@ -135,6 +135,11 @@ test('the viewer sees what plays, and only their own controls', async ({
   await expect(viewer.locator('.control-seek')).toBeHidden();
   await dropFiles(page, video('native.mp4', 'Episode 2.mp4'));
   await expect(viewer.locator('.control-watching')).toHaveText('Episode 2.mp4');
+  await viewer.keyboard.press('?');
+  const shortcuts = viewer.locator('.shortcuts-overlay');
+  await expect(shortcuts.getByText('Picture-in-picture')).toBeVisible();
+  await expect(shortcuts.getByText('Play / pause')).toBeHidden();
+  await expect(shortcuts.getByText('Watch together')).toBeHidden();
 });
 
 test('the viewer sees when it is paused, and how far it is', async ({
