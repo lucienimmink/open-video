@@ -360,7 +360,8 @@ function stopWebCodecs() {
 function forwardMediaEvents(target) {
   for (const type of MEDIA_EVENTS) {
     target.addEventListener(type, event => {
-      if (event.target === session.media) session.emit(type);
+      // Someone else's video, when watching along, isn't in the session.
+      if (session.file && event.target === session.media) session.emit(type);
     });
   }
 }

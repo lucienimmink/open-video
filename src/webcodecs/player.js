@@ -18,6 +18,7 @@ import {
   Input,
   UrlSource,
 } from 'mediabunny';
+import { nextFrame, wait } from './ticker.js';
 import { TimeStretcher } from './time-stretch.js';
 import { isStream } from '../lib/streams.js';
 
@@ -292,7 +293,7 @@ export class WebCodecsPlayer extends EventTarget {
   #audioIterator = null;
   #audioNodes = new Set();
   #generation = 0;
-  #frameRequest = 0;
+  #cancelFrame = () => {};
   #lastTimeupdate = 0;
   #destroyed = false;
   #framesDrawn = 0;
@@ -420,7 +421,7 @@ export class WebCodecsPlayer extends EventTarget {
     this.#contextStart = this.#audioContext.currentTime;
     this.#playing = true;
     this.#startAudio();
-    this.#frameRequest = requestAnimationFrame(this.#render);
+    this.#cancelFrame = nextFrame(this.#render);
     this.#emit('play');
   }
 
@@ -430,7 +431,7 @@ export class WebCodecsPlayer extends EventTarget {
     this.#playing = false;
     this.#stalled = false;
     this.#outdated = this.#live;
-    cancelAnimationFrame(this.#frameRequest);
+    this.#cancelFrame();
     this.#stopAudio();
     this.#audioContext.suspend();
     this.#emit('pause');
@@ -595,7 +596,7 @@ export class WebCodecsPlayer extends EventTarget {
       this.#emit('ended');
       return;
     }
-    this.#frameRequest = requestAnimationFrame(this.#render);
+    this.#cancelFrame = nextFrame(this.#render);
   };
 
   // Decodes audio from the current position and schedules it, stretched to
@@ -634,7 +635,7 @@ export class WebCodecsPlayer extends EventTarget {
           outputTime - (this.#audioContext.currentTime - contextStart) >
             AUDIO_LOOKAHEAD
         ) {
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await wait(100);
         }
       }
     } catch (error) {

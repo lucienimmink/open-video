@@ -537,6 +537,8 @@ body:not(.idle):not(.pointer-active):not(.paused) {
   opacity: 0;
   transition: opacity 0.3s ease-in-out;
 }
+.watching .start,
+.watching .controls,
 .idle .controls {
   display: none;
 }
