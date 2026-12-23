@@ -1,7 +1,7 @@
 // The website about the player, at /site/.
 import { expect, openApp, test } from './helpers.js';
 
-const TITLE = /how it works and how to install it/;
+const TITLE = /free video player in your browser \(MKV/;
 
 test('the start screen links to the website, and back', async ({ page }) => {
   await openApp(page);

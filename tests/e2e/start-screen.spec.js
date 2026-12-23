@@ -10,7 +10,9 @@ import {
 test.beforeEach(({ page }) => openApp(page));
 
 test('shows the start screen', async ({ page }) => {
-  await expect(page).toHaveTitle('Open Video – play videos in your browser');
+  await expect(page).toHaveTitle(
+    'Open Video – free video player in your browser',
+  );
   await expect(page.getByRole('heading', { name: 'Open Video' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open video' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open folder' })).toBeVisible();
