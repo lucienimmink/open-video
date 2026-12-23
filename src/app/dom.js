@@ -29,6 +29,8 @@ export const start = {
 export const controls = {
   root: $('.controls'),
   seek: $('.control-seek'),
+  buffer: $('.control-buffer'),
+  bufferLabel: $('.control-buffer-label'),
   elapsed: $('.control-elapsed'),
   duration: $('.control-duration'),
   volume: $('.control-volume-slider'),

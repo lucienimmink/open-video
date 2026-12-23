@@ -6,6 +6,7 @@
 const ACE_ENGINE = 'http://127.0.0.1:6878';
 const ACE_ID = /^(?:acestream:\/\/)?([0-9a-f]{40})\/?$/i;
 const ACE_TIMEOUT = 20_000;
+const ACE_STATUS_TIMEOUT = 3000;
 
 export const isStream = source => typeof source?.url === 'string';
 
@@ -77,8 +78,39 @@ export async function resolveStream(stream, signal) {
   }
   if (result.error || !result.response?.playback_url)
     throw new Error(result.error || 'AceStream could not find it');
-  const { playback_url: playUrl, command_url: commandUrl } = result.response;
-  return { ...stream, playUrl, commandUrl };
+  const {
+    playback_url: playUrl,
+    command_url: commandUrl,
+    stat_url: statUrl,
+  } = result.response;
+  return { ...stream, playUrl, commandUrl, statUrl };
+}
+
+// How the AceStream engine's download goes, like "40% · 2 peers · 1.2 MB/s".
+// Empty for other streams, and when the engine doesn't say.
+export async function streamProgress(stream) {
+  if (!stream?.statUrl) return '';
+  try {
+    const response = await fetch(stream.statUrl, {
+      signal: AbortSignal.timeout(ACE_STATUS_TIMEOUT),
+    });
+    return describeProgress((await response.json()).response);
+  } catch {
+    return '';
+  }
+}
+
+// `speed_down` is in kB/s; `progress` only counts while prebuffering.
+export function describeProgress(status) {
+  if (!Number.isFinite(status?.peers)) return '';
+  const { peers, progress, speed_down: speed = 0 } = status;
+  return [
+    status.status === 'prebuf' && `${progress ?? 0}%`,
+    peers === 1 ? '1 peer' : `${peers} peers`,
+    speed >= 1000 ? `${(speed / 1000).toFixed(1)} MB/s` : `${speed} kB/s`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 // Tells the AceStream engine to stop downloading.

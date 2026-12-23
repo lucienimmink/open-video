@@ -5,6 +5,7 @@ import { session } from './session.js';
 import {
   flash,
   hideMessage,
+  isShowing,
   showInfo,
   showMessage,
   showWarning,
@@ -20,6 +21,7 @@ import {
   isStream,
   releaseStream,
   resolveStream,
+  streamProgress,
 } from '../lib/streams.js';
 import { moved, shuffled } from '../lib/playlist-order.js';
 import { loadWebCodecs, webCodecsSupported } from '../webcodecs/index.js';
@@ -45,6 +47,7 @@ const RESUME_BEFORE_END = 10;
 const RECONNECT_INTERVAL = 60_000;
 // Buffering shorter than this isn't worth a message.
 const BUFFERING_DELAY = 500;
+const PROGRESS_INTERVAL = 1000;
 const collator = new Intl.Collator(undefined, { numeric: true });
 
 let objectUrl = null;
@@ -55,8 +58,9 @@ let lastRetry = 0;
 // Aborts opening the current video, when another one is opened.
 let opening = new AbortController();
 let bufferingTimer = null;
-// Whether the banner says that a stream is opening or buffering.
-let statusShown = false;
+// What the banner says while a stream is opening or buffering.
+let statusText = null;
+let progressTimer = null;
 
 function toFile(source, signal) {
   if (isStream(source)) return resolveStream(source, signal);
@@ -442,15 +446,30 @@ function onEnded() {
 
 // --- Stream status -------------------------------------------------------
 
+// Shows `text`, followed by how the download goes if that is known.
 function showStatus(text) {
-  statusShown = true;
+  clearTimeout(progressTimer);
+  statusText = text;
   showInfo(text);
+  if (session.file?.statUrl) updateProgress(text, session.file);
+}
+
+async function updateProgress(text, file) {
+  const shown = statusText;
+  const progress = await streamProgress(file);
+  // Not over another message, or after this one was closed.
+  if (statusText !== shown || !isShowing(shown) || !session.isCurrent(file))
+    return;
+  statusText = progress ? `${text} ${progress}` : text;
+  if (statusText !== shown) showInfo(statusText);
+  progressTimer = setTimeout(updateProgress, PROGRESS_INTERVAL, text, file);
 }
 
 function clearStatus() {
   clearTimeout(bufferingTimer);
-  if (statusShown) hideMessage();
-  statusShown = false;
+  clearTimeout(progressTimer);
+  if (statusText !== null && isShowing(statusText)) hideMessage();
+  statusText = null;
 }
 
 function onWaiting() {

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isHls, isStream, parseStream } from '../../src/lib/streams.js';
+import {
+  describeProgress,
+  isHls,
+  isStream,
+  parseStream,
+} from '../../src/lib/streams.js';
 
 const ORIGIN = 'https://player.example';
 const ID = '0123456789abcdef0123456789abcdef01234567';
@@ -49,4 +54,18 @@ test('streams are told apart from files, and HLS from other videos', () => {
   assert.ok(!isStream(null));
   assert.ok(isHls({ playUrl: 'https://example.com/a.m3u8?token=1' }));
   assert.ok(!isHls({ playUrl: 'https://example.com/a.mp4?from=b.m3u8' }));
+});
+
+test('describes the download of the AceStream engine', () => {
+  const prebuffering = { status: 'prebuf', progress: 40, peers: 1 };
+  assert.equal(
+    describeProgress({ ...prebuffering, speed_down: 935 }),
+    '40% · 1 peer · 935 kB/s',
+  );
+  assert.equal(
+    describeProgress({ status: 'dl', peers: 2, speed_down: 1216 }),
+    '2 peers · 1.2 MB/s',
+  );
+  assert.equal(describeProgress(undefined), '');
+  assert.equal(describeProgress({ status: 'idle' }), '');
 });

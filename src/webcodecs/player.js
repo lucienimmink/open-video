@@ -31,6 +31,8 @@ const AUDIO_LOOKAHEAD = 1;
 // gaps are filled with silence.
 const AUDIO_GAP = 0.02;
 const TIMEUPDATE_INTERVAL = 250;
+// How often to look how much of a live stream is ready.
+const BUFFER_INTERVAL = 1000;
 // Streams wait for data when the next frame is this late, in seconds.
 const STALL_AFTER = 0.5;
 // Live streams start this many playlist refreshes behind the newest video,
@@ -189,12 +191,17 @@ export async function describeFile(file) {
   }
 }
 
+// How far behind the newest video a live stream plays, in seconds. With that
+// much ready to play, its buffer is full.
+const liveDelay = async track =>
+  LIVE_DELAY * ((await track.getLiveRefreshInterval()) ?? 0);
+
 // Where to start in a live stream: a little before its newest video.
 async function liveStart(track) {
-  const interval = (await track.getLiveRefreshInterval()) ?? 0;
+  const delay = await liveDelay(track);
   const newest = await track.computeDuration({ skipLiveWait: true });
   const oldest = await track.getFirstTimestamp();
-  return Math.max(oldest, newest - LIVE_DELAY * interval);
+  return Math.max(oldest, newest - delay);
 }
 
 export class WebCodecsPlayer extends EventTarget {
@@ -227,6 +234,7 @@ export class WebCodecsPlayer extends EventTarget {
         start,
         end: live ? Infinity : await input.computeDuration(tracks),
         live,
+        fullBuffer: live ? await liveDelay(videoTrack) : 0,
         waits: isStream(file),
         width: await videoTrack.getDisplayWidth(),
         height: await videoTrack.getDisplayHeight(),
@@ -261,6 +269,10 @@ export class WebCodecsPlayer extends EventTarget {
   #start;
   #end;
   #live;
+  // Live: the end of the video that is ready, and how much makes a full buffer.
+  #newest;
+  #fullBuffer;
+  #lastBufferCheck = 0;
   // Whether to wait for late data (streams) instead of playing on without.
   #waits;
   #stalled = false;
@@ -290,12 +302,14 @@ export class WebCodecsPlayer extends EventTarget {
     input,
     videoTrack,
     audioTrack,
-    { start, end, live, waits, width, height },
+    { start, end, live, fullBuffer, waits, width, height },
   ) {
     super();
     this.#input = input;
     this.#videoTrack = videoTrack;
     this.#live = live;
+    this.#fullBuffer = fullBuffer;
+    this.#newest = start;
     this.#waits = waits;
     this.#start = start;
     this.#end = end;
@@ -336,6 +350,15 @@ export class WebCodecsPlayer extends EventTarget {
   get stats() {
     return { framesDrawn: this.#framesDrawn, framesLate: this.#framesLate };
   }
+  // Seconds of a live stream that are ready to play next, and how many there
+  // are when all is well. Null for other videos.
+  get buffer() {
+    if (!this.#live) return null;
+    return {
+      ahead: Math.max(0, this.#newest - this.#mediaTime()),
+      full: this.#fullBuffer,
+    };
+  }
   get hasAudio() {
     return Boolean(this.#audioSink);
   }
@@ -371,7 +394,7 @@ export class WebCodecsPlayer extends EventTarget {
 
   // Draws the first frame and announces the metadata.
   async load() {
-    await this.#startVideo();
+    await Promise.all([this.#startVideo(), this.#checkBuffer()]);
     this.#emit('loadedmetadata');
   }
 
@@ -439,6 +462,20 @@ export class WebCodecsPlayer extends EventTarget {
     if (!this.#playing || this.#stalled) return this.#position;
     const elapsed = this.#audioContext.currentTime - this.#contextStart;
     return Math.min(this.#position + elapsed * this.#rate, this.#end);
+  }
+
+  // Reads the playlist (again, when it's due), not the video itself.
+  async #checkBuffer() {
+    if (!this.#live) return;
+    this.#lastBufferCheck = performance.now();
+    try {
+      const newest = await this.#videoTrack.getDurationFromMetadata({
+        skipLiveWait: true,
+      });
+      if (newest !== null) this.#newest = newest;
+    } catch {
+      // Playback reports it, if it needs what couldn't be read.
+    }
   }
 
   // Stops the clock until more of the stream arrives (#continue).
@@ -537,6 +574,7 @@ export class WebCodecsPlayer extends EventTarget {
       this.#queueNextFrame(this.#generation);
     }
     const now = performance.now();
+    if (now - this.#lastBufferCheck >= BUFFER_INTERVAL) this.#checkBuffer();
     if (now - this.#lastTimeupdate >= TIMEUPDATE_INTERVAL) {
       this.#lastTimeupdate = now;
       this.#emit('timeupdate');

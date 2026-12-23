@@ -9,6 +9,8 @@ import { clamp, formatTime } from '../lib/format.js';
 import { pictureInPictureSupported } from '../lib/pip.js';
 
 const HIDE_DELAY = 2500;
+// A live stream with fewer seconds than this ready may stop soon.
+const LOW_BUFFER = 2;
 
 let draggingSeekBar = false;
 let hideTimer = null;
@@ -65,6 +67,18 @@ function updateTimeline() {
     draggingSeekBar ? seek.valueAsNumber : media.currentTime,
   );
   controls.duration.textContent = live ? 'Live' : formatTime(duration);
+  updateBuffer();
+}
+
+// Live streams show how much is ready to play in place of the position.
+function updateBuffer() {
+  const { buffer } = session;
+  controls.buffer.hidden = !buffer;
+  if (!buffer) return;
+  const seconds = Math.floor(buffer.ahead);
+  setProgress(controls.buffer, buffer.ahead / buffer.full);
+  controls.buffer.classList.toggle('low', buffer.ahead < LOW_BUFFER);
+  controls.bufferLabel.textContent = `${seconds} s buffered`;
 }
 
 function updateToggles() {

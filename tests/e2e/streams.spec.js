@@ -147,6 +147,9 @@ test('plays a live stream: no position, seeking or speed', async ({ page }) => {
   await waitForElapsed(page, 2);
   await expect(page.locator('.control-duration')).toHaveText('Live');
   await expect(page.locator('.control-seek')).toBeHidden();
+  await expect(page.locator('.control-buffer-label')).toHaveText(
+    /^[1-3] s buffered$/,
+  );
   await page.keyboard.press('ArrowRight');
   await expect(banner(page)).toHaveText(/can't be skipped/);
   await page.keyboard.press(']');
@@ -161,9 +164,14 @@ test('a live stream waits when it runs out, and plays on', async ({ page }) => {
   await openApp(page);
   await openUrl(page, `${SITE}/live.m3u8`);
   await expect(banner(page)).toHaveText('Buffering…', { timeout: 15_000 });
+  await expect(page.locator('.control-buffer')).toHaveClass(/low/);
+  await expect(page.locator('.control-buffer-label')).toHaveText(
+    '0 s buffered',
+  );
   const stuckAt = await elapsed(page);
   limit = 10;
   await expect(banner(page)).toHaveCount(0);
+  await expect(page.locator('.control-buffer')).not.toHaveClass(/low/);
   await waitForElapsed(page, stuckAt + 2);
 });
 
@@ -263,12 +271,16 @@ async function serveAce(page, stopped = []) {
             response: {
               playback_url: `${ACE}/ace/m/1/live.m3u8`,
               command_url: `${ACE}/ace/cmd/1`,
+              stat_url: `${ACE}/ace/stat/1`,
             },
             error: null,
           }
         : { response: null, error: 'failed to load content' },
     });
   });
+  await page.route(`${ACE}/ace/stat/**`, route =>
+    route.fulfill({ headers: CORS, json: { response: null } }),
+  );
   await page.route(`${ACE}/ace/cmd/**`, route => {
     stopped.push(route.request().url());
     return route.fulfill({ headers: CORS, json: { response: 'ok' } });
@@ -290,6 +302,34 @@ test('plays an AceStream link, and stops it for the next video', async ({
   await page.keyboard.press('Enter');
   await waitForPlayback(page);
   expect(stopped).toEqual([`${ACE}/ace/cmd/1?method=stop`]);
+});
+
+test('shows how AceStream prebuffers', async ({ page }) => {
+  await serveAce(page);
+  let ready = false;
+  await page.route(`${ACE}/ace/m/1/live.m3u8`, async route => {
+    while (!ready) await new Promise(resolve => setTimeout(resolve, 100));
+    await route.fallback();
+  });
+  let progress = 20;
+  await page.route(`${ACE}/ace/stat/1`, route =>
+    route.fulfill({
+      headers: CORS,
+      json: {
+        response: { status: 'prebuf', progress, peers: 2, speed_down: 1200 },
+      },
+    }),
+  );
+  await openApp(page);
+  await openUrl(page, ACE_ID);
+  await expect(banner(page)).toHaveText(
+    'Opening AceStream 01234567… 20% · 2 peers · 1.2 MB/s',
+  );
+  progress = 80;
+  await expect(banner(page)).toHaveText(/80% · 2 peers/);
+  ready = true;
+  await waitForElapsed(page, 1);
+  await expect(banner(page)).not.toHaveText(/peers/);
 });
 
 test('explains AceStream errors', async ({ page }) => {

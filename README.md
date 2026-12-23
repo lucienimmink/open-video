@@ -75,6 +75,7 @@ Not everything in these containers will play. WebCodecs uses the same video deco
 Open URL (W) takes the `https://` address of a video or an HLS playlist (`.m3u8`), live or on demand, or an AceStream link (`acestream://` and an ID, or only the ID).
 
 - **Live streams** can be paused, and continue at the newest video. They can't be skipped through or sped up. When data arrives too late, the app waits for it.
+- **Buffer**: for a live stream, the control bar shows how many seconds are ready to play in place of the position, in yellow when it's about to run out. While an AceStream link opens or buffers, a message shows its number of peers and download speed.
 - **AceStream** is peer-to-peer, which a web page can't do. Install and start the [AceStream](https://www.acestream.org) engine on the same computer; the app plays what it serves on port 6878. The browser may ask whether the site can reach apps on this device: allow it. Opening can take a minute, while the engine finds peers.
 - **Not every site works.** HLS, and formats that need WebCodecs, only play from sites that let other sites read their videos (CORS). Other videos play without that, but without enhanced upscaling.
 - HLS plays in the best quality offered; it doesn't switch to a lower one on a slow connection. Encrypted (DRM) streams, RTSP, RTMP and magnet links aren't supported.

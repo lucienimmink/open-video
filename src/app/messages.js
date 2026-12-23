@@ -17,6 +17,9 @@ export function showMessage(text, { tone = 'error', timeout = 0 } = {}) {
 
 export const hideMessage = () => banner.root.classList.add('hidden');
 
+export const isShowing = text =>
+  !banner.root.classList.contains('hidden') && banner.text.textContent === text;
+
 export const showWarning = text =>
   showMessage(text, { tone: 'warning', timeout: 5000 });
 

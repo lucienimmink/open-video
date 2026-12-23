@@ -37,6 +37,15 @@ class Session extends EventTarget {
     return this.media.duration === Infinity;
   }
 
+  // How much of a live stream is ready to play, in seconds: { ahead, full }.
+  get buffer() {
+    if (!this.isLive) return null;
+    if (this.usesWebCodecs) return this.media.buffer;
+    const { buffered, currentTime } = video;
+    const end = buffered.length ? buffered.end(buffered.length - 1) : 0;
+    return { ahead: Math.max(0, end - currentTime), full: 10 };
+  }
+
   get hasPrevious() {
     return this.index > 0;
   }

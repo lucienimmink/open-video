@@ -577,9 +577,35 @@ body:not(.idle):not(.pointer-active):not(.paused) {
   }
 }
 
-/* Live streams have no position; the space stays, to keep the layout. */
-.controls.live .control-seek {
-  visibility: hidden;
+/* Live streams have no position: how much is buffered shows in its place. */
+.controls.live .control-seek,
+.control-buffer[hidden] {
+  display: none;
+}
+.control-buffer {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 80px;
+  margin: 0 6px;
+}
+.control-buffer-level {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--buffer-color, var(--accent-bg)) calc(var(--progress, 0) * 100%),
+    rgb(255 255 255 / 20%) 0
+  );
+}
+.control-buffer.low {
+  --buffer-color: #e5a50a;
+}
+.control-buffer-label {
+  font-size: 0.9em;
+  white-space: nowrap;
 }
 
 /* Scale (slider) */

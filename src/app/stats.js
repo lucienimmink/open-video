@@ -101,6 +101,8 @@ function playbackRows() {
     'Position',
     `${formatTime(media.currentTime)} / ${session.isLive ? 'live' : formatTime(media.duration || 0)}${media.paused ? ' (paused)' : ''}`,
   ]);
+  const { buffer } = session;
+  if (buffer) rows.push(['Buffer', `${buffer.ahead.toFixed(1)} s`]);
   rows.push([
     'Output',
     `${innerWidth}×${innerHeight} @${devicePixelRatio}x · ${video.style.objectFit} · volume ${formatPercent(video.volume)}${video.muted ? ' (muted)' : ''}`,
