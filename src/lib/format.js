@@ -11,6 +11,19 @@ export function formatTime(seconds) {
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
+// A moment in the local time zone, which is named, so people in different
+// ones can compare: "23 Dec 2026, 21:05 CET".
+export const formatMoment = (date, locale, timeZone) =>
+  new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZoneName: 'short',
+    timeZone,
+  }).format(date);
+
 export function formatBitrate(bitsPerSecond) {
   if (!bitsPerSecond) return '–';
   return bitsPerSecond >= 1e6

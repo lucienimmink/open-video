@@ -58,6 +58,8 @@ const mailbox = () => {
 };
 
 export default {
+  // Shown on the start screen, to tell which version someone has.
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   build: {
     // The WebAssembly decoders (AC-3 ~1.2 MB, HEVC ~1.6 MB) are one chunk
     // each by design, loaded only for files that need them.

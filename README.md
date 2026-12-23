@@ -91,6 +91,7 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **A lost connection** is made again by itself, for a minute and a half.
 - **The video goes from your browser to theirs** (WebRTC, encrypted) and isn't stored anywhere. It's compressed again on the way, and takes up to 8 Mbit/s of your upload for one viewer, and 12 Mbit/s for all of them together.
 - **The browsers find each other** through a small mailbox on the site's server, with messages it can't read: the key is the part of the link after the `#`, which isn't sent to the server. Cloudflare's STUN server tells each browser its address on the internet. You and your viewers can find out each other's IP address.
+- **Use the same version** on both sides: the bottom of the start screen shows when the app was built. Reload the page to get the newest version.
 - **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. There is no relay server (TURN) to get around that.
 - **Sharing needs Chrome or Edge.** Video from another site can only be shared if that site allows it (CORS).
 

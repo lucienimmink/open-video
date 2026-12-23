@@ -65,3 +65,13 @@ test('the banner can be closed', async ({ page }) => {
   await page.locator('.banner-close').click();
   await expect(banner(page)).toHaveCount(0);
 });
+
+test('shows when the app was built', async ({ page }) => {
+  await openApp(page);
+  const time = page.locator('.build time');
+  await expect(time).toBeVisible();
+  await expect(time).toHaveText(/\d{2}:\d{2}/);
+  const age = Date.now() - Date.parse(await time.getAttribute('datetime'));
+  expect(age).toBeGreaterThan(0);
+  expect(age).toBeLessThan(60 * 60_000);
+});

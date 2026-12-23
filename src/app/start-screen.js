@@ -5,7 +5,7 @@ import { report, showMessage } from './messages.js';
 import { playSources } from './playback.js';
 import { forgetFile, recentFiles } from '../lib/storage.js';
 import { icon } from '../lib/icons.js';
-import { formatTime } from '../lib/format.js';
+import { formatMoment, formatTime } from '../lib/format.js';
 import { isStream } from '../lib/streams.js';
 
 // The title in index.html, also for search engines.
@@ -80,7 +80,14 @@ const hasPermission = async handle =>
   (await handle.queryPermission()) === 'granted' ||
   (await handle.requestPermission()) === 'granted';
 
+// The app has no version number: when it was built tells versions apart.
+function showBuildTime() {
+  start.buildTime.dateTime = __BUILD_TIME__; // from vite.config.js
+  start.buildTime.textContent = formatMoment(new Date(__BUILD_TIME__));
+}
+
 export function setupStartScreen() {
+  showBuildTime();
   session.on('load', hideStart);
   session.on('stop', showStart);
   renderRecent();

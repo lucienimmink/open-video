@@ -274,6 +274,9 @@ body:not(.idle) .start {
 .start .description {
   margin: 0;
 }
+.build {
+  margin: 24px 0 0;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;

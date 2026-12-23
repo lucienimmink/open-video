@@ -24,6 +24,7 @@ export const start = {
   recent: $('.recent'),
   recentList: $('.recent-list'),
   shortcuts: $('.shortcuts dl'),
+  buildTime: $('.build time'),
 };
 
 export const controls = {

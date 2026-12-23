@@ -6,6 +6,7 @@ import {
   formatBytes,
   formatPercent,
   formatTime,
+  formatMoment,
 } from '../../src/lib/format.js';
 
 test('clamp', () => {
@@ -39,4 +40,11 @@ test('formatPercent', () => {
   assert.equal(formatPercent(0), '0%');
   assert.equal(formatPercent(0.95), '95%');
   assert.equal(formatPercent(1), '100%');
+});
+
+test('formatMoment: in a time zone, which it names', () => {
+  const date = new Date('2026-12-23T20:05:00Z');
+  const inAmsterdam = formatMoment(date, 'en-GB', 'Europe/Amsterdam');
+  assert.match(inAmsterdam, /^23 Dec 2026, 21:05 (CET|GMT\+1)$/);
+  assert.match(formatMoment(date, 'en-GB', 'UTC'), /20:05 UTC$/);
 });
