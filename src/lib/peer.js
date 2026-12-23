@@ -20,7 +20,7 @@ const MAX_VIEWERS = 4;
 const MAX_VIDEO_BITRATE = 8_000_000;
 const MAX_TOTAL_BITRATE = 12_000_000;
 // For one viewer through the relay server (TURN), which counts all traffic.
-const MAX_RELAY_BITRATE = 2_500_000;
+const MAX_RELAY_BITRATE = 5_000_000;
 // WebRTC starts at 0.3 Mbit/s, with a blurred picture, and takes over ten
 // seconds to work its way up. From here it's sharp at once; on a slower
 // connection it goes down within a second or so.
