@@ -152,3 +152,15 @@ test('divides languages without spaces between words', () => {
   assert.equal(parts.length, 2);
   assert.equal(parts.map(part => part.text).join(''), text);
 });
+
+test('stays long enough to read, but not into the next one', () => {
+  const quick = (text, start) => ({
+    text: ` ${text}`,
+    start,
+    end: start + 0.4,
+  });
+  const long = 'A sentence of about sixty characters, said much too quickly.';
+  assert.ok(wordsToCues([quick(long, 1)], [])[0].end > 3.5);
+  const [first, second] = wordsToCues([quick(long, 1), quick('Yes.', 3)], []);
+  assert.ok(first.end > 2.5 && first.end <= second.start);
+});

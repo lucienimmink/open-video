@@ -17,6 +17,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
 - **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video. The right-click menu makes them bigger or smaller (50% to 300%) and puts a dark background behind them; both are remembered.
+- **Make subtitles** from what is said in a video, translated if you like, with Make Subtitles… in the right-click menu. It happens on your own device. See [Making subtitles](#making-subtitles).
 - **Playback speed**: from 0.25× to 3× with [ and ] (or < and >), = for normal speed, or the Speed row in the right-click menu. The pitch stays the same, also for files played with WebCodecs, whose audio is time-stretched in the app. The speed carries over to the next video until the app is closed.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
 - **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action you can take at that moment, and its shortcut.
@@ -31,7 +32,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **Share to the app** on Android: share a video from another app and it plays in Open-video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
 - **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/), or a small neural network from [WebSR](https://github.com/sb2702/websr). It's off by default; turn it on in the right-click menu. See [Upscaling](#upscaling).
-- **Works offline** after the first visit, except for streams and watching together.
+- **Works offline** after the first visit, except for streams, watching together and making subtitles.
 
 ![The playlist panel next to a playing video, with buttons to shuffle, add videos and close](docs/screenshots/playlist.png)
 
@@ -99,6 +100,19 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **Some networks don't allow a direct connection**, such as those of some companies and mobile providers. The video can then go through a relay server (TURN), if the site has one and you sign in when you share. Without an account, choose Skip: then only direct connections work. Your viewers don't need an account. See [Relay server](#relay-server-turn). The relay server can't see the video, which is encrypted between the browsers. It gets at most 5 Mbit/s per viewer, about 5 GB for a two-hour film, as these servers usually have a traffic limit. The invitation shows how many viewers are connected this way.
 - **Sharing needs Chrome or Edge.** Watching along works in Firefox too; it hasn't been tested in Safari yet. Video from another site can only be shared if that site allows it (CORS).
 
+### Making subtitles
+
+Make Subtitles… in the right-click menu writes down what is said in a video, for files on your computer. You can keep watching: it starts where you are, works ahead, and follows when you skip to another part. The subtitles are made on your device; the video and its sound aren't sent anywhere.
+
+- **Language**: detected from a few places in the video, or choose it yourself, which is quicker and can't go wrong. A video in more than one language comes out less well.
+- **Translation** to one of the languages set in your browser, by the browser itself ([Translator API](https://developer.chrome.com/docs/ai/translator-api)). It downloads a language pack the first time. Where the browser can't translate, the choice is missing or the subtitles stay as spoken.
+- **Saving**: Save Subtitles in the same menu saves them as `.srt`. Next to the video, they are picked up by themselves when you open its folder. Subtitles that aren't saved are gone when another video starts.
+- **With a graphics card** the browser can use (WebGPU), it runs [Whisper](https://github.com/openai/whisper) large-v3-turbo: a download of about 600 MB (800 MB for some older cards), and about 1.5 GB of the card's memory while it works. On a GeForce RTX 4070 SUPER it took about a tenth of the video's length.
+- **Without one**, the processor runs the smaller Whisper small (280 MB), which makes more mistakes. On a fast desktop processor it took a bit under half of the video's length while playing; a slower one may not keep up. On Linux, browsers often have WebGPU turned off.
+- **Expect mistakes**, most of all in names, with loud music, or when people talk at the same time.
+
+The models come from [Hugging Face](https://huggingface.co/onnx-community) and stay in the browser's storage for this site; clearing the site's data removes them. They run with [Transformers.js](https://huggingface.co/docs/transformers.js), and [Silero VAD](https://github.com/snakers4/silero-vad) finds where someone speaks.
+
 ### Upscaling
 
 The Upscaling row in the right-click menu (or U) has three settings; the choice is remembered.
@@ -111,18 +125,19 @@ Enhanced and Neural are only used while the video is shown larger than its own r
 
 ## Footprint
 
-Open Video is small and light: no framework, no dependencies in the browser besides [Mediabunny](https://mediabunny.dev), and nothing loaded before it's needed.
+Open Video is small and light: no framework, no dependencies in the browser besides [Mediabunny](https://mediabunny.dev) and, only for making subtitles, [Transformers.js](https://huggingface.co/docs/transformers.js), and nothing loaded before it's needed.
 
-| What                                 | Size (gzip)                                        |
-| ------------------------------------ | -------------------------------------------------- |
-| Start screen (HTML, CSS, JavaScript) | **30 KB** (92 KB uncompressed)                     |
-| File inspection, WebCodecs player    | 120 KB, loaded when the first video is opened      |
-| AC-3 / E-AC-3 audio decoder          | 305 KB, only for videos with Dolby Digital audio   |
-| Enhanced upscaling                   | 4 KB, loaded when it is turned on                  |
-| Neural upscaling                     | 35 KB more, loaded when it is turned on            |
-| Watching together                    | 4 KB, loaded when it's first used                  |
-| Software HEVC decoder                | 377 KB, only for HEVC on devices without hardware  |
-| Installed for offline use            | 3.4 MB (everything above, uncompressed, and icons) |
+| What                                 | Size (gzip)                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| Start screen (HTML, CSS, JavaScript) | **30 KB** (92 KB uncompressed)                                           |
+| File inspection, WebCodecs player    | 120 KB, loaded when the first video is opened                            |
+| AC-3 / E-AC-3 audio decoder          | 305 KB, only for videos with Dolby Digital audio                         |
+| Enhanced upscaling                   | 4 KB, loaded when it is turned on                                        |
+| Neural upscaling                     | 35 KB more, loaded when it is turned on                                  |
+| Watching together                    | 4 KB, loaded when it's first used                                        |
+| Software HEVC decoder                | 377 KB, only for HEVC on devices without hardware                        |
+| Making subtitles                     | 280 to 800 MB, when it's first used                                      |
+| Installed for offline use            | 3.4 MB (the rows above except making subtitles, uncompressed, and icons) |
 
 At run time, measured in Chromium on Linux with audio muted:
 
@@ -150,6 +165,7 @@ Built for current Chromium-based browsers (Chrome, Edge). Playing a dropped or s
 | Play more formats                | [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API), via [Mediabunny](https://mediabunny.dev)                                                  |
 | Live streams                     | HLS via [Mediabunny](https://mediabunny.dev)                                                                                                                     |
 | Watch together                   | [WebRTC](https://developer.mozilla.org/docs/Web/API/WebRTC_API), [captureStream()](https://developer.mozilla.org/docs/Web/API/HTMLMediaElement/captureStream)    |
+| Make subtitles                   | [WebGPU](https://developer.mozilla.org/docs/Web/API/WebGPU_API), WebCodecs, [Translator](https://developer.chrome.com/docs/ai/translator-api)                    |
 | Playback checks                  | [Media Capabilities](https://developer.mozilla.org/docs/Web/API/Media_Capabilities_API)                                                                          |
 | App shortcuts                    | [Manifest shortcuts](https://developer.mozilla.org/docs/Web/Manifest/shortcuts), [Launch Handler](https://developer.chrome.com/docs/web-platform/launch-handler) |
 | Share to the app                 | [Web Share Target](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target)                                                                     |
@@ -205,57 +221,59 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 
 ### Project layout
 
-| Path                            | Purpose                                                                                      |
-| ------------------------------- | -------------------------------------------------------------------------------------------- |
-| `index.html`                    | The page                                                                                     |
-| `site/`                         | The website about the player, at `/site/`                                                    |
-| `src/index.js`                  | Entry point: sets up the modules in `src/app/`                                               |
-| `src/app/session.js`            | What is playing, shared by the modules; also the event bus they listen to                    |
-| `src/app/playback.js`           | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions        |
-| `src/app/commands.js`           | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback        |
-| `src/app/controls.js`           | The control bar                                                                              |
-| `src/app/playlist.js`           | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist      |
-| `src/app/keyboard.js`           | Keyboard shortcuts and the shortcut overlay                                                  |
-| `src/app/mouse.js`              | Mouse input on the video: click, double-click, wheel for volume                              |
-| `src/app/context-menu.js`       | The right-click menu on the video                                                            |
-| `src/app/available.js`          | What can be done now, for that menu and the keyboard shortcuts                               |
-| `src/app/media-keys.js`         | Media keys and OS media controls                                                             |
-| `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                         |
-| `src/app/launch.js`             | Launches of the installed app: file handlers, app shortcuts, and invitation links            |
-| `src/app/start-screen.js`       | Start screen and recently played files                                                       |
-| `src/app/subtitle-overlay.js`   | Subtitle rendering                                                                           |
-| `src/app/messages.js`           | Banner messages and the on-screen display                                                    |
-| `src/app/page.js`               | Window title, window size and page state classes                                             |
-| `src/app/upscaling.js`          | Enhanced upscaling: when to use it, and drawing each frame                                   |
-| `src/app/invitations.js`        | Loads the code for watching together when it's needed                                        |
-| `src/app/together.js`           | Watching together: inviting someone, and watching along                                      |
-| `src/lib/peer.js`               | The WebRTC connection for watching together                                                  |
-| `src/lib/invite.js`             | Invitation links and the encrypted messages between browsers                                 |
-| `src/lib/ice.js`                | Gets the STUN and TURN servers that help browsers connect                                    |
-| `src/lib/account.js`            | Signing in to use the relay server                                                           |
-| `src/lib/streams.js`            | Web addresses, HLS and the AceStream engine                                                  |
-| `src/lib/update.js`             | Gets the newest version of the app                                                           |
-| `netlify/`                      | Netlify Functions: the mailbox for those messages, the STUN and TURN servers, and signing in |
-| `src/app/stats.js`              | Debug info panel                                                                             |
-| `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                          |
-| `src/app/dom.js`                | The page's elements                                                                          |
-| `src/lib/`                      | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...            |
-| `src/lib/upscaler.js`           | The FSR 1.0 upscaler in WebGL2                                                               |
-| `src/lib/neural/`               | The neural network that doubles a frame in WebGL2, and its weights (from WebSR)              |
-| `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config       |
-| `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                                  |
-| `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                              |
-| `src/webcodecs/ticker.js`       | Keeps the WebCodecs player going in a hidden tab                                             |
-| `src/webcodecs/hevc/`           | Software HEVC decoder: Mediabunny integration, Web Worker, build output                      |
-| `wasm/hevc/`                    | HEVC decoder source bridge (`bridge.c`) and build script                                     |
-| `src/sw.js`                     | Service worker: offline cache and share-target handling                                      |
-| `public/_headers`               | Response headers on Netlify: security policy, caching, the manifest's type                   |
-| `scripts/netlify-headers.js`    | Reads `public/_headers` for `vite preview`                                                   |
-| `tests/`                        | Unit tests, end-to-end tests, test videos and the screenshot script                          |
-| `docs/screenshots/`             | Screenshots for this README                                                                  |
-| `playwright.config.js`          | End-to-end test config; `playwright.screenshots.config.js` for the screenshots               |
-| `vite.config.js`                | Vite and PWA manifest config                                                                 |
-| `pnpm-workspace.yaml`           | pnpm settings: overrides for vulnerable versions deeper in the dependency tree               |
+| Path                            | Purpose                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `index.html`                    | The page                                                                                                  |
+| `site/`                         | The website about the player, at `/site/`                                                                 |
+| `src/index.js`                  | Entry point: sets up the modules in `src/app/`                                                            |
+| `src/app/session.js`            | What is playing, shared by the modules; also the event bus they listen to                                 |
+| `src/app/playback.js`           | Playlist, loading files with `<video>` or WebCodecs, subtitle files, resume positions                     |
+| `src/app/commands.js`           | Player actions (play, seek, volume, fit, picture-in-picture, ...) with their feedback                     |
+| `src/app/controls.js`           | The control bar                                                                                           |
+| `src/app/playlist.js`           | The playlist panel (play, remove, reorder, shuffle), saving and continuing the playlist                   |
+| `src/app/keyboard.js`           | Keyboard shortcuts and the shortcut overlay                                                               |
+| `src/app/mouse.js`              | Mouse input on the video: click, double-click, wheel for volume                                           |
+| `src/app/context-menu.js`       | The right-click menu on the video                                                                         |
+| `src/app/available.js`          | What can be done now, for that menu and the keyboard shortcuts                                            |
+| `src/app/media-keys.js`         | Media keys and OS media controls                                                                          |
+| `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                                      |
+| `src/app/launch.js`             | Launches of the installed app: file handlers, app shortcuts, and invitation links                         |
+| `src/app/start-screen.js`       | Start screen and recently played files                                                                    |
+| `src/app/subtitle-overlay.js`   | Subtitle rendering                                                                                        |
+| `src/app/speech-subtitles.js`   | Making subtitles from speech: the dialog, the worker, translating and saving                              |
+| `src/app/messages.js`           | Banner messages and the on-screen display                                                                 |
+| `src/app/page.js`               | Window title, window size and page state classes                                                          |
+| `src/app/upscaling.js`          | Enhanced upscaling: when to use it, and drawing each frame                                                |
+| `src/app/invitations.js`        | Loads the code for watching together when it's needed                                                     |
+| `src/app/together.js`           | Watching together: inviting someone, and watching along                                                   |
+| `src/lib/peer.js`               | The WebRTC connection for watching together                                                               |
+| `src/lib/invite.js`             | Invitation links and the encrypted messages between browsers                                              |
+| `src/lib/ice.js`                | Gets the STUN and TURN servers that help browsers connect                                                 |
+| `src/lib/account.js`            | Signing in to use the relay server                                                                        |
+| `src/lib/streams.js`            | Web addresses, HLS and the AceStream engine                                                               |
+| `src/lib/update.js`             | Gets the newest version of the app                                                                        |
+| `netlify/`                      | Netlify Functions: the mailbox for those messages, the STUN and TURN servers, and signing in              |
+| `src/app/stats.js`              | Debug info panel                                                                                          |
+| `src/app/preferences.js`        | Remembered settings (volume, fit, upscaling, subtitle style, debug)                                       |
+| `src/app/dom.js`                | The page's elements                                                                                       |
+| `src/lib/`                      | Browser feature wrappers: storage, picture-in-picture, screens, audio output, ...                         |
+| `src/lib/upscaler.js`           | The FSR 1.0 upscaler in WebGL2                                                                            |
+| `src/lib/neural/`               | The neural network that doubles a frame in WebGL2, and its weights (from WebSR)                           |
+| `src/shared/`                   | Video formats, share-target and app-shortcut constants, shared by page, worker, config                    |
+| `src/speech/`                   | Making subtitles in a Web Worker: reading the sound, finding speech, Whisper, cutting text into subtitles |
+| `src/webcodecs/`                | WebCodecs player for files the `<video>` element can't open                                               |
+| `src/webcodecs/time-stretch.js` | Changes the speed of WebCodecs audio without changing its pitch                                           |
+| `src/webcodecs/ticker.js`       | Keeps the WebCodecs player going in a hidden tab                                                          |
+| `src/webcodecs/hevc/`           | Software HEVC decoder: Mediabunny integration, Web Worker, build output                                   |
+| `wasm/hevc/`                    | HEVC decoder source bridge (`bridge.c`) and build script                                                  |
+| `src/sw.js`                     | Service worker: offline cache and share-target handling                                                   |
+| `public/_headers`               | Response headers on Netlify: security policy, caching, the manifest's type                                |
+| `scripts/netlify-headers.js`    | Reads `public/_headers` for `vite preview`                                                                |
+| `tests/`                        | Unit tests, end-to-end tests, test videos and the screenshot script                                       |
+| `docs/screenshots/`             | Screenshots for this README                                                                               |
+| `playwright.config.js`          | End-to-end test config; `playwright.screenshots.config.js` for the screenshots                            |
+| `vite.config.js`                | Vite and PWA manifest config                                                                              |
+| `pnpm-workspace.yaml`           | pnpm settings: overrides for vulnerable versions deeper in the dependency tree                            |
 
 To add a video format, add it to `src/shared/video-types.js`; the file picker, file handlers and share target all pick it up.
 
@@ -287,7 +305,7 @@ Limits of software decoding:
 
 The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
 
-- **Content security policy**: the page only loads this site's own scripts, styles, images and workers; no inline scripts or styles, no `eval()`. Exceptions it needs: `'wasm-unsafe-eval'` to compile the WebAssembly decoders, `blob:` URLs for videos and for Mediabunny's workers, and, for [streams](#streams), video and requests from any `https:` site and from the AceStream engine on this computer (`http://127.0.0.1:6878`).
+- **Content security policy**: the page only loads this site's own scripts, styles, images and workers; no inline scripts or styles, no `eval()`. Exceptions it needs: `'wasm-unsafe-eval'` to compile the WebAssembly decoders, `blob:` URLs for videos and for Mediabunny's workers, and, for [streams](#streams), video and requests from any `https:` site (also used to download the speech models) and from the AceStream engine on this computer (`http://127.0.0.1:6878`).
 - **Other security headers**: no framing by other sites, no MIME sniffing, no referrer, an isolated browsing context (`Cross-Origin-Opener-Policy`), files only for this site (`Cross-Origin-Resource-Policy`), and no camera, location, payment or USB access (`Permissions-Policy`; the microphone stays allowed, see [Permission prompts](#permission-prompts)).
 - **Caching**: built files in `/assets/` have a content hash in their name and are cached for a year as immutable. Icons and screenshots are cached for a day, then refreshed in the background. `index.html`, `sw.js` and the manifest keep Netlify's default, checked on every visit, so a new deploy shows up right away.
 

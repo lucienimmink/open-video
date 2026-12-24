@@ -64,6 +64,8 @@ export const hasMadeSubtitles = () => Boolean(made?.cues.length);
 export async function makeSubtitles() {
   const { file } = session;
   const variant = await chooseVariant();
+  // The previous video's language would go unnoticed, and make nonsense.
+  elements.spoken.value = '';
   elements.processor.hidden = variant.device !== 'wasm';
   elements.download.hidden = await isDownloaded(variant);
   elements.download.querySelector('span').textContent = String(variant.size);
@@ -96,7 +98,12 @@ function start(file, variant, language, translateTo) {
     queue: Promise.resolve(),
   };
   worker.onmessage = ({ data }) => handlers[data.type](data);
-  worker.onerror = ({ message }) => handlers.error({ message });
+  // Without a message, the worker itself couldn't be loaded: after an update,
+  // the files of the version that is open are gone.
+  worker.onerror = ({ message }) =>
+    handlers.error({
+      message: message || 'part of the app is missing. Reload the page.',
+    });
   worker.postMessage({
     type: 'start',
     file,

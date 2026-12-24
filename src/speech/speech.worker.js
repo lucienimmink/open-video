@@ -25,7 +25,7 @@ env.allowLocalModels = false;
 
 // Where in the video to listen for the language: not only at the start,
 // which is often music.
-const LANGUAGE_SPOTS = [0.1, 0.3, 0.5, 0.7, 0.9];
+const LANGUAGE_SPOTS = [0.3, 0.6, 0.1, 0.8, 0.45];
 
 // Where the video is being watched, in seconds.
 let position = 0;
@@ -119,24 +119,22 @@ async function languageChances(whisper, audio) {
 }
 
 // Listens in several places, as a video often starts with music, and picks
-// the language with the best chances overall.
+// the language with the best chances overall. Two clear ones are enough.
 async function detectLanguage(whisper, reader) {
+  const { duration } = reader;
   const totals = {};
+  let heard = 0;
+  let best = null;
   for (const spot of LANGUAGE_SPOTS) {
-    const start = Math.max(
-      0,
-      Math.min(spot * reader.duration, reader.duration - WINDOW),
-    );
-    const audio = await reader.read(
-      start,
-      Math.min(start + WINDOW, reader.duration),
-    );
-    const frames = await speechFrames(audio);
-    if (speechSeconds(frames) < 3) continue;
+    const start = Math.max(0, Math.min(spot * duration, duration - WINDOW));
+    const audio = await reader.read(start, Math.min(start + WINDOW, duration));
+    if (speechSeconds(await speechFrames(audio)) < 3) continue;
     for (const [code, chance] of await languageChances(whisper, audio))
       totals[code] = (totals[code] ?? 0) + chance;
+    heard++;
+    [best] = Object.entries(totals).sort((x, y) => y[1] - x[1]);
+    if (heard >= 2 && best[1] / heard > 0.9) break;
   }
-  const [best] = Object.entries(totals).sort((a, b) => b[1] - a[1]);
   if (!best)
     throw new Error('no speech was found; choose the language yourself');
   return best[0];

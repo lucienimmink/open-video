@@ -57,6 +57,7 @@ async function mockSpeech(page, { adapter = true, packs = 'available' } = {}) {
           received: [],
           ended: false,
           send: data => this.onmessage({ data }),
+          fail: () => this.onerror({}),
         };
         const { speech } = window;
         this.postMessage = data => speech.received.push(data);
@@ -194,6 +195,13 @@ test('says what went wrong', async ({ page }) => {
   await expect(menuItem(page, 'Make Subtitles…')).toBeVisible();
 });
 
+test('says so when the worker is gone after an update', async ({ page }) => {
+  await playVideo(page);
+  await startMaking(page);
+  await page.evaluate(() => window.speech.fail());
+  await expect(banner(page)).toContainText('Reload the page');
+});
+
 test('uses the processor without a graphics card', async ({ page }) => {
   await playVideo(page, { adapter: false });
   await openMenu(page);
@@ -204,11 +212,6 @@ test('uses the processor without a graphics card', async ({ page }) => {
   await startMaking(page);
   const { variant } = await page.evaluate(() => window.speech.received[0]);
   expect(variant.device).toBe('wasm');
-});
-  await openMenu(page);
-  await menuItem(page, 'Make Subtitles…').click();
-  await expect(banner(page)).toContainText('needs a graphics card');
-  await expect(dialog(page)).toBeHidden();
 });
 
 const GERMAN = {

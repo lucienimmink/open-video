@@ -2,6 +2,8 @@
 const MAX_GAP = 0.7;
 const MAX_LENGTH = 6;
 const MIN_LENGTH = 1;
+// Characters per second that are comfortable to read.
+const READING_SPEED = 20;
 const MAX_SHIFT = 1.5;
 // Detection needs a moment of speech; subtitles may come a little early.
 const LEAD = 0.15;
@@ -51,10 +53,13 @@ export function wordsToCues(words, speech) {
   return cues
     .map(({ start, end, text }, i) => ({
       start: Math.max(start - LEAD, cues[i - 1]?.end ?? 0, 0),
-      // Short ones stay a little longer, up to the next one.
-      end: Math.min(
-        Math.max(end, start + MIN_LENGTH),
-        Math.max(end, cues[i + 1]?.start ?? Infinity),
+      // Long enough to read, but not into the next one.
+      end: Math.max(
+        end,
+        Math.min(
+          start + Math.max(MIN_LENGTH, width(text) / READING_SPEED),
+          cues[i + 1] ? cues[i + 1].start - LEAD : Infinity,
+        ),
       ),
       text: text.trim(),
     }))
