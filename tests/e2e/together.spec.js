@@ -106,6 +106,50 @@ test('the next video, with another player, keeps the connection', async ({
   expect(errors).toEqual([]);
 });
 
+test('the next video, with the same player, keeps its sound', async ({
+  page,
+}) => {
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  const { viewer, errors } = await openViewer(page);
+  await expectToReceive(viewer);
+  for (const name of ['Episode 2.mp4', 'Episode 3.mp4']) {
+    await dropFiles(page, video('native.mp4', name));
+    await expect(viewer.locator('.control-watching')).toHaveText(name);
+    // What is left of the previous video's sound still arrives.
+    await viewer.waitForTimeout(1000);
+    await expectToReceive(viewer);
+  }
+  // Also after sharing again.
+  await page.keyboard.press('t');
+  await page.getByRole('button', { name: 'Stop sharing' }).click();
+  await page.evaluate(() => document.activeElement.blur());
+  const again = await openViewer(page);
+  await expectToReceive(again.viewer);
+  expect(errors).toEqual([]);
+});
+
+test("says so when the next video can't be shared", async ({ page }) => {
+  // A site that doesn't let other sites read its videos.
+  await page.route('https://video.example/**', route =>
+    route.fulfill({
+      path: 'tests/fixtures/native.mp4',
+      headers: { 'content-type': 'video/mp4' },
+    }),
+  );
+  await openApp(page);
+  await dropFiles(page, video('native.mp4'));
+  await waitForPlayback(page, 0);
+  await openViewer(page);
+  await page.evaluate(() => {
+    const element = document.querySelector('video');
+    element.removeAttribute('crossorigin');
+    element.src = 'https://video.example/other.mp4';
+  });
+  await expect(banner(page)).toContainText("can't be shared");
+});
+
 test('someone who joins while the video is paused sees the picture', async ({
   page,
 }) => {

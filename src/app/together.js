@@ -41,7 +41,8 @@ const account = {
 
 // While sharing: { host, channel, link }.
 let sharing = null;
-// The video track made for sharing. The audio track is the player's own.
+// The video track made for sharing what a WebCodecsPlayer plays. The audio track
+// is the player's own.
 let captured = null;
 
 let inviting = false;
@@ -159,22 +160,49 @@ export function stopSharing() {
   controls.together.classList.remove('checked');
 }
 
+// The element's stream, made once and kept: Chromium adds the tracks of each
+// next video to it. With a second captureStream() both would do that, and only
+// one of them gets the sound.
+let elementStream = null;
+
+function captureElement() {
+  if (!elementStream) {
+    elementStream = video.captureStream();
+    // Tracks of the previous video would stay, and keep capturing.
+    video.addEventListener('emptied', () => {
+      for (const track of elementStream.getTracks()) {
+        track.stop();
+        elementStream.removeTrack(track);
+      }
+    });
+    // Added after captureStream(), so its tracks are there by now.
+    video.addEventListener('loadedmetadata', () => {
+      if (!session.usesWebCodecs) shareNext();
+    });
+  }
+  // Where a first captureStream() throws, a next video gets ended tracks.
+  if (elementStream.getTracks().some(track => track.readyState === 'ended'))
+    throw new Error("The video can't be captured");
+  return elementStream;
+}
+
 // Sends what plays now: the player's stream, or the element's.
 async function shareCurrent() {
   if (!sharing || !session.file) return;
   const old = captured;
+  const { usesWebCodecs } = session;
   let stream;
   try {
-    stream = session.usesWebCodecs
-      ? session.media.stream
-      : video.captureStream();
+    stream = usesWebCodecs ? session.media.stream : captureElement();
   } catch {
     // Video from another site that doesn't let the page read it.
     throw new Error("This video can't be shared: its site doesn't allow it");
   }
-  [captured = null] = stream.getVideoTracks();
+  const [picture = null] = stream.getVideoTracks();
+  // The element's own track is needed again when sharing starts again.
+  captured = usesWebCodecs ? picture : null;
   sendInfo();
-  await sharing.host.setTracks(captured, stream.getAudioTracks()[0]);
+  await sharing.host.setTracks(picture, stream.getAudioTracks()[0]);
   old?.stop();
 }
 
@@ -226,9 +254,12 @@ function showViewers(count, relayed = 0) {
   viewerCount = count;
 }
 
-session.on('loadedmetadata', () =>
-  shareCurrent().catch(error => showMessage(error.message)),
-);
+const shareNext = () =>
+  shareCurrent().catch(error => showMessage(error.message));
+session.on('loadedmetadata', () => {
+  // Once there is a stream of the element, that tells when it's ready.
+  if (session.usesWebCodecs || !elementStream) shareNext();
+});
 
 invite.link.addEventListener('focus', () => invite.link.select());
 invite.copy.addEventListener('click', async () => {
