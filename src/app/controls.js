@@ -12,6 +12,8 @@ import { pictureInPictureSupported } from '../lib/pip.js';
 const HIDE_DELAY = 2500;
 // A live stream with fewer seconds than this ready may stop soon.
 const LOW_BUFFER = 2;
+// The width of a slider's thumb, as in index.css.
+const THUMB_SIZE = 20;
 
 let draggingSeekBar = false;
 let hideTimer = null;
@@ -85,7 +87,20 @@ function updateTimeline() {
     draggingSeekBar ? seek.valueAsNumber : media.currentTime,
   );
   controls.duration.textContent = live ? 'Live' : formatTime(duration);
+  updateSeekTime();
   updateBuffer();
+}
+
+// While dragging, the time shows above the thumb.
+function updateSeekTime() {
+  const { seek, seekTime } = controls;
+  seekTime.hidden = !draggingSeekBar || session.isLive;
+  if (seekTime.hidden) return;
+  seekTime.textContent = formatTime(seek.valueAsNumber);
+  // The thumb stays within the bar, so its centre travels less than the width.
+  const travelled =
+    (seek.valueAsNumber / Number(seek.max)) * (seek.offsetWidth - THUMB_SIZE);
+  seekTime.style.left = `${seek.offsetLeft + THUMB_SIZE / 2 + travelled}px`;
 }
 
 // Live streams show how much is ready to play in place of the position.
@@ -182,6 +197,7 @@ function setupSliders() {
   seek.addEventListener('change', () => {
     draggingSeekBar = false;
     session.media.currentTime = seek.valueAsNumber;
+    updateSeekTime();
     seek.blur();
   });
   volume.addEventListener('input', () => {

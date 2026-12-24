@@ -42,6 +42,35 @@ for (const fixture of ['native.mp4', 'sample.ts']) {
       await expect(page.locator('.control-elapsed')).toHaveText(/^0:0[4-6]$/);
     });
 
+    test('the time shows above the seek bar while dragging', async ({
+      page,
+    }) => {
+      const time = page.locator('.control-seek-time');
+      await expect(time).toBeHidden();
+      const bar = await page.locator('.control-seek').boundingBox();
+      const y = bar.y + bar.height / 2;
+      const start = bar.x + bar.width / 4;
+      await page.mouse.move(start, y);
+      await page.mouse.down();
+      for (const fraction of [0, 0.5, 1]) {
+        const x = bar.x + bar.width * fraction;
+        await page.mouse.move(x, y);
+        await expect(time).toBeVisible();
+        await expect(time).toHaveText(
+          await page.locator('.control-elapsed').textContent(),
+        );
+        // Centred on the thumb, which stays within the bar.
+        const thumb = Math.min(Math.max(x, bar.x + 10), bar.x + bar.width - 10);
+        const box = await time.boundingBox();
+        expect(Math.abs(box.x + box.width / 2 - thumb)).toBeLessThan(8);
+        expect(box.y + box.height).toBeLessThan(bar.y);
+      }
+      // Also when let go where the drag started.
+      await page.mouse.move(start, y);
+      await page.mouse.up();
+      await expect(time).toBeHidden();
+    });
+
     test('mute and volume', async ({ page }) => {
       const mute = page.locator('.control-mute');
       await mute.click();

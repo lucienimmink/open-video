@@ -607,6 +607,22 @@ body:not(.watching)
   flex: 1;
   min-width: 80px;
 }
+/* The time under the thumb, above the bar while dragging. */
+.control-seek-time {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-button);
+  background: var(--osd-bg);
+  color: var(--osd-fg);
+  font-size: 0.9em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.control-seek-time[hidden] {
+  display: none;
+}
 .control-volume-slider {
   width: 96px;
 }
