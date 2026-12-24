@@ -16,6 +16,8 @@ const LOW_BUFFER = 2;
 const THUMB_SIZE = 20;
 
 let draggingSeekBar = false;
+// Where the mouse is over the seek bar, or null.
+let hoverX = null;
 let hideTimer = null;
 
 function setIcon(button, name) {
@@ -91,16 +93,26 @@ function updateTimeline() {
   updateBuffer();
 }
 
-// While dragging, the time shows above the thumb.
+// The time shows above the thumb while dragging, or above the pointer.
 function updateSeekTime() {
   const { seek, seekTime } = controls;
-  seekTime.hidden = !draggingSeekBar || session.isLive;
+  const known = Number.isFinite(session.media.duration) && !session.isLive;
+  seekTime.hidden = !known || (!draggingSeekBar && hoverX === null);
   if (seekTime.hidden) return;
-  seekTime.textContent = formatTime(seek.valueAsNumber);
   // The thumb stays within the bar, so its centre travels less than the width.
-  const travelled =
-    (seek.valueAsNumber / Number(seek.max)) * (seek.offsetWidth - THUMB_SIZE);
-  seekTime.style.left = `${seek.offsetLeft + THUMB_SIZE / 2 + travelled}px`;
+  const travel = seek.offsetWidth - THUMB_SIZE;
+  const max = Number(seek.max);
+  const fraction = draggingSeekBar
+    ? seek.valueAsNumber / max
+    : clamp(
+        (hoverX - seek.getBoundingClientRect().left - THUMB_SIZE / 2) / travel,
+        0,
+        1,
+      );
+  seekTime.textContent = formatTime(
+    draggingSeekBar ? seek.valueAsNumber : fraction * max,
+  );
+  seekTime.style.left = `${seek.offsetLeft + THUMB_SIZE / 2 + fraction * travel}px`;
 }
 
 // Live streams show how much is ready to play in place of the position.
@@ -199,6 +211,16 @@ function setupSliders() {
     session.media.currentTime = seek.valueAsNumber;
     updateSeekTime();
     seek.blur();
+  });
+  seek.addEventListener('pointermove', event => {
+    // A finger only drags.
+    if (event.pointerType === 'touch') return;
+    hoverX = event.clientX;
+    updateSeekTime();
+  });
+  seek.addEventListener('pointerleave', () => {
+    hoverX = null;
+    updateSeekTime();
   });
   volume.addEventListener('input', () => {
     video.muted = false;

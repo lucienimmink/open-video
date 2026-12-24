@@ -9,6 +9,7 @@ import {
   video,
   waitForPlayback,
 } from './helpers.js';
+import { formatTime } from '../../src/lib/format.js';
 
 // The same control bar serves both engines.
 for (const fixture of ['native.mp4', 'sample.ts']) {
@@ -68,6 +69,28 @@ for (const fixture of ['native.mp4', 'sample.ts']) {
       // Also when let go where the drag started.
       await page.mouse.move(start, y);
       await page.mouse.up();
+      await page.mouse.move(start, bar.y - 200);
+      await expect(time).toBeHidden();
+    });
+
+    test('the time under the mouse shows above the seek bar', async ({
+      page,
+    }) => {
+      const time = page.locator('.control-seek-time');
+      const seek = page.locator('.control-seek');
+      const bar = await seek.boundingBox();
+      const x = bar.x + bar.width * 0.75;
+      const y = bar.y + bar.height / 2;
+      await page.mouse.move(x, y);
+      await expect(time).toBeVisible();
+      const max = Number(await seek.getAttribute('max'));
+      const seconds = ((x - bar.x - 10) / (bar.width - 20)) * max;
+      await expect(time).toHaveText(formatTime(seconds));
+      const box = await time.boundingBox();
+      expect(Math.abs(box.x + box.width / 2 - x)).toBeLessThan(2);
+      // Only a look: the video plays on from where it was.
+      expect((await playerState(page)).time).toBeLessThan(seconds);
+      await page.mouse.move(x, bar.y - 200);
       await expect(time).toBeHidden();
     });
 

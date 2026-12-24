@@ -607,7 +607,7 @@ body:not(.watching)
   flex: 1;
   min-width: 80px;
 }
-/* The time under the thumb, above the bar while dragging. */
+/* The time at the thumb while dragging, or at the pointer. */
 .control-seek-time {
   position: absolute;
   bottom: calc(100% + 6px);
