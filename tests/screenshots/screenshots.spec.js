@@ -149,6 +149,31 @@ test('context menu', async ({ page }) => {
   await page.screenshot({ path: output('context-menu.png') });
 });
 
+// With a graphics card, and the languages of someone who'd want a translation.
+async function openSubtitlesDialog(page) {
+  await page.mouse.click(420, 120, { button: 'right' });
+  await page.getByText('Make Subtitles…', { exact: true }).click();
+  await expect(page.locator('.speech-dialog')).toBeVisible();
+  await page.getByLabel('Translate to').selectOption('en');
+  await page.evaluate(() => document.activeElement.blur());
+}
+const mockSpeechSupport = page =>
+  page.addInitScript(() => {
+    const adapter = { info: {}, features: new Set(['shader-f16']) };
+    Object.defineProperty(navigator, 'gpu', {
+      value: { requestAdapter: async () => adapter },
+    });
+    window.Translator ??= {};
+  });
+
+test('make subtitles', async ({ page }) => {
+  await mockSpeechSupport(page);
+  await page.setViewportSize(WIDE);
+  await playFolder(page);
+  await openSubtitlesDialog(page);
+  await page.screenshot({ path: output('make-subtitles.png') });
+});
+
 test('keyboard shortcuts', async ({ page }) => {
   await page.setViewportSize(WIDE);
   await playFolder(page);
@@ -231,6 +256,15 @@ test.describe('website', () => {
   });
 
   for (const colorScheme of ['light', 'dark']) {
+    test(`website: make subtitles, ${colorScheme}`, async ({ page }) => {
+      await mockSpeechSupport(page);
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize(WIDE);
+      await playFolder(page);
+      await openSubtitlesDialog(page);
+      await save(page, `subtitles-${colorScheme}`);
+    });
+
     test(`website: ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize(WIDE);

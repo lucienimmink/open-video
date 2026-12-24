@@ -354,8 +354,9 @@
               ></span>
               <h3>Subtitles</h3>
               <p>
-                Reads .srt and .vtt files. Make them bigger or smaller, and put
-                a dark background behind them.
+                Reads .srt and .vtt files, and can
+                <a href="#subtitles">make subtitles</a> from what is said. Make
+                them bigger or smaller, and put a dark background behind them.
               </p>
             </article>
             <article class="feature card">
@@ -515,6 +516,93 @@
               on an iPhone or iPad. You and your viewers can find out each
               other’s IP address, so only share the link with people you
               know.</span
+            >
+          </p>
+        </div>
+      </section>
+
+      <!-- MAKE SUBTITLES -->
+      <section id="subtitles" class="spotlight alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Make subtitles</span>
+            <h2>No subtitles? Make them</h2>
+            <p class="dim-label">
+              Right-click a video and choose Make Subtitles. The player listens
+              to what is said and writes it down, while you watch.
+            </p>
+          </div>
+          <div class="spotlight-shot window">
+            <img
+              class="light-only"
+              src="./images/subtitles-light.webp"
+              srcset="
+                ./images/subtitles-light-small.webp  800w,
+                ./images/subtitles-light.webp       1600w
+              "
+              sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+              width="1600"
+              height="900"
+              loading="lazy"
+              decoding="async"
+              alt="The Make subtitles dialog over a video, to choose the spoken language and a translation, in light mode"
+            /><img
+              class="dark-only"
+              src="./images/subtitles-dark.webp"
+              srcset="
+                ./images/subtitles-dark-small.webp  800w,
+                ./images/subtitles-dark.webp       1600w
+              "
+              sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+              width="1600"
+              height="900"
+              loading="lazy"
+              decoding="async"
+              alt="The Make subtitles dialog over a video, to choose the spoken language and a translation, in dark mode"
+            />
+          </div>
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-subtitles" /></svg
+              ></span>
+              <h3>Knows the language</h3>
+              <p>
+                It works out by itself which language is spoken, out of nearly a
+                hundred. Or choose it yourself.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-people" /></svg
+              ></span>
+              <h3>Translated for you</h3>
+              <p>
+                Chrome and Edge on a computer can translate the subtitles to the
+                languages set in your browser.
+              </p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-lock" /></svg
+              ></span>
+              <h3>On your own device</h3>
+              <p>
+                The video and its sound aren’t sent anywhere. Save the subtitles
+                as an .srt file to keep them.
+              </p>
+            </article>
+          </div>
+          <p class="spotlight-how dim-label">
+            <span
+              >The first time, this downloads a speech model of
+              <strong>280 to 800 MB</strong>. It is quickest with a good
+              graphics card, and works for files on your device, not for
+              streams. Expect some mistakes, most of all in names and with loud
+              music.</span
             >
           </p>
         </div>
@@ -928,9 +1016,10 @@
                 </svg>
               </summary>
               <p class="answer">
-                No. Your browser reads them straight from your own device. Only
-                when you invite someone to watch together does the video go to
-                their browser, live, until you stop sharing.
+                No. Your browser reads them straight from your own device, also
+                to make subtitles. Only when you invite someone to watch
+                together does the video go to their browser, live, until you
+                stop sharing.
               </p>
             </details>
             <details class="expander">
@@ -957,6 +1046,21 @@
                 video in them. DivX and Xvid (many .avi files), MPEG-2, and DTS
                 and TrueHD sound aren’t supported. The player tells you why when
                 it can’t play a file.
+              </p>
+            </details>
+            <details class="expander">
+              <summary class="row">
+                <span class="title">Can it make subtitles on my computer?</span
+                ><svg class="icon suffix" aria-hidden="true">
+                  <use href="#i-chevron" />
+                </svg>
+              </summary>
+              <p class="answer">
+                In Chrome and Edge, yes. With a graphics card the browser can
+                use, it is much faster than the video plays. Otherwise your
+                processor does it, with a smaller model that makes more
+                mistakes; an older computer may not keep up with the video. The
+                player tells you beforehand which of the two it is.
               </p>
             </details>
             <details class="expander">

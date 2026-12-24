@@ -71,7 +71,7 @@ The lists in the app, like the right-click menu, only show what you can do at th
 
 ![The keyboard shortcuts overlay (?) over a paused video](docs/screenshots/shortcuts.png)
 
-![The right-click menu over a paused video: playback, playlist, fit and upscaling, fullscreen and opening files, each with its shortcut](docs/screenshots/context-menu.png)
+![The right-click menu over a paused video: playback, playlist, fit and upscaling, making subtitles, fullscreen and opening files, each with its shortcut](docs/screenshots/context-menu.png)
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
@@ -101,6 +101,8 @@ While a video plays, press T (or the button in the control bar) and send someone
 - **Sharing needs Chrome or Edge.** Watching along works in Firefox too; it hasn't been tested in Safari yet. Video from another site can only be shared if that site allows it (CORS).
 
 ### Making subtitles
+
+![The Make subtitles dialog, with the spoken language and the language to translate to](docs/screenshots/make-subtitles.png)
 
 Make Subtitles… in the right-click menu writes down what is said in a video, for files on your computer. You can keep watching: it starts where you are, works ahead, and follows when you skip to another part. The subtitles are made on your device; the video and its sound aren't sent anywhere.
 
