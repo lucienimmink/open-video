@@ -4,7 +4,7 @@ overrides:
   # workbox-build (through vite-plugin-pwa) still asks for glob 11, which has
   # known vulnerabilities (and pulls in a vulnerable minimatch). glob 15 has
   # the same globSync() it uses. Remove once workbox-build updates glob.
-  glob@<14.0.6: ^15.0.9
+  glob@<14.0.6: ^15.0.10
 
 # Transformers.js brings these along for Node; the app only uses its browser
 # build, so their install scripts don't need to run.
