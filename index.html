@@ -385,10 +385,20 @@
         </p>
         <label class="speech-label">
           Spoken language
-          <select class="url-input speech-language" autofocus>
+          <select class="url-input speech-language speech-spoken" autofocus>
             <option value="">Detect automatically</option>
           </select>
         </label>
+        <label class="speech-label speech-translate">
+          Translate to
+          <select class="url-input speech-language">
+            <option value="">Don't translate</option>
+          </select>
+        </label>
+        <p class="speech-processor row-subtitle">
+          This browser can't use a graphics card for this, so your processor
+          does it: slower, with a smaller model that makes more mistakes.
+        </p>
         <p class="speech-download row-subtitle">
           The first time, this downloads a speech model of about
           <span></span> MB from Hugging Face.
@@ -396,6 +406,23 @@
         <menu class="responses">
           <button type="button" class="speech-cancel">Cancel</button>
           <button value="make" class="suggested-action">Make subtitles</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="translate-dialog" aria-labelledby="translate-heading">
+      <form method="dialog">
+        <h2 id="translate-heading" class="title-2">Download translation?</h2>
+        <p class="body">
+          The video is in <span class="translate-from"></span>. To translate it
+          to <span class="translate-to"></span>, your browser first downloads a
+          language pack.
+        </p>
+        <menu class="responses">
+          <button type="button" class="translate-skip">Don't translate</button>
+          <button value="translate" class="suggested-action" autofocus>
+            Download
+          </button>
         </menu>
       </form>
     </dialog>

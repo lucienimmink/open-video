@@ -8,6 +8,7 @@ import {
   speechParts,
   speechSeconds,
 } from '../../src/speech/plan.js';
+import { divide, groupSentences } from '../../src/speech/sentences.js';
 import { RATE } from '../../src/speech/rate.js';
 
 const FRAMES_PER_SECOND = RATE / FRAME;
@@ -111,4 +112,43 @@ test('writes .srt', () => {
     ]),
     '1\n00:00:01,500 --> 00:00:03,000\nHello\n\n2\n01:01:01,000 --> 01:01:02,250\nBye\n',
   );
+});
+
+const cue = (start, end, text) => ({ start, end, text });
+
+test('puts the subtitles of a sentence together', () => {
+  const groups = groupSentences([
+    cue(0, 2, 'This is one'),
+    cue(2, 4, 'long sentence.'),
+    cue(4, 5, 'And this'),
+    cue(9, 10, 'after a pause'),
+  ]);
+  assert.deepEqual(
+    groups.map(group => group.length),
+    [2, 1, 1],
+  );
+});
+
+test('divides a translation over the time of the sentence', () => {
+  const cues = [cue(0, 2, 'eins zwei drei'), cue(2, 4, 'vier fünf sechs.')];
+  const parts = divide('one two three four five six.', cues, 'en');
+  assert.deepEqual(parts, [
+    cue(0, 2, 'one two three'),
+    cue(2, 4, 'four five six.'),
+  ]);
+});
+
+test('a short translation takes all of the time', () => {
+  const cues = [cue(0, 2, 'eins zwei drei'), cue(2, 4, 'vier fünf sechs.')];
+  const parts = divide('Yes.', cues, 'en');
+  assert.equal(parts.map(({ text }) => text).join(' '), 'Yes.');
+  assert.equal(parts.at(-1).end, 4);
+});
+
+test('divides languages without spaces between words', () => {
+  const cues = [cue(0, 2, 'I am watching a'), cue(2, 4, 'film tonight.')];
+  const text = '今夜は映画を見ています。';
+  const parts = divide(text, cues, 'ja');
+  assert.equal(parts.length, 2);
+  assert.equal(parts.map(part => part.text).join(''), text);
 });

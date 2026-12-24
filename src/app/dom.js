@@ -58,6 +58,7 @@ export const dialogs = {
   account: $('.account-dialog'),
   url: $('.url-dialog'),
   speech: $('.speech-dialog'),
+  translate: $('.translate-dialog'),
 };
 
 export const stats = $('.stats');

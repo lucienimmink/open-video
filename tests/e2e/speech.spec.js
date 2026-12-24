@@ -23,28 +23,48 @@ async function openMenu(page) {
 }
 
 // Stands in for the graphics card (null: there is none) and the worker.
-async function mockSpeech(page, { adapter = true } = {}) {
-  await page.addInitScript(adapter => {
-    Object.defineProperty(navigator, 'gpu', {
-      value: {
-        requestAdapter: async () =>
-          adapter ? { info: {}, features: new Set(['shader-f16']) } : null,
-      },
-    });
-    const RealWorker = window.Worker;
-    window.speech = { received: [], ended: false };
-    window.Worker = function (url, options) {
-      if (options?.name !== 'speech') return new RealWorker(url, options);
-      window.speech = {
-        received: [],
-        ended: false,
-        send: data => this.onmessage({ data }),
+// `packs` is what the browser says about its translation: 'available',
+// 'downloadable' or 'unavailable'.
+async function mockSpeech(page, { adapter = true, packs = 'available' } = {}) {
+  await page.addInitScript(
+    ({ adapter, packs }) => {
+      Object.defineProperty(navigator, 'languages', {
+        value: ['nl-NL', 'nl', 'en-US', 'en'],
+      });
+      window.Translator = {
+        availability: async () => packs,
+        create: async ({ sourceLanguage, targetLanguage }) => {
+          if (packs === 'unavailable') throw new Error('Not supported');
+          if (packs === 'downloadable' && !navigator.userActivation.isActive)
+            throw new Error('Needs a click');
+          return {
+            translate: async text =>
+              `${sourceLanguage}>${targetLanguage} ${text.toUpperCase()}`,
+          };
+        },
       };
-      const { speech } = window;
-      this.postMessage = data => speech.received.push(data);
-      this.terminate = () => (speech.ended = true);
-    };
-  }, adapter);
+      Object.defineProperty(navigator, 'gpu', {
+        value: {
+          requestAdapter: async () =>
+            adapter ? { info: {}, features: new Set(['shader-f16']) } : null,
+        },
+      });
+      const RealWorker = window.Worker;
+      window.speech = { received: [], ended: false };
+      window.Worker = function (url, options) {
+        if (options?.name !== 'speech') return new RealWorker(url, options);
+        window.speech = {
+          received: [],
+          ended: false,
+          send: data => this.onmessage({ data }),
+        };
+        const { speech } = window;
+        this.postMessage = data => speech.received.push(data);
+        this.terminate = () => (speech.ended = true);
+      };
+    },
+    { adapter, packs },
+  );
 }
 
 const send = (page, ...messages) =>
@@ -58,14 +78,17 @@ async function playVideo(page, options) {
   await waitForPlayback(page);
 }
 
-async function startMaking(page, language) {
+async function startMaking(page, language, translateTo) {
   await openMenu(page);
   await menuItem(page, 'Make Subtitles…').click();
   await expect(dialog(page)).toBeVisible();
   if (language)
     await dialog(page).getByLabel('Spoken language').selectOption(language);
+  if (translateTo)
+    await dialog(page).getByLabel('Translate to').selectOption(translateTo);
   await dialog(page).getByRole('button', { name: 'Make subtitles' }).click();
   await expect(dialog(page)).toBeHidden();
+  await page.waitForFunction(() => window.speech.received.length > 0);
 }
 
 const HELLO = {
@@ -92,7 +115,7 @@ test('makes subtitles in the chosen language, shows and saves them', async ({
     type: 'start',
     name: 'Holiday.mp4',
     language: 'de',
-    dtype: 'q4f16',
+    variant: { device: 'webgpu', dtype: 'q4f16' },
     origin: 0,
   });
   await send(page, { type: 'download', progress: 41.7 });
@@ -103,7 +126,7 @@ test('makes subtitles in the chosen language, shows and saves them', async ({
     { type: 'language', language: 'de' },
     HELLO,
   );
-  await expect(banner(page)).toContainText('Making subtitles in German');
+  await expect(banner(page)).toContainText('Making subtitles from German');
   await expect.poll(() => shown(page)).toBe('Hello <there> & welcome');
   await send(page, { type: 'done' });
   expect(await ended(page)).toBe(true);
@@ -171,10 +194,91 @@ test('says what went wrong', async ({ page }) => {
   await expect(menuItem(page, 'Make Subtitles…')).toBeVisible();
 });
 
-test('needs a graphics card', async ({ page }) => {
+test('uses the processor without a graphics card', async ({ page }) => {
   await playVideo(page, { adapter: false });
+  await openMenu(page);
+  await menuItem(page, 'Make Subtitles…').click();
+  await expect(dialog(page)).toContainText('your processor does it');
+  await expect(dialog(page)).toContainText('about 280 MB');
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+  await startMaking(page);
+  const { variant } = await page.evaluate(() => window.speech.received[0]);
+  expect(variant.device).toBe('wasm');
+});
   await openMenu(page);
   await menuItem(page, 'Make Subtitles…').click();
   await expect(banner(page)).toContainText('needs a graphics card');
   await expect(dialog(page)).toBeHidden();
+});
+
+const GERMAN = {
+  type: 'cues',
+  cues: [
+    { start: 0, end: 300, text: 'Das ist ein langer' },
+    { start: 300, end: 600, text: 'deutscher Satz.' },
+  ],
+};
+const translateDialog = page => page.locator('.translate-dialog');
+
+test("translates to one of the browser's languages, and remembers it", async ({
+  page,
+}) => {
+  await playVideo(page);
+  await openMenu(page);
+  await menuItem(page, 'Make Subtitles…').click();
+  await expect(
+    dialog(page).getByLabel('Translate to').locator('option'),
+  ).toHaveText(["Don't translate", 'Dutch', 'English']);
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+
+  await startMaking(page, null, 'en');
+  await send(page, { type: 'language', language: 'de' }, GERMAN);
+  // The sentence is translated as a whole, then divided again.
+  await expect.poll(() => shown(page)).toMatch(/^de>en DAS IST/);
+  expect(await shown(page)).not.toContain('SATZ');
+  await send(page, { type: 'done' });
+
+  await openMenu(page);
+  const download = page.waitForEvent('download');
+  await menuItem(page, 'Save Subtitles').click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Holiday.en.srt');
+  expect(await readFile(await file.path(), 'utf8')).toContain('SATZ.');
+
+  await openMenu(page);
+  await menuItem(page, 'Make Subtitles…').click();
+  await expect(dialog(page).getByLabel('Translate to')).toHaveValue('en');
+});
+
+test("doesn't translate what is in that language already", async ({ page }) => {
+  await playVideo(page);
+  await startMaking(page, null, 'en');
+  await send(page, { type: 'language', language: 'en' }, HELLO);
+  await expect.poll(() => shown(page)).toBe('Hello <there> & welcome');
+});
+
+test('asks before it downloads a language pack', async ({ page }) => {
+  await playVideo(page, { packs: 'downloadable' });
+  // Chosen beforehand: the click on Make subtitles is enough.
+  await startMaking(page, 'de', 'en');
+  await send(page, { type: 'language', language: 'de' }, GERMAN);
+  await expect.poll(() => shown(page)).toMatch(/^de>en/);
+  await expect(translateDialog(page)).toBeHidden();
+  await send(page, { type: 'done' });
+
+  // Detected: that click is too long ago.
+  await startMaking(page, null, 'en');
+  await page.waitForFunction(() => !navigator.userActivation.isActive);
+  await send(page, { type: 'language', language: 'fr' }, GERMAN);
+  await expect(translateDialog(page)).toContainText('The video is in French');
+  await translateDialog(page).getByRole('button', { name: 'Download' }).click();
+  await expect.poll(() => shown(page)).toMatch(/^fr>en/);
+});
+
+test('without a translation, subtitles stay as spoken', async ({ page }) => {
+  await playVideo(page, { packs: 'unavailable' });
+  await startMaking(page, null, 'en');
+  await send(page, { type: 'language', language: 'de' }, GERMAN);
+  await expect(banner(page)).toContainText("can't translate German to English");
+  await expect.poll(() => shown(page)).toBe('Das ist ein langer');
 });

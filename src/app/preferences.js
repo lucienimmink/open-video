@@ -8,6 +8,7 @@ const KEYS = {
   upscaling: 'upscaling',
   subtitleSize: 'subtitle-size',
   subtitleBackground: 'subtitle-background',
+  translateTo: 'translate-to',
   directOnly: 'direct-only',
 };
 
@@ -95,6 +96,13 @@ export function saveSubtitleStyle({ size, background }) {
   localStorage.setItem(KEYS.subtitleSize, String(size));
   localStorage.setItem(KEYS.subtitleBackground, background ? '1' : '0');
 }
+
+// The language to translate made subtitles to, or '' to leave them as spoken.
+export const loadTranslateTo = () =>
+  localStorage.getItem(KEYS.translateTo) ?? '';
+
+export const saveTranslateTo = language =>
+  localStorage.setItem(KEYS.translateTo, language);
 
 // Whether to share without the relay server, and not ask to sign in for it.
 export const loadDirectOnly = () =>

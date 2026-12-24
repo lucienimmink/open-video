@@ -1052,12 +1052,12 @@ dialog p {
   color: inherit;
   font: inherit;
 }
-.speech-label {
+.speech-label:not([hidden]) {
   display: grid;
   gap: 6px;
   text-align: start;
 }
-.speech-language option {
+.speech-language :is(option, optgroup) {
   background: var(--dialog-bg);
   color: var(--window-fg);
 }

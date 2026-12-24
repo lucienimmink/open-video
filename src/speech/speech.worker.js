@@ -7,7 +7,6 @@ import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import mjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import { AudioReader } from './audio.js';
 import { wordsToCues } from './cues.js';
-import { MODEL } from './model.js';
 import {
   FRAME,
   WINDOW,
@@ -143,9 +142,9 @@ async function detectLanguage(whisper, reader) {
   return best[0];
 }
 
-async function loadWhisper(dtype) {
-  const whisper = await pipeline('automatic-speech-recognition', MODEL, {
-    device: 'webgpu',
+async function loadWhisper({ model, device, dtype }) {
+  const whisper = await pipeline('automatic-speech-recognition', model, {
+    device,
     dtype,
     progress_callback: ({ status, progress }) => {
       if (status === 'progress_total')
@@ -177,9 +176,9 @@ async function transcribe(whisper, audio, offset, language, speech) {
   return wordsToCues(words, speech);
 }
 
-async function makeSubtitles({ file, origin, dtype, language }) {
+async function makeSubtitles({ file, origin, variant, language }) {
   const reader = await AudioReader.open(file, origin);
-  const whisper = await loadWhisper(dtype);
+  const whisper = await loadWhisper(variant);
   await loadVad();
   self.postMessage({ type: 'ready' });
   language ??= await detectLanguage(whisper, reader);

@@ -8,7 +8,7 @@ const LEAD = 0.15;
 const WIDE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g;
 
 // Chinese, Japanese and Korean characters are twice as wide.
-const width = text => text.length + (text.match(WIDE)?.length ?? 0);
+export const width = text => text.length + (text.match(WIDE)?.length ?? 0);
 
 // Whisper's times are up to a second off around pauses. The speech detection
 // knows better when someone starts and stops.
