@@ -20,7 +20,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **Make subtitles** from what is said in a video, translated if you like, with Make Subtitles… in the right-click menu. It happens on your own device. See [Making subtitles](#making-subtitles).
 - **Playback speed**: from 0.25× to 3× with [ and ] (or < and >), = for normal speed, or the Speed row in the right-click menu. The pitch stays the same, also for files played with WebCodecs, whose audio is time-stretched in the app. The speed carries over to the next video until the app is closed.
 - **Recently played and resume**: the start screen lists recent files, and videos continue where you left off.
-- **GNOME look**: the interface follows libadwaita, in light or dark to match the system. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action you can take at that moment, and its shortcut.
+- **GNOME look**: the interface follows libadwaita and the [style guide](https://github.com/lucienimmink/JSMusicDB/blob/main/docs/STYLEGUIDE.md) of JSMusicDB, in light or dark to match the system. The control bar and the playlist are frosted glass over the video. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Point at the position bar, or drag it, to see the time there. On a phone, picture-in-picture is only in the right-click menu, to make room. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action you can take at that moment, and its shortcut.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
@@ -186,7 +186,7 @@ Requires [pnpm](https://pnpm.io) 12; its [standalone install](https://pnpm.io/in
 
 ```sh
 pnpm install
-pnpm start          # dev server, service worker enabled
+pnpm dev            # dev server, service worker enabled
 pnpm build          # production build in dist/
 pnpm preview        # serve the production build
 pnpm format         # format with Prettier
@@ -219,7 +219,7 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 
 ### Website
 
-`site/` is the website about the player, served at `/site/`: one page without JavaScript, with the look of the [JSMusicDB website](https://www.arielext.org) and its [style guide](https://github.com/lucienimmink/JSMusicDB/blob/main/docs/STYLEGUIDE.md). It's built along with the player (`pnpm start` serves it too), and the service worker leaves it alone. When a feature changes, change it there as well.
+`site/` is the website about the player, served at `/site/`: one page without JavaScript, with the look of the [JSMusicDB website](https://www.arielext.org) and its [style guide](https://github.com/lucienimmink/JSMusicDB/blob/main/docs/STYLEGUIDE.md). It's built along with the player (`pnpm dev` serves it too), and the service worker leaves it alone. When a feature changes, change it there as well.
 
 ### Project layout
 
@@ -311,7 +311,7 @@ The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `p
 - **Other security headers**: no framing by other sites, no MIME sniffing, no referrer, an isolated browsing context (`Cross-Origin-Opener-Policy`), files only for this site (`Cross-Origin-Resource-Policy`), and no camera, location, payment or USB access (`Permissions-Policy`; the microphone stays allowed, see [Permission prompts](#permission-prompts)).
 - **Caching**: built files in `/assets/` have a content hash in their name and are cached for a year as immutable. Icons and screenshots are cached for a day, then refreshed in the background. `index.html`, `sw.js` and the manifest keep Netlify's default, checked on every visit, so a new deploy shows up right away.
 
-`pnpm preview` sends the same headers (a small plugin in `vite.config.js`), so the end-to-end tests run under the same policy as the live site; a test fails when the policy blocks anything. The dev server (`pnpm start`) doesn't: its hot reloading needs inline scripts. A new feature that loads something from elsewhere needs its source added to the policy.
+`pnpm preview` sends the same headers (a small plugin in `vite.config.js`), so the end-to-end tests run under the same policy as the live site; a test fails when the policy blocks anything. The dev server (`pnpm dev`) doesn't: its hot reloading needs inline scripts. A new feature that loads something from elsewhere needs its source added to the policy.
 
 The site's address is written out in full where search engines and link previews need it: the metadata in `index.html`, `public/robots.txt` and `public/sitemap.xml`. Change it there when the site moves; a unit test checks that they agree.
 

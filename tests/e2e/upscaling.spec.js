@@ -140,11 +140,11 @@ test.describe('with a graphics card', () => {
       const presses = ['cover', 'contain', 'fill'].indexOf(fit);
       for (let i = 0; i < presses; i++) await page.keyboard.press('z');
       expect((await playerState(page)).fit).toBe(fit);
-      // Only the video and the canvas.
+      // Only the video and the canvas, at once rather than fading.
       await page.evaluate(() => {
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(
-          'body > :not(video, .upscale-canvas) { opacity: 0 !important }',
+          'body > :not(video, .upscale-canvas) { opacity: 0 !important; transition: none !important }',
         );
         document.adoptedStyleSheets.push(sheet);
       });

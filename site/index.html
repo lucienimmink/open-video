@@ -234,16 +234,30 @@
           <div class="hero-shots">
             <div class="window">
               <img
-                src="./images/playing.webp"
+                class="light-only"
+                src="./images/playing-light.webp"
                 srcset="
-                  ./images/playing-small.webp  800w,
-                  ./images/playing.webp       1600w
+                  ./images/playing-light-small.webp  800w,
+                  ./images/playing-light.webp       1600w
                 "
                 sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
                 width="1600"
                 height="900"
                 fetchpriority="high"
                 alt="Open Video playing a video, with the control bar at the bottom"
+              />
+              <img
+                class="dark-only"
+                src="./images/playing-dark.webp"
+                srcset="
+                  ./images/playing-dark-small.webp  800w,
+                  ./images/playing-dark.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                alt="Open Video playing a video, with the control bar at the bottom, in dark mode"
               />
             </div>
             <div class="phone" aria-hidden="true">
@@ -684,10 +698,11 @@
           <figure class="tour-panel" data-view="playing">
             <div class="window">
               <img
-                src="./images/playing.webp"
+                class="light-only"
+                src="./images/playing-light.webp"
                 srcset="
-                  ./images/playing-small.webp  800w,
-                  ./images/playing.webp       1600w
+                  ./images/playing-light-small.webp  800w,
+                  ./images/playing-light.webp       1600w
                 "
                 sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
                 width="1600"
@@ -696,22 +711,37 @@
                 decoding="async"
                 alt="A video with the control bar at the bottom"
               />
+              <img
+                class="dark-only"
+                src="./images/playing-dark.webp"
+                srcset="
+                  ./images/playing-dark-small.webp  800w,
+                  ./images/playing-dark.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="A video with the control bar at the bottom, in dark mode"
+              />
             </div>
             <figcaption>
               <strong>Playing.</strong>
               <span class="dim-label"
                 >Click to pause, double-click for fullscreen, scroll for the
-                volume.</span
+                volume. The controls are light or dark, like your system.</span
               >
             </figcaption>
           </figure>
           <figure class="tour-panel" data-view="playlist">
             <div class="window">
               <img
-                src="./images/playlist.webp"
+                class="light-only"
+                src="./images/playlist-light.webp"
                 srcset="
-                  ./images/playlist-small.webp  800w,
-                  ./images/playlist.webp       1600w
+                  ./images/playlist-light-small.webp  800w,
+                  ./images/playlist-light.webp       1600w
                 "
                 sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
                 width="1600"
@@ -719,6 +749,20 @@
                 loading="lazy"
                 decoding="async"
                 alt="The playlist panel next to a video"
+              />
+              <img
+                class="dark-only"
+                src="./images/playlist-dark.webp"
+                srcset="
+                  ./images/playlist-dark-small.webp  800w,
+                  ./images/playlist-dark.webp       1600w
+                "
+                sizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+                alt="The playlist panel next to a video, in dark mode"
               />
             </div>
             <figcaption>

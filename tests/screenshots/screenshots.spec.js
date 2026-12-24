@@ -249,12 +249,6 @@ test.describe('website', () => {
       );
   }
 
-  test('website: playing', async ({ page }) => {
-    await page.setViewportSize(WIDE);
-    await playFolder(page);
-    await save(page, 'playing');
-  });
-
   for (const colorScheme of ['light', 'dark']) {
     test(`website: make subtitles, ${colorScheme}`, async ({ page }) => {
       await mockSpeechSupport(page);
@@ -269,6 +263,7 @@ test.describe('website', () => {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize(WIDE);
       await playFolder(page);
+      await save(page, `playing-${colorScheme}`);
 
       await page.mouse.click(420, 120, { button: 'right' });
       await expect(page.locator('.context-menu')).toBeVisible();
@@ -291,7 +286,7 @@ test.describe('website', () => {
       await page.keyboard.press('l');
       await expect(page.locator('.playlist-panel')).toBeVisible();
       await page.waitForTimeout(500);
-      if (colorScheme === 'dark') await save(page, 'playlist'); // always dark
+      await save(page, `playlist-${colorScheme}`);
 
       await page.reload();
       await expect(page.locator('.saved-playlist')).toBeVisible();

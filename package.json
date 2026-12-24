@@ -1,6 +1,7 @@
 {
   "scripts": {
     "build": "vite build",
+    "dev": "vite",
     "format": "prettier \"**/*.js\" \"**/*.css\" \"**/*.html\" --write --ignore-path .gitignore",
     "hash-password": "node scripts/hash-password.js",
     "preview": "vite preview",

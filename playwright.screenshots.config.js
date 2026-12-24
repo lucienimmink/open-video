@@ -8,4 +8,6 @@ export default defineConfig({
   testDir: 'tests/screenshots',
   fullyParallel: false,
   retries: 0,
+  // Nothing caught halfway through a fade.
+  use: { ...config.use, contextOptions: { reducedMotion: 'reduce' } },
 });

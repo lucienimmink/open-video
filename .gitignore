@@ -11,6 +11,7 @@
 ## temp folders
 /.tmp/
 dist
+dev-dist
 
 ## env
 .env
