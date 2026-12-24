@@ -206,11 +206,21 @@ function setupSliders() {
     draggingSeekBar = true;
     updateControls();
   });
-  seek.addEventListener('change', () => {
+  const endDrag = () => {
     draggingSeekBar = false;
     session.media.currentTime = seek.valueAsNumber;
     updateSeekTime();
     seek.blur();
+  };
+  seek.addEventListener('change', endDrag);
+  // There is no change event when the thumb is let go where it was. The
+  // pointer may be anywhere by then; change, if any, comes right after.
+  seek.addEventListener('pointerdown', () => {
+    const released = () =>
+      setTimeout(() => {
+        if (draggingSeekBar) endDrag();
+      });
+    seek.ownerDocument.addEventListener('pointerup', released, { once: true });
   });
   seek.addEventListener('pointermove', event => {
     // A finger only drags.

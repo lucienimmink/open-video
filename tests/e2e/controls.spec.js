@@ -73,6 +73,26 @@ for (const fixture of ['native.mp4', 'sample.ts']) {
       await expect(time).toBeHidden();
     });
 
+    test('dragging the seek bar back to where it was ends the drag', async ({
+      page,
+    }) => {
+      await page.keyboard.press(' ');
+      const bar = await page.locator('.control-seek').boundingBox();
+      const x = bar.x + bar.width / 2;
+      const y = bar.y + bar.height / 2;
+      await page.mouse.click(x, y);
+      const { time } = await playerState(page);
+      await page.mouse.down();
+      await page.mouse.move(x + 100, y);
+      await page.mouse.move(x, y);
+      await page.mouse.up();
+      await page.mouse.move(x, y - 200);
+      await expect(page.locator('.control-seek-time')).toBeHidden();
+      await expect
+        .poll(async () => (await playerState(page)).time)
+        .toBeCloseTo(time, 0);
+    });
+
     test('the time under the mouse shows above the seek bar', async ({
       page,
     }) => {
