@@ -95,9 +95,19 @@ export default {
       output: { comments: { legal: true } },
     },
   },
+  // Made for browsers already; Vite would lose the runtime's files.
+  optimizeDeps: { exclude: ['@huggingface/transformers', 'onnxruntime-web'] },
   worker: {
     // The HEVC worker loads its decoder with a dynamic import.
     format: 'es',
+    rolldownOptions: {
+      output: {
+        // The speech worker's own copy of the AC-3 decoder, named so that it
+        // can be left out of what is kept offline.
+        chunkFileNames: ({ name }) =>
+          `assets/${name.includes('ac3') ? 'speech-' : ''}[name]-[hash].js`,
+      },
+    },
   },
   plugins: [
     netlifyHeaders(),
@@ -111,7 +121,8 @@ export default {
         // The neural upscaler's weights are a .bin file.
         globPatterns: ['**/*.{js,css,html,bin}'],
         // The website is for before you install: it's not kept offline.
-        globIgnores: ['site/**', 'assets/site-*'],
+        // Making subtitles needs a much larger download anyway.
+        globIgnores: ['site/**', 'assets/site-*', 'assets/speech*'],
         // Precache the WebAssembly decoders too, so they work offline.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },

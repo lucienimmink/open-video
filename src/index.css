@@ -1052,6 +1052,15 @@ dialog p {
   color: inherit;
   font: inherit;
 }
+.speech-label {
+  display: grid;
+  gap: 6px;
+  text-align: start;
+}
+.speech-language option {
+  background: var(--dialog-bg);
+  color: var(--window-fg);
+}
 .screen-list,
 .output-list {
   display: flex;

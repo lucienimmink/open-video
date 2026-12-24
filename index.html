@@ -376,6 +376,30 @@
       </form>
     </dialog>
 
+    <dialog class="speech-dialog" aria-labelledby="speech-heading">
+      <form method="dialog">
+        <h2 id="speech-heading" class="title-2">Make subtitles</h2>
+        <p class="body">
+          From what is said in the video. This happens on your device: the video
+          isn't sent anywhere.
+        </p>
+        <label class="speech-label">
+          Spoken language
+          <select class="url-input speech-language" autofocus>
+            <option value="">Detect automatically</option>
+          </select>
+        </label>
+        <p class="speech-download row-subtitle">
+          The first time, this downloads a speech model of about
+          <span></span> MB from Hugging Face.
+        </p>
+        <menu class="responses">
+          <button type="button" class="speech-cancel">Cancel</button>
+          <button value="make" class="suggested-action">Make subtitles</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog class="together-dialog" aria-labelledby="together-heading">
       <form method="dialog">
         <h2 id="together-heading" class="title-2">Watch together</h2>

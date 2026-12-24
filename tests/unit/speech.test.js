@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { toSrt, wordsToCues } from '../../src/speech/cues.js';
+import {
+  FRAME,
+  cutFrame,
+  nextStart,
+  speechParts,
+  speechSeconds,
+} from '../../src/speech/plan.js';
+import { RATE } from '../../src/speech/rate.js';
+
+const FRAMES_PER_SECOND = RATE / FRAME;
+// Chances of speech per frame, from [seconds, chance] pairs.
+const frames = (...parts) =>
+  parts.flatMap(([seconds, chance]) =>
+    Array(Math.round(seconds * FRAMES_PER_SECOND)).fill(chance),
+  );
+// Words of half a second each, one after the other.
+const say = (text, start = 0) =>
+  text.split(' ').map((word, i) => ({
+    text: ` ${word}`,
+    start: start + i / 2,
+    end: start + (i + 1) / 2,
+  }));
+
+test('starts where the video is watched, then does what was skipped', () => {
+  assert.equal(nextStart([], 40, 100), 40);
+  assert.equal(nextStart([[40, 65]], 41, 100), 65);
+  // Watched to the end: back to the start.
+  assert.equal(nextStart([[40, 100]], 50, 100), 0);
+  assert.equal(
+    nextStart(
+      [
+        [0, 25],
+        [40, 100],
+      ],
+      50,
+      100,
+    ),
+    25,
+  );
+  assert.equal(
+    nextStart(
+      [
+        [0, 40],
+        [40, 100],
+      ],
+      50,
+      100,
+    ),
+    null,
+  );
+});
+
+test('goes to a new position after a seek', () => {
+  assert.equal(nextStart([[0, 25]], 70, 100), 70);
+});
+
+test('cuts in a pause, not in a word', () => {
+  const cut = cutFrame(frames([20, 1], [1, 0], [9, 1])) / FRAMES_PER_SECOND;
+  assert.ok(cut > 20 && cut < 21, `cut at ${cut}`);
+  // Nobody pauses: all of it.
+  assert.equal(cutFrame(frames([30, 1])), frames([30, 1]).length);
+});
+
+test('finds when someone speaks, joining short pauses', () => {
+  const heard = frames([1, 0], [2, 1], [0.1, 0], [1, 1], [2, 0], [1, 1]);
+  const parts = speechParts(heard, 10).map(({ start, end }) => [
+    Math.round(start),
+    Math.round(end),
+  ]);
+  assert.deepEqual(parts, [
+    [11, 14],
+    [16, 17],
+  ]);
+  assert.ok(Math.abs(speechSeconds(heard) - 4) < 0.1);
+});
+
+test('starts a new subtitle after a sentence and after a pause', () => {
+  const words = [...say('It rains. Take cover'), ...say('now', 5)];
+  const cues = wordsToCues(words, []);
+  assert.deepEqual(
+    cues.map(({ text }) => text),
+    ['It rains.', 'Take cover', 'now'],
+  );
+});
+
+test('subtitles are short, in order and do not overlap', () => {
+  const cues = wordsToCues(say('word '.repeat(60).trim()), []);
+  for (const [i, { start, end, text }] of cues.entries()) {
+    assert.ok(text.length <= 84);
+    assert.ok(end > start);
+    if (i) assert.ok(start >= cues[i - 1].end - 0.001);
+  }
+});
+
+test('times follow the detected speech', () => {
+  const [cue] = wordsToCues(say('Hello there you', 11), [
+    { start: 10.4, end: 12.2 },
+  ]);
+  assert.ok(Math.abs(cue.start - 10.25) < 0.01, `starts at ${cue.start}`);
+  assert.equal(cue.end, 12.2);
+});
+
+test('writes .srt', () => {
+  assert.equal(
+    toSrt([
+      { start: 1.5, end: 3, text: 'Hello' },
+      { start: 3661.0004, end: 3662.25, text: 'Bye' },
+    ]),
+    '1\n00:00:01,500 --> 00:00:03,000\nHello\n\n2\n01:01:01,000 --> 01:01:02,250\nBye\n',
+  );
+});

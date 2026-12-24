@@ -15,6 +15,11 @@ import { toggleShortcuts } from './keyboard.js';
 import { getVideoScale } from './page.js';
 import { getUpscaling, setUpscaling } from './upscaling.js';
 import {
+  makeSubtitles,
+  saveSubtitles,
+  stopMaking,
+} from './speech-subtitles.js';
+import {
   FIT_MODES,
   SPEEDS,
   SUBTITLE_SIZES,
@@ -255,35 +260,45 @@ function build() {
             })),
           ),
       ),
-      available.subtitles() &&
+      (available.subtitles() ||
+        available.makeSubtitles() ||
+        available.stopMakingSubtitles()) &&
         section(
-          item('Subtitles', commands.toggleSubtitles, {
-            accel: 'C',
-            checked: session.subtitlesVisible,
-          }),
-          stepperRow('Subtitle Size', '', {
-            value: formatPercent(subtitleStyle.size),
-            lower: {
-              label: 'Smaller subtitles',
-              text: '−',
-              disabled: subtitleStyle.size <= SUBTITLE_SIZES[0],
-              action: () => commands.changeSubtitleSize(-1),
-            },
-            reset: {
-              label: 'Normal subtitle size',
-              text: formatPercent(subtitleStyle.size),
-              action: () => commands.setSubtitleSize(1),
-            },
-            raise: {
-              label: 'Larger subtitles',
-              text: '+',
-              disabled: subtitleStyle.size >= SUBTITLE_SIZES.at(-1),
-              action: () => commands.changeSubtitleSize(1),
-            },
-          }),
-          item('Subtitle Background', commands.toggleSubtitleBackground, {
-            checked: subtitleStyle.background,
-          }),
+          available.subtitles() &&
+            item('Subtitles', commands.toggleSubtitles, {
+              accel: 'C',
+              checked: session.subtitlesVisible,
+            }),
+          available.subtitles() &&
+            stepperRow('Subtitle Size', '', {
+              value: formatPercent(subtitleStyle.size),
+              lower: {
+                label: 'Smaller subtitles',
+                text: '−',
+                disabled: subtitleStyle.size <= SUBTITLE_SIZES[0],
+                action: () => commands.changeSubtitleSize(-1),
+              },
+              reset: {
+                label: 'Normal subtitle size',
+                text: formatPercent(subtitleStyle.size),
+                action: () => commands.setSubtitleSize(1),
+              },
+              raise: {
+                label: 'Larger subtitles',
+                text: '+',
+                disabled: subtitleStyle.size >= SUBTITLE_SIZES.at(-1),
+                action: () => commands.changeSubtitleSize(1),
+              },
+            }),
+          available.subtitles() &&
+            item('Subtitle Background', commands.toggleSubtitleBackground, {
+              checked: subtitleStyle.background,
+            }),
+          available.makeSubtitles() &&
+            item('Make Subtitles…', () => report(makeSubtitles())),
+          available.stopMakingSubtitles() &&
+            item('Stop Making Subtitles', stopMaking),
+          available.saveSubtitles() && item('Save Subtitles', saveSubtitles),
         ),
       section(
         available.pip() &&

@@ -340,6 +340,10 @@ export class WebCodecsPlayer extends EventTarget {
   get duration() {
     return this.#end - this.#start;
   }
+  // Where the file's own time starts; the player's starts at 0.
+  get startTime() {
+    return this.#start;
+  }
   get paused() {
     return !this.#playing;
   }

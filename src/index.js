@@ -15,6 +15,7 @@ import { setupStats } from './app/stats.js';
 import { handleWheel, setupMouse } from './app/mouse.js';
 import { setupPlaylist } from './app/playlist.js';
 import { setupContextMenu } from './app/context-menu.js';
+import { setupSpeechSubtitles } from './app/speech-subtitles.js';
 import { setupUpscaling } from './app/upscaling.js';
 import { setupLaunch } from './app/launch.js';
 
@@ -28,6 +29,7 @@ setupCommands({
   onWheel: handleWheel,
 });
 setupUpscaling();
+setupSpeechSubtitles();
 setupControls();
 setupMediaKeys();
 setupKeyboard();

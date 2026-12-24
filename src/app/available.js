@@ -5,6 +5,11 @@ import { folderPickerSupported } from './open-files.js';
 import { sharingSupported } from './invitations.js';
 import { canResizeWindow } from './page.js';
 import { upscalingSupported } from './upscaling.js';
+import {
+  canMakeSubtitles,
+  hasMadeSubtitles,
+  isMakingSubtitles,
+} from './speech-subtitles.js';
 import { audioOutputSupported } from '../lib/audio-output.js';
 import { pictureInPictureSupported } from '../lib/pip.js';
 import { fullscreenSupported, hasMoreScreens } from '../lib/screens.js';
@@ -25,6 +30,9 @@ export const available = {
   size: () => own() && canResizeWindow(),
   upscaling: () => upscalingSupported,
   subtitles: () => idle() || session.hasSubtitles,
+  makeSubtitles: canMakeSubtitles,
+  stopMakingSubtitles: isMakingSubtitles,
+  saveSubtitles: hasMadeSubtitles,
   pip: () => pictureInPictureSupported,
   fullscreen: () => fullscreenSupported,
   screens: hasMoreScreens,
