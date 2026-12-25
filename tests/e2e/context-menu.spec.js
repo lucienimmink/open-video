@@ -40,6 +40,17 @@ test('right-click opens the menu; an item acts and closes it', async ({
   await expect(menuItem(page, 'Play')).toBeVisible();
 });
 
+test('the wheel over the menu leaves the volume alone', async ({ page }) => {
+  await openMenu(page);
+  await menuItem(page, 'Pause').hover();
+  await page.mouse.wheel(0, 100);
+  // Next to the menu it still works, and only that notch counts.
+  await page.mouse.move(100, 100);
+  await page.mouse.wheel(0, 100);
+  await expect(osd(page)).toHaveText('95%');
+  await expect.poll(async () => (await playerState(page)).volume).toBe(0.95);
+});
+
 test('Escape or a click elsewhere closes it, without playing or pausing', async ({
   page,
 }) => {

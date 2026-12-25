@@ -16,14 +16,16 @@ const WHEEL_NOTCH = 100;
 let scrolled = 0;
 
 // Scrolling where it scrolls something else (the start screen, the shortcut
-// overlay, the playlist, a dialog) is left alone; so is Ctrl+wheel, which
-// zooms.
+// overlay, the playlist, a dialog) or over the context menu is left alone; so
+// is Ctrl+wheel, which zooms.
 const isOverPlayer = event =>
   (session.file || session.watching) &&
   !event.ctrlKey &&
   !document.body.classList.contains('idle') &&
   !document.querySelector('dialog[open]') &&
-  !event.target.closest?.('.shortcuts-overlay, .stats, .playlist-panel');
+  !event.target.closest?.(
+    '.shortcuts-overlay, .stats, .playlist-panel, .context-menu',
+  );
 
 export function handleWheel(event) {
   if (!isOverPlayer(event) || !event.deltaY) return;
