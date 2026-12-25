@@ -253,6 +253,30 @@ test("translates to one of the browser's languages, and remembers it", async ({
   await expect(dialog(page).getByLabel('Translate to')).toHaveValue('en');
 });
 
+test('remembers the languages after a reload, but not when cancelled', async ({
+  page,
+}) => {
+  const spoken = dialog(page).getByLabel('Spoken language');
+  const translateTo = dialog(page).getByLabel('Translate to');
+  const cancel = dialog(page).getByRole('button', { name: 'Cancel' });
+  await playVideo(page);
+  await startMaking(page, 'de', 'en');
+
+  await page.reload();
+  await dropFiles(page, video('native.mp4', 'Next.mp4'));
+  await waitForPlayback(page);
+  for (let time = 0; time < 2; time++) {
+    await openMenu(page);
+    await menuItem(page, 'Make Subtitles…').click();
+    await expect(spoken).toHaveValue('de');
+    await expect(translateTo).toHaveValue('en');
+    await spoken.selectOption('fr');
+    await translateTo.selectOption('nl');
+    await cancel.click();
+    await expect(dialog(page)).toBeHidden();
+  }
+});
+
 test("doesn't translate what is in that language already", async ({ page }) => {
   await playVideo(page);
   await startMaking(page, null, 'en');
@@ -270,7 +294,7 @@ test('asks before it downloads a language pack', async ({ page }) => {
   await send(page, { type: 'done' });
 
   // Detected: that click is too long ago.
-  await startMaking(page, null, 'en');
+  await startMaking(page, { value: '' }, 'en');
   await page.waitForFunction(() => !navigator.userActivation.isActive);
   await send(page, { type: 'language', language: 'fr' }, GERMAN);
   await expect(translateDialog(page)).toContainText('The video is in French');

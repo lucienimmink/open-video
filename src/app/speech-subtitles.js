@@ -11,7 +11,12 @@ import {
   showNotice,
   showWarning,
 } from './messages.js';
-import { loadTranslateTo, saveTranslateTo } from './preferences.js';
+import {
+  loadSpokenLanguage,
+  loadTranslateTo,
+  saveSpokenLanguage,
+  saveTranslateTo,
+} from './preferences.js';
 import { showDialog } from '../lib/dialog.js';
 import { isStream } from '../lib/streams.js';
 import { startSubtitles } from '../lib/subtitles.js';
@@ -64,8 +69,9 @@ export const hasMadeSubtitles = () => Boolean(made?.cues.length);
 export async function makeSubtitles() {
   const { file } = session;
   const variant = await chooseVariant();
-  // The previous video's language would go unnoticed, and make nonsense.
-  elements.spoken.value = '';
+  // As last used, not as left in a dialog that was cancelled.
+  selectSaved(elements.spoken, loadSpokenLanguage());
+  selectSaved(elements.translateTo, loadTranslateTo());
   elements.processor.hidden = variant.device !== 'wasm';
   elements.download.hidden = await isDownloaded(variant);
   elements.download.querySelector('span').textContent = String(variant.size);
@@ -74,7 +80,8 @@ export async function makeSubtitles() {
   if (!session.isCurrent(file)) return;
   const language = elements.spoken.value || null;
   const translateTo = translationSupported ? elements.translateTo.value : '';
-  saveTranslateTo(translateTo);
+  saveSpokenLanguage(elements.spoken.value);
+  if (translationSupported) saveTranslateTo(translateTo);
   start(file, variant, language, translateTo);
   // Right after the click, so a language pack may be downloaded.
   if (language) made.translator = openTranslator(made, true);
@@ -292,6 +299,13 @@ function group(label, options) {
   return element;
 }
 
+// A language that was removed from the browser's settings may not be in the
+// list anymore: then the first choice, without a language.
+function selectSaved(select, language) {
+  select.value = language;
+  if (select.selectedIndex < 0) select.value = '';
+}
+
 export function setupSpeechSubtitles() {
   const option = code => new Option(names.of(code), code);
   const own = browserLanguages();
@@ -307,9 +321,6 @@ export function setupSpeechSubtitles() {
   );
   elements.translateTo.append(...own.map(option));
   elements.translate.hidden = !translationSupported;
-  // One that was removed from the browser's settings isn't in the list.
-  const saved = loadTranslateTo();
-  elements.translateTo.value = own.includes(saved) ? saved : '';
   elements.translateSkip.addEventListener('click', () =>
     dialogs.translate.close(),
   );

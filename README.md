@@ -106,7 +106,7 @@ While a video plays, press T (or the button in the control bar) and send someone
 
 Make Subtitles… in the right-click menu writes down what is said in a video, for files on your computer. You can keep watching: it starts where you are, works ahead, and follows when you skip to another part. The subtitles are made on your device; the video and its sound aren't sent anywhere.
 
-- **Language**: detected from a few places in the video, or choose it yourself, which is quicker and can't go wrong. A video in more than one language comes out less well.
+- **Language**: detected from a few places in the video, or choose it yourself, which is quicker. Your choice is remembered for the next video, so change it when that one is in another language. A video in more than one language comes out less well.
 - **Translation** to one of the languages set in your browser, by the browser itself ([Translator API](https://developer.chrome.com/docs/ai/translator-api)). It downloads a language pack the first time. Where the browser can't translate, the choice is missing or the subtitles stay as spoken.
 - **Saving**: Save Subtitles in the same menu saves them as `.srt`. Next to the video, they are picked up by themselves when you open its folder. Subtitles that aren't saved are gone when another video starts.
 - **With a graphics card** the browser can use (WebGPU), it runs [Whisper](https://github.com/openai/whisper) large-v3-turbo: a download of about 600 MB (800 MB for some older cards), and about 1.5 GB of the card's memory while it works. On a GeForce RTX 4070 SUPER it took about a tenth of the video's length.

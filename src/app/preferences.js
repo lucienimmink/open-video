@@ -8,6 +8,7 @@ const KEYS = {
   upscaling: 'upscaling',
   subtitleSize: 'subtitle-size',
   subtitleBackground: 'subtitle-background',
+  spokenLanguage: 'spoken-language',
   translateTo: 'translate-to',
   directOnly: 'direct-only',
 };
@@ -96,6 +97,13 @@ export function saveSubtitleStyle({ size, background }) {
   localStorage.setItem(KEYS.subtitleSize, String(size));
   localStorage.setItem(KEYS.subtitleBackground, background ? '1' : '0');
 }
+
+// The language spoken in videos to make subtitles for, or '' to detect it.
+export const loadSpokenLanguage = () =>
+  localStorage.getItem(KEYS.spokenLanguage) ?? '';
+
+export const saveSpokenLanguage = language =>
+  localStorage.setItem(KEYS.spokenLanguage, language);
 
 // The language to translate made subtitles to, or '' to leave them as spoken.
 export const loadTranslateTo = () =>
