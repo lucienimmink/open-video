@@ -65,6 +65,7 @@ export function cycleUpscaling() {
 export async function setUpscaling(value) {
   requested = value;
   mode = value;
+  session.emit('settingschange');
   if (mode === 'standard') stop();
   else {
     const works = await start();
@@ -89,6 +90,7 @@ async function start() {
   const works = await load(wanted);
   if (mode !== wanted) return null;
   mode = works;
+  session.emit('settingschange');
   if (mode === 'standard') {
     stop();
     return mode;
@@ -158,6 +160,7 @@ function stepDown() {
     stop();
     showWarning('Enhanced upscaling is too slow on this device: turned off');
   }
+  session.emit('settingschange');
 }
 
 function isTooSlow() {

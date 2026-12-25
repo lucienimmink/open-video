@@ -9,6 +9,7 @@ import { inviteViewer } from './invitations.js';
 import { next, previous } from './playback.js';
 import { addFiles, openFiles, openFolder, openUrl } from './open-files.js';
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
+import { isSettingsOpen, toggleSettings } from './settings-panel.js';
 import { toggleDebug } from './stats.js';
 import { cycleUpscaling } from './upscaling.js';
 
@@ -110,6 +111,10 @@ export function handleKeydown(event) {
   if (document.querySelector('dialog[open]')) return;
   if (event.key === 'Escape' && !shortcutsOverlay.hidden) {
     toggleShortcuts(false);
+    return;
+  }
+  if (event.key === 'Escape' && isSettingsOpen()) {
+    toggleSettings(false);
     return;
   }
   if (event.key === 'Escape' && isPlaylistOpen()) {

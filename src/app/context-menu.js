@@ -1,8 +1,8 @@
 // The menu for a right-click on the video (or the Menu key, Shift+F10):
-// the player's actions, with their keyboard shortcuts. Styled after
+// the player's actions, with their keyboard shortcuts. What is adjusted while
+// watching is in the settings panel (./settings-panel.js). Styled after
 // libadwaita's popover menus; built each time it opens, so it shows the
 // current state and only what can be done now.
-import { video } from './dom.js';
 import { session } from './session.js';
 import { flash, report } from './messages.js';
 import * as commands from './commands.js';
@@ -12,27 +12,17 @@ import { next, previous } from './playback.js';
 import { addFiles, openFiles, openUrl, openFolder } from './open-files.js';
 import { isPlaylistOpen, togglePlaylist } from './playlist.js';
 import { toggleShortcuts } from './keyboard.js';
-import { getVideoScale } from './page.js';
-import { getUpscaling, setUpscaling } from './upscaling.js';
 import {
-  makeSubtitles,
-  saveSubtitles,
-  stopMaking,
-} from './speech-subtitles.js';
-import {
-  FIT_MODES,
-  SPEEDS,
-  SUBTITLE_SIZES,
-  UPSCALING_MODES,
-} from './preferences.js';
-import { formatPercent, formatSpeed } from '../lib/format.js';
-import { icon } from '../lib/icons.js';
+  closeOnPressOutside,
+  menuItem,
+  menuSection as section,
+} from './menu-item.js';
+import { toggleSettings } from './settings-panel.js';
 
-const SCALES = [0.75, 1, 1.5, 2];
 // Where the browser's own menu stays: on the controls and panels, which
 // have text and buttons of their own.
 const OWN_MENU =
-  '.controls, .playlist-panel, .shortcuts-overlay, .stats, .banner';
+  '.controls, .settings-panel, .playlist-panel, .shortcuts-overlay, .stats, .banner';
 
 const menu = document.createElement('div');
 menu.className = 'context-menu';
@@ -51,134 +41,19 @@ function run(action) {
   if (typeof iconName === 'string') flash(iconName);
 }
 
-// aria-keyshortcuts takes key names joined by "+": the labels already are,
-// except the + key itself, which is spelled out.
-const toAriaKeys = accel => (accel === '+' ? 'Plus' : accel);
-
 function item(label, action, { accel, checked } = {}) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'menu-item';
+  const button = menuItem(label, () => run(action), { accel, checked });
   button.setAttribute(
     'role',
     checked === undefined ? 'menuitem' : 'menuitemcheckbox',
   );
   if (checked !== undefined) button.ariaChecked = String(checked);
-  // Named by the label alone; the shortcut is announced as one.
-  button.ariaLabel = label;
-  const text = document.createElement('span');
-  text.className = 'menu-label';
-  text.textContent = label;
-  const check = document.createElement('span');
-  check.className = 'menu-check';
-  if (checked) check.append(icon('check'));
-  button.append(check, text);
-  if (accel) {
-    const keys = document.createElement('span');
-    keys.className = 'menu-accel';
-    keys.textContent = accel;
-    keys.ariaHidden = 'true';
-    button.append(keys);
-    button.setAttribute('aria-keyshortcuts', toAriaKeys(accel));
-  }
-  button.addEventListener('click', () => run(action));
   return button;
 }
-
-// A row of small toggle buttons, like libadwaita's inline menu buttons.
-function choiceRow(label, accel, choices) {
-  const row = document.createElement('div');
-  row.className = 'menu-row';
-  row.setAttribute('role', 'group');
-  row.ariaLabel = label;
-  const text = document.createElement('span');
-  text.className = 'menu-label';
-  text.textContent = label;
-  const buttons = document.createElement('span');
-  buttons.className = 'menu-choices';
-  for (const choice of choices) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'menu-choice';
-    button.setAttribute('role', 'menuitemradio');
-    button.ariaChecked = String(choice.checked);
-    button.ariaLabel = choice.label;
-    button.title = choice.label;
-    if (choice.icon) button.append(icon(choice.icon));
-    else button.textContent = choice.text;
-    button.addEventListener('click', () => run(choice.action));
-    buttons.append(button);
-  }
-  const keys = document.createElement('span');
-  keys.className = 'menu-accel';
-  keys.textContent = accel;
-  row.append(text, buttons, keys);
-  return row;
-}
-
-// A value with buttons to lower and raise it, like a spin button. The menu
-// stays open, so the value can be stepped more than once; clicking the value
-// resets it.
-function stepperRow(label, accel, { value, reset, lower, raise }) {
-  const row = document.createElement('div');
-  row.className = 'menu-row';
-  row.setAttribute('role', 'group');
-  row.ariaLabel = label;
-  const text = document.createElement('span');
-  text.className = 'menu-label';
-  text.textContent = label;
-  const buttons = document.createElement('span');
-  buttons.className = 'menu-choices';
-  for (const step of [lower, reset, raise]) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'menu-choice';
-    button.setAttribute('role', 'menuitem');
-    button.dataset.step = `${label}:${step.label}`;
-    button.ariaLabel = step.label;
-    button.title = step.label;
-    button.disabled = Boolean(step.disabled);
-    button.textContent = step.text;
-    button.addEventListener('click', () => {
-      step.action();
-      rebuild(button.dataset.step);
-    });
-    buttons.append(button);
-  }
-  buttons.children[1].classList.add('menu-value');
-  buttons.children[1].ariaLabel = `${reset.label} (now ${value})`;
-  row.append(text, buttons);
-  if (accel) {
-    const keys = document.createElement('span');
-    keys.className = 'menu-accel';
-    keys.textContent = accel;
-    row.append(keys);
-  }
-  return row;
-}
-
-// Builds the menu again where it is, keeping the focus on the same button
-// (or on the menu, if that button is now disabled).
-function rebuild(focusStep) {
-  build();
-  const button = menu.querySelector(`[data-step="${focusStep}"]`);
-  if (button && !button.disabled) button.focus({ preventScroll: true });
-  else menu.focus({ preventScroll: true });
-}
-
-const section = (...items) => {
-  const group = document.createElement('div');
-  group.className = 'menu-section';
-  group.setAttribute('role', 'group');
-  group.append(...items.filter(Boolean));
-  return group;
-};
 
 function build() {
   const { media } = session;
   const fullscreen = Boolean(document.fullscreenElement);
-  const scale = getVideoScale();
-  const { subtitleStyle } = commands;
 
   menu.replaceChildren(
     ...[
@@ -194,27 +69,6 @@ function build() {
           item('Next Video', () => next() && 'skip-forward', {
             accel: 'Shift+N',
           }),
-        available.speed() &&
-          stepperRow('Speed', '[ ]', {
-            value: formatSpeed(session.speed),
-            lower: {
-              label: 'Slower',
-              text: '−',
-              disabled: session.speed <= SPEEDS[0],
-              action: () => commands.changeSpeed(-1),
-            },
-            reset: {
-              label: 'Normal speed',
-              text: formatSpeed(session.speed),
-              action: () => commands.setSpeed(1),
-            },
-            raise: {
-              label: 'Faster',
-              text: '+',
-              disabled: session.speed >= SPEEDS.at(-1),
-              action: () => commands.changeSpeed(1),
-            },
-          }),
       ),
       section(
         item(
@@ -226,79 +80,12 @@ function build() {
         available.sharing() &&
           item('Watch Together…', inviteViewer, { accel: 'T' }),
       ),
-      section(
-        choiceRow(
-          'Fit',
-          'Z',
-          FIT_MODES.map(mode => ({
-            label: mode.label,
-            icon: mode.icon,
-            checked: video.style.objectFit === mode.fit,
-            action: () => commands.setFit(mode.fit),
-          })),
-        ),
-        available.size() &&
-          choiceRow(
-            'Size',
-            '1–4',
-            SCALES.map(value => ({
-              label: `Window size ${value * 100}%`,
-              text: `${value * 100}%`,
-              checked: scale === value,
-              action: () => commands.sizeToVideo(value),
-            })),
-          ),
-        available.upscaling() &&
-          choiceRow(
-            'Upscaling',
-            'U',
-            UPSCALING_MODES.map(({ mode, text, label }) => ({
-              label,
-              text,
-              checked: getUpscaling() === mode,
-              action: () => report(setUpscaling(mode)),
-            })),
-          ),
-      ),
-      (available.subtitles() ||
-        available.makeSubtitles() ||
-        available.stopMakingSubtitles()) &&
+      available.subtitles() &&
         section(
-          available.subtitles() &&
-            item('Subtitles', commands.toggleSubtitles, {
-              accel: 'C',
-              checked: session.subtitlesVisible,
-            }),
-          available.subtitles() &&
-            stepperRow('Subtitle Size', '', {
-              value: formatPercent(subtitleStyle.size),
-              lower: {
-                label: 'Smaller subtitles',
-                text: '−',
-                disabled: subtitleStyle.size <= SUBTITLE_SIZES[0],
-                action: () => commands.changeSubtitleSize(-1),
-              },
-              reset: {
-                label: 'Normal subtitle size',
-                text: formatPercent(subtitleStyle.size),
-                action: () => commands.setSubtitleSize(1),
-              },
-              raise: {
-                label: 'Larger subtitles',
-                text: '+',
-                disabled: subtitleStyle.size >= SUBTITLE_SIZES.at(-1),
-                action: () => commands.changeSubtitleSize(1),
-              },
-            }),
-          available.subtitles() &&
-            item('Subtitle Background', commands.toggleSubtitleBackground, {
-              checked: subtitleStyle.background,
-            }),
-          available.makeSubtitles() &&
-            item('Make Subtitles…', () => report(makeSubtitles())),
-          available.stopMakingSubtitles() &&
-            item('Stop Making Subtitles', stopMaking),
-          available.saveSubtitles() && item('Save Subtitles', saveSubtitles),
+          item('Subtitles', commands.toggleSubtitles, {
+            accel: 'C',
+            checked: session.subtitlesVisible,
+          }),
         ),
       section(
         available.pip() &&
@@ -313,8 +100,6 @@ function build() {
           ),
         available.screens() &&
           item('Fullscreen On…', commands.chooseScreen, { accel: 'S' }),
-        available.audioOutput() &&
-          item('Audio Output…', commands.chooseAudioOutput, { accel: 'A' }),
       ),
       section(
         item('Open Video…', () => report(openFiles()), { accel: 'O' }),
@@ -323,6 +108,9 @@ function build() {
             accel: 'Shift+O',
           }),
         item('Open URL…', () => report(openUrl()), { accel: 'W' }),
+      ),
+      section(
+        item('Settings…', () => toggleSettings(true)),
         item('Keyboard Shortcuts', () => toggleShortcuts(true), { accel: '?' }),
       ),
     ].filter(Boolean),
@@ -393,29 +181,11 @@ export function setupContextMenu() {
   document.body.append(menu);
   window.addEventListener('contextmenu', onContextMenu);
   menu.addEventListener('keydown', onKeydown);
-  // A click anywhere else closes it, without acting on what's below (the
-  // video would play or pause).
-  let swallowClick = false;
-  window.addEventListener(
-    'pointerdown',
-    event => {
-      if (!isContextMenuOpen() || menu.contains(event.target)) return;
-      event.stopPropagation();
-      swallowClick = event.button === 0;
-      close();
-    },
-    true,
-  );
-  window.addEventListener(
-    'click',
-    event => {
-      if (!swallowClick) return;
-      swallowClick = false;
-      event.stopPropagation();
-      event.preventDefault();
-    },
-    true,
-  );
+  closeOnPressOutside({
+    isOpen: isContextMenuOpen,
+    isInside: target => menu.contains(target),
+    close,
+  });
   window.addEventListener('blur', close);
   window.addEventListener('resize', close);
   session.on('stop', close);

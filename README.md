@@ -16,11 +16,12 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other, including those in subfolders. A toast shows the name of each video as it starts.
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
 - **Continue a playlist**: the playlist is saved as it changes. After a restart, the start screen offers to continue it at the video you were watching, from where you left off.
-- **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video. The right-click menu makes them bigger or smaller (50% to 300%) and puts a dark background behind them; both are remembered.
-- **Make subtitles** from what is said in a video, translated if you like, with Make Subtitles… in the right-click menu. It happens on your own device. See [Making subtitles](#making-subtitles).
-- **Playback speed**: from 0.25× to 3× with [ and ] (or < and >), = for normal speed, or the Speed row in the right-click menu. The pitch stays the same, also for files played with WebCodecs, whose audio is time-stretched in the app. The speed carries over to the next video until the app is closed.
+- **Subtitles**: `.vtt` and `.srt` files with the same name as the video are picked up automatically. You can also drop a subtitle file onto a playing video. The settings make them bigger or smaller (50% to 300%) and put a dark background behind them; both are remembered.
+- **Make subtitles** from what is said in a video, translated if you like, with Make Subtitles… in the settings. It happens on your own device. See [Making subtitles](#making-subtitles).
+- **Playback speed**: from 0.25× to 3× with [ and ] (or < and >), = for normal speed, or the Speed row in the settings. The pitch stays the same, also for files played with WebCodecs, whose audio is time-stretched in the app. The speed carries over to the next video until the app is closed.
 - **Recently played and resume**: the start screen lists the last 10 files, which you can clear, and videos continue where you left off.
-- **GNOME look**: the interface follows libadwaita and the [style guide](https://github.com/lucienimmink/JSMusicDB/blob/main/docs/STYLEGUIDE.md) of JSMusicDB, in light or dark to match the system. The control bar and the playlist are frosted glass over the video. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Point at the position bar, or drag it, to see the time there. On a phone, picture-in-picture is only in the right-click menu, to make room. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with every action you can take at that moment, and its shortcut.
+- **GNOME look**: the interface follows libadwaita and the [style guide](https://github.com/lucienimmink/JSMusicDB/blob/main/docs/STYLEGUIDE.md) of JSMusicDB, in light or dark to match the system. The control bar and the playlist are frosted glass over the video. The [Dark Reader](https://darkreader.org) extension leaves it alone, as the app has its own dark style. The player uses its own controls (not the browser's) for every video: play/pause, position, volume, subtitles, picture-in-picture and fullscreen. Point at the position bar, or drag it, to see the time there. On a phone, picture-in-picture is only in the right-click menu, to make room. Click the video to play or pause, double-click for fullscreen, scroll to change the volume, right-click for a menu with what you can do at that moment, and the shortcuts.
+- **Settings**: the button with the sliders in the control bar opens a panel with the speed, fit, window size, upscaling, subtitles and audio output. It stays open while you try things out; click the video or press Esc to close it. On a phone, Watch Together is in there too. People who watch along have the settings that are their own.
 - **Media keys and OS media controls**: play/pause, seek and next/previous work from the keyboard's media keys, headsets and the system media controls.
 - **Picture-in-picture** with keyboard shortcuts still working in the floating window. Switching away from a playing video can also pop it out automatically.
 - **Fullscreen on any screen**: pick which connected display to go fullscreen on.
@@ -31,7 +32,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next and mute/unmute. They control the running app instead of opening a new window.
 - **Share to the app** on Android: share a video from another app and it plays in Open Video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
-- **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/), or a small neural network from [WebSR](https://github.com/sb2702/websr). It's off by default; turn it on in the right-click menu. See [Upscaling](#upscaling).
+- **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/), or a small neural network from [WebSR](https://github.com/sb2702/websr). It's off by default; turn it on in the settings. See [Upscaling](#upscaling).
 - **Works offline** after the first visit, except for streams, watching together and making subtitles.
 
 ![The playlist panel next to a playing video, with buttons to shuffle, add videos and close](docs/screenshots/playlist.png)
@@ -40,7 +41,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 
 ### Keyboard shortcuts
 
-The lists in the app, like the right-click menu, only show what you can do at that moment: no speed for a live stream, for example, and window sizes only in the installed app.
+The lists in the app, like the right-click menu and the settings, only show what you can do at that moment: no speed for a live stream, for example, and window sizes only in the installed app.
 
 | Key               | Action                                                      |
 | ----------------- | ----------------------------------------------------------- |
@@ -50,7 +51,7 @@ The lists in the app, like the right-click menu, only show what you can do at th
 | [ / ]             | Slower / faster, 0.25× to 3× (also < / >)                   |
 | =                 | Normal speed                                                |
 | Mouse wheel       | Volume up / down                                            |
-| Right-click       | Menu with every action (also the Menu key or Shift+F10)     |
+| Right-click       | Menu of actions (also the Menu key or Shift+F10)            |
 | Shift+N / Shift+P | Next / previous video in the playlist                       |
 | L                 | Show / hide the playlist                                    |
 | +                 | Add videos to the end of the playlist                       |
@@ -71,7 +72,9 @@ The lists in the app, like the right-click menu, only show what you can do at th
 
 ![The keyboard shortcuts overlay (?) over a paused video](docs/screenshots/shortcuts.png)
 
-![The right-click menu over a paused video: playback, playlist, fit and upscaling, making subtitles, fullscreen and opening files, each with its shortcut](docs/screenshots/context-menu.png)
+![The right-click menu over a paused video: playback, playlist, fullscreen, opening files and the settings, with their shortcuts](docs/screenshots/context-menu.png)
+
+![The settings panel above the control bar: speed, fit, upscaling, making subtitles and audio output](docs/screenshots/settings.png)
 
 Supported formats: `.mp4`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.m4v`, `.mpeg`, `.mpg`, `.ts`, `.m2ts`, `.mts`.
 
@@ -104,11 +107,11 @@ While a video plays, press T (or the button in the control bar) and send someone
 
 ![The Make subtitles dialog, with the spoken language and the language to translate to](docs/screenshots/make-subtitles.png)
 
-Make Subtitles… in the right-click menu writes down what is said in a video, for files on your computer. You can keep watching: it starts where you are, works ahead, and follows when you skip to another part. The subtitles are made on your device; the video and its sound aren't sent anywhere.
+Make Subtitles… in the settings writes down what is said in a video, for files on your computer. You can keep watching: it starts where you are, works ahead, and follows when you skip to another part. The subtitles are made on your device; the video and its sound aren't sent anywhere.
 
 - **Language**: detected from a few places in the video, or choose it yourself, which is quicker. Your choice is remembered for the next video, so change it when that one is in another language. A video in more than one language comes out less well.
 - **Translation** to one of the languages set in your browser, by the browser itself ([Translator API](https://developer.chrome.com/docs/ai/translator-api)). It downloads a language pack the first time. Where the browser can't translate, the choice is missing or the subtitles stay as spoken.
-- **Saving**: Save Subtitles in the same menu saves them as `.srt`. Next to the video, they are picked up by themselves when you open its folder. Subtitles that aren't saved are gone when another video starts.
+- **Saving**: Save Subtitles, also in the settings, saves them as `.srt`. Next to the video, they are picked up by themselves when you open its folder. Subtitles that aren't saved are gone when another video starts.
 - **With a graphics card** the browser can use (WebGPU), it runs [Whisper](https://github.com/openai/whisper) large-v3-turbo: a download of about 600 MB (800 MB for some older cards), and about 1.5 GB of the card's memory while it works. On a GeForce RTX 4070 SUPER it took about a tenth of the video's length.
 - **Without one**, the processor runs the smaller Whisper small (280 MB), which makes more mistakes. On a fast desktop processor it took a bit under half of the video's length while playing; a slower one may not keep up. On Linux, browsers often have WebGPU turned off.
 - **Expect mistakes**, most of all in names, with loud music, or when people talk at the same time.
@@ -117,7 +120,7 @@ The models come from [Hugging Face](https://huggingface.co/onnx-community) and s
 
 ### Upscaling
 
-The Upscaling row in the right-click menu (or U) has three settings; the choice is remembered.
+The Upscaling row in the settings (or U) has three settings; the choice is remembered.
 
 - **Standard** (the default) leaves scaling to the browser. This is also the setting for upscaling by the graphics driver, such as NVIDIA RTX Video Super Resolution: turn that on in the driver's own settings, where your browser and graphics card support it. A web page can't detect it or turn it on, so the app can't show whether it is active.
 - **Enhanced** draws the video with FSR 1.0 in WebGL2, for smoother edges and a sharper picture. It covers the browser's output, so driver upscaling has no effect with it (nor with Neural). It needs a graphics card, and turns itself off when that can't keep up.
@@ -199,7 +202,7 @@ pnpm hash-password  # make the hash for USER_PASSWORD
 ### Tests
 
 - **Unit tests** (`tests/unit/`) cover the modules that don't need a page, with Node's built-in test runner: `pnpm test:unit`.
-- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced and neural upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, streams (web videos, HLS and a stand-in for the AceStream engine), watching together (between two windows, without a relay server), the website, and the installed app (manifest, offline use, share target, app shortcuts).
+- **End-to-end tests** (`tests/e2e/`) run the production build in Chromium with [Playwright](https://playwright.dev): `pnpm test:e2e`. They cover the start screen, playback with each engine (the `<video>` element, WebCodecs, software HEVC), subtitles, the control bar, the context menu, the settings panel, keyboard shortcuts, playback speed and the subtitle style, the mouse, enhanced and neural upscaling, opening files and folders, recently played and resuming, the playlist (adding, removing, reordering, shuffling, continuing after a restart), remembered settings, debug info, streams (web videos, HLS and a stand-in for the AceStream engine), watching together (between two windows, without a relay server), the website, and the installed app (manifest, offline use, share target, app shortcuts).
 
 The browser is started with `--mute-audio`, so the tests make no sound; the app still sees its own volume and mute state, so those are tested too.
 
@@ -236,7 +239,9 @@ Open the app with `?debug` (or press <kbd>Shift</kbd>+<kbd>D</kbd>) to show tech
 | `src/app/keyboard.js`           | Keyboard shortcuts and the shortcut overlay                                                               |
 | `src/app/mouse.js`              | Mouse input on the video: click, double-click, wheel for volume                                           |
 | `src/app/context-menu.js`       | The right-click menu on the video                                                                         |
-| `src/app/available.js`          | What can be done now, for that menu and the keyboard shortcuts                                            |
+| `src/app/settings-panel.js`     | The settings panel above the control bar                                                                  |
+| `src/app/menu-item.js`          | The rows that menu and panel share, and closing them on a click elsewhere                                 |
+| `src/app/available.js`          | What can be done now, for that menu, that panel and the keyboard shortcuts                                |
 | `src/app/media-keys.js`         | Media keys and OS media controls                                                                          |
 | `src/app/open-files.js`         | File and folder pickers, drag and drop, share target                                                      |
 | `src/app/launch.js`             | Launches of the installed app: file handlers, app shortcuts, and invitation links                         |

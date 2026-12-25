@@ -49,6 +49,7 @@ export const controls = {
   mute: $('.control-mute'),
   subtitles: $('.control-subtitles'),
   playlist: $('.control-playlist'),
+  settings: $('.control-settings'),
   pip: $('.control-pip'),
   fullscreen: $('.control-fullscreen'),
 };
@@ -66,6 +67,8 @@ export const dialogs = {
 
 export const stats = $('.stats');
 export const shortcutsOverlay = $('.shortcuts-overlay');
+
+export const settingsPanel = $('.settings-panel');
 
 export const playlistPanel = {
   root: $('.playlist-panel'),

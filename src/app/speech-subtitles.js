@@ -122,6 +122,7 @@ function start(file, variant, language, translateTo) {
     position: session.media.currentTime,
   });
   showStatus('Loading the speech model…');
+  session.emit('settingschange');
 }
 
 const handlers = {
@@ -242,6 +243,7 @@ const explain = (message, { device }) =>
 function endWorker() {
   made?.worker?.terminate();
   if (made) made.worker = null;
+  session.emit('settingschange');
 }
 
 // Stops the work; what is there already stays.

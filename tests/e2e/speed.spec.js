@@ -1,23 +1,19 @@
-// Playback speed ([ and ], the context menu) and the subtitle style.
+// Playback speed ([ and ], the settings) and the subtitle style.
 import {
   currentTime,
   dropFiles,
   expect,
   openApp,
+  openSettings,
   osd,
   playerState,
+  settings,
   stored,
   subtitles,
   test,
   video,
   waitForPlayback,
 } from './helpers.js';
-
-const menu = page => page.locator('.context-menu');
-const openMenu = page =>
-  page.mouse
-    .click(400, 200, { button: 'right' })
-    .then(() => expect(menu(page)).toBeVisible());
 
 // How many seconds of video play in `wall` seconds.
 async function progressIn(page, wall) {
@@ -88,25 +84,25 @@ test('WebCodecs playback follows the speed, and the next video keeps it', async 
   expect(slow).toBeLessThan(1.4);
 });
 
-test('the speed can be stepped in the context menu, which stays open', async ({
+test('the speed can be stepped in the settings, which stay open', async ({
   page,
 }) => {
   await dropFiles(page, video('native.mp4'));
   await waitForPlayback(page);
-  await openMenu(page);
-  const speed = menu(page).getByRole('group', { name: 'Speed' });
-  await speed.getByRole('menuitem', { name: 'Faster' }).click();
-  await speed.getByRole('menuitem', { name: 'Faster' }).click();
-  await expect(menu(page)).toBeVisible();
+  await openSettings(page);
+  const speed = settings(page).getByRole('group', { name: 'Speed' });
+  await speed.getByRole('button', { name: 'Faster' }).click();
+  await speed.getByRole('button', { name: 'Faster' }).click();
+  await expect(settings(page)).toBeVisible();
   await expect(speed.locator('.menu-value')).toHaveText('1.5×');
   await expect(osd(page)).toHaveText('Speed 1.5×');
 
   await speed.locator('.menu-value').click();
   await expect(speed.locator('.menu-value')).toHaveText('1×');
   for (let i = 0; i < 3; i++)
-    await speed.getByRole('menuitem', { name: 'Slower' }).click();
+    await speed.getByRole('button', { name: 'Slower' }).click();
   await expect(speed.locator('.menu-value')).toHaveText('0.25×');
-  await expect(speed.getByRole('menuitem', { name: 'Slower' })).toBeDisabled();
+  await expect(speed.getByRole('button', { name: 'Slower' })).toBeDisabled();
 });
 
 test('subtitle size and background, remembered', async ({ page }) => {
@@ -118,18 +114,18 @@ test('subtitle size and background, remembered', async ({ page }) => {
     overlay.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
   const normal = await fontSize();
 
-  await openMenu(page);
-  const size = menu(page).getByRole('group', { name: 'Subtitle Size' });
-  await size.getByRole('menuitem', { name: 'Larger subtitles' }).click();
-  await size.getByRole('menuitem', { name: 'Larger subtitles' }).click();
+  await openSettings(page);
+  const size = settings(page).getByRole('group', { name: 'Subtitle Size' });
+  await size.getByRole('button', { name: 'Larger subtitles' }).click();
+  await size.getByRole('button', { name: 'Larger subtitles' }).click();
   await expect(size.locator('.menu-value')).toHaveText('150%');
   await expect(osd(page)).toHaveText('Subtitle size 150%');
   expect(await fontSize()).toBeCloseTo(normal * 1.5, 0);
 
-  await menu(page)
-    .getByRole('menuitemcheckbox', { name: 'Subtitle Background' })
+  await settings(page)
+    .getByRole('button', { name: 'Subtitle Background' })
     .click();
-  await expect(menu(page)).toBeHidden();
+  await expect(settings(page)).toBeVisible();
   await expect(overlay).toHaveClass(/boxed/);
   await expect(overlay.locator('.subtitle-text')).toHaveCSS(
     'background-color',
@@ -143,8 +139,8 @@ test('subtitle size and background, remembered', async ({ page }) => {
   await waitForPlayback(page);
   await expect(overlay).toHaveClass(/boxed/);
   expect(await fontSize()).toBeCloseTo(normal * 1.5, 0);
-  await openMenu(page);
+  await openSettings(page);
   await expect(
-    menu(page).getByRole('menuitemcheckbox', { name: 'Subtitle Background' }),
-  ).toHaveAttribute('aria-checked', 'true');
+    settings(page).getByRole('button', { name: 'Subtitle Background' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });

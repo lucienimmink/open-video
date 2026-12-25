@@ -100,6 +100,7 @@ export function setFit(fit) {
 // Sizes the window to the video at a scale, and shows it (75%, 100%...).
 export function sizeToVideo(scale) {
   setVideoScale(scale);
+  session.emit('settingschange');
   flash('fit-contain', `Size ${formatPercent(scale)}`);
 }
 
@@ -109,6 +110,7 @@ export function setSpeed(speed) {
   if (session.isLive) return;
   session.speed = speed;
   applySpeed();
+  session.emit('settingschange');
   flash('speed', `Speed ${formatSpeed(speed)}`);
 }
 

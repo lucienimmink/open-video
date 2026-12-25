@@ -5,7 +5,6 @@ import {
   openApp,
   osd,
   playerState,
-  stored,
   subtitles,
   test,
   video,
@@ -71,54 +70,15 @@ test('works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Shift+F10');
   await expect(menu(page)).toBeVisible();
   await expect(menuItem(page, 'Pause')).toBeFocused();
-  // Then the speed row's buttons: slower, normal speed, faster.
   await page.keyboard.press('ArrowDown');
-  await expect(menuItem(page, 'Slower')).toBeFocused();
-  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   await expect(menuItem(page, 'Show Playlist')).toBeFocused();
-  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowUp'); // wraps
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp'); // wraps
   await expect(menuItem(page, 'Keyboard Shortcuts')).toBeFocused();
   await page.keyboard.press('Home');
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(menu(page)).toBeHidden();
   await expect(page.locator('.playlist-panel')).toBeVisible();
-});
-
-test('fit and window size can be chosen', async ({ page }) => {
-  await page.evaluate(() => {
-    window.resizeTo = () => {}; // a browser tab can't be resized
-  });
-  await openMenu(page);
-  const size = menu(page).getByRole('group', { name: 'Size' });
-  await expect(size).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  // As the installed app.
-  await page.evaluate(() => {
-    const original = window.matchMedia.bind(window);
-    window.matchMedia = query =>
-      query.includes('display-mode') ? { matches: true } : original(query);
-  });
-  await openMenu(page);
-  await expect(size).toBeVisible();
-  const fit = menu(page).getByRole('group', { name: 'Fit' });
-  await expect(
-    fit.getByRole('menuitemradio', { name: 'Fill window (crop)' }),
-  ).toHaveAttribute('aria-checked', 'true');
-  await fit.getByRole('menuitemradio', { name: 'Stretch' }).click();
-  await expect(osd(page)).toHaveText('Stretch');
-  await expect.poll(async () => (await playerState(page)).fit).toBe('fill');
-  await expect.poll(() => stored(page, 'object-fit')).toBe('fill');
-
-  await openMenu(page);
-  await menu(page)
-    .getByRole('menuitemradio', { name: 'Window size 150%' })
-    .click();
-  await expect(osd(page)).toHaveText('Size 150%');
-  await openMenu(page);
-  await expect(
-    menu(page).getByRole('menuitemradio', { name: 'Window size 150%' }),
-  ).toHaveAttribute('aria-checked', 'true');
 });
 
 test('shows only what can be done now', async ({ page }) => {

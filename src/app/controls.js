@@ -154,13 +154,16 @@ const updateSubtitlePosition = () =>
   );
 
 // Controls show while the pointer moves, and hide (with the cursor) after a
-// moment of stillness, unless they have focus.
+// moment of stillness, unless they have focus or the settings are open.
 export function revealControls() {
   setRevealed(true);
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {
     const { activeElement } = controls.root.ownerDocument;
-    if (!controls.root.contains(activeElement)) setRevealed(false);
+    if (controls.root.contains(activeElement)) return;
+    // Closing the settings panel starts the wait again.
+    if (controls.settings.ariaExpanded === 'true') return;
+    setRevealed(false);
   }, HIDE_DELAY);
 }
 

@@ -291,12 +291,27 @@
       ></button>
       <button
         type="button"
+        class="control-settings flat circular"
+        aria-label="Settings"
+        title="Settings"
+        aria-expanded="false"
+        aria-controls="settings-panel"
+      ></button>
+      <button
+        type="button"
         class="control-pip flat circular"
         aria-label="Picture-in-picture"
         title="Picture-in-picture (P)"
       ></button>
       <button type="button" class="control-fullscreen flat circular"></button>
     </div>
+    <aside
+      id="settings-panel"
+      class="settings-panel"
+      aria-label="Settings"
+      tabindex="-1"
+      hidden
+    ></aside>
     <aside
       class="playlist-panel"
       aria-labelledby="playlist-panel-heading"

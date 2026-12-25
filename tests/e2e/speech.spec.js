@@ -6,21 +6,17 @@ import {
   dropFiles,
   expect,
   openApp,
+  openSettings,
   playerState,
+  settings,
   subtitles,
   test,
   video,
   waitForPlayback,
 } from './helpers.js';
 
-const menu = page => page.locator('.context-menu');
-const menuItem = (page, name) => menu(page).getByText(name, { exact: true });
+const item = (page, name) => settings(page).getByText(name, { exact: true });
 const dialog = page => page.locator('.speech-dialog');
-
-async function openMenu(page) {
-  await page.mouse.click(400, 200, { button: 'right' });
-  await expect(menu(page)).toBeVisible();
-}
 
 // Stands in for the graphics card (null: there is none) and the worker.
 // `packs` is what the browser says about its translation: 'available',
@@ -80,8 +76,8 @@ async function playVideo(page, options) {
 }
 
 async function startMaking(page, language, translateTo) {
-  await openMenu(page);
-  await menuItem(page, 'Make Subtitles…').click();
+  await openSettings(page);
+  await item(page, 'Make Subtitles…').click();
   await expect(dialog(page)).toBeVisible();
   if (language)
     await dialog(page).getByLabel('Spoken language').selectOption(language);
@@ -102,8 +98,8 @@ test('makes subtitles in the chosen language, shows and saves them', async ({
   page,
 }) => {
   await playVideo(page);
-  await openMenu(page);
-  await menuItem(page, 'Make Subtitles…').click();
+  await openSettings(page);
+  await item(page, 'Make Subtitles…').click();
   await expect(dialog(page)).toContainText('about 600 MB');
   await dialog(page).getByRole('button', { name: 'Cancel' }).click();
   await startMaking(page, { label: 'German' });
@@ -132,9 +128,9 @@ test('makes subtitles in the chosen language, shows and saves them', async ({
   await send(page, { type: 'done' });
   expect(await ended(page)).toBe(true);
 
-  await openMenu(page);
+  await openSettings(page);
   const download = page.waitForEvent('download');
-  await menuItem(page, 'Save Subtitles').click();
+  await item(page, 'Save Subtitles').click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('Holiday.srt');
   expect(await readFile(await file.path(), 'utf8')).toBe(
@@ -158,9 +154,9 @@ test('stopping keeps the subtitles that are there', async ({ page }) => {
   await playVideo(page);
   await startMaking(page);
   await send(page, { type: 'language', language: 'en' }, HELLO);
-  await openMenu(page);
-  await expect(menuItem(page, 'Make Subtitles…')).toHaveCount(0);
-  await menuItem(page, 'Stop Making Subtitles').click();
+  await openSettings(page);
+  await expect(item(page, 'Make Subtitles…')).toHaveCount(0);
+  await item(page, 'Stop Making Subtitles').click();
   expect(await ended(page)).toBe(true);
   await expect.poll(() => shown(page)).toContain('Hello');
 });
@@ -191,8 +187,8 @@ test('says what went wrong', async ({ page }) => {
   await expect(banner(page)).toContainText('may not have enough free memory');
   expect(await ended(page)).toBe(true);
   // It can be tried again.
-  await openMenu(page);
-  await expect(menuItem(page, 'Make Subtitles…')).toBeVisible();
+  await openSettings(page);
+  await expect(item(page, 'Make Subtitles…')).toBeVisible();
 });
 
 test('says so when the worker is gone after an update', async ({ page }) => {
@@ -204,8 +200,8 @@ test('says so when the worker is gone after an update', async ({ page }) => {
 
 test('uses the processor without a graphics card', async ({ page }) => {
   await playVideo(page, { adapter: false });
-  await openMenu(page);
-  await menuItem(page, 'Make Subtitles…').click();
+  await openSettings(page);
+  await item(page, 'Make Subtitles…').click();
   await expect(dialog(page)).toContainText('your processor does it');
   await expect(dialog(page)).toContainText('about 280 MB');
   await dialog(page).getByRole('button', { name: 'Cancel' }).click();
@@ -227,8 +223,8 @@ test("translates to one of the browser's languages, and remembers it", async ({
   page,
 }) => {
   await playVideo(page);
-  await openMenu(page);
-  await menuItem(page, 'Make Subtitles…').click();
+  await openSettings(page);
+  await item(page, 'Make Subtitles…').click();
   await expect(
     dialog(page).getByLabel('Translate to').locator('option'),
   ).toHaveText(["Don't translate", 'Dutch', 'English']);
@@ -241,15 +237,15 @@ test("translates to one of the browser's languages, and remembers it", async ({
   expect(await shown(page)).not.toContain('SATZ');
   await send(page, { type: 'done' });
 
-  await openMenu(page);
+  await openSettings(page);
   const download = page.waitForEvent('download');
-  await menuItem(page, 'Save Subtitles').click();
+  await item(page, 'Save Subtitles').click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('Holiday.en.srt');
   expect(await readFile(await file.path(), 'utf8')).toContain('SATZ.');
 
-  await openMenu(page);
-  await menuItem(page, 'Make Subtitles…').click();
+  await openSettings(page);
+  await item(page, 'Make Subtitles…').click();
   await expect(dialog(page).getByLabel('Translate to')).toHaveValue('en');
 });
 
@@ -266,8 +262,8 @@ test('remembers the languages after a reload, but not when cancelled', async ({
   await dropFiles(page, video('native.mp4', 'Next.mp4'));
   await waitForPlayback(page);
   for (let time = 0; time < 2; time++) {
-    await openMenu(page);
-    await menuItem(page, 'Make Subtitles…').click();
+    await openSettings(page);
+    await item(page, 'Make Subtitles…').click();
     await expect(spoken).toHaveValue('de');
     await expect(translateTo).toHaveValue('en');
     await spoken.selectOption('fr');

@@ -5,6 +5,8 @@ import {
   osd,
   expect,
   openApp,
+  openSettings,
+  settings,
   playerState,
   test,
   waitForPlayback,
@@ -156,10 +158,10 @@ test('plays a live stream: no position, seeking or speed', async ({ page }) => {
   await page.waitForTimeout(300);
   await expect(banner(page)).toBeHidden();
   await expect(osd(page)).toBeHidden();
-  await page.mouse.click(400, 200, { button: 'right' });
-  const menu = page.locator('.context-menu');
-  await expect(menu.getByRole('group', { name: 'Fit' })).toBeVisible();
-  await expect(menu.getByRole('group', { name: 'Speed' })).toHaveCount(0);
+  await openSettings(page);
+  const rows = settings(page);
+  await expect(rows.getByRole('group', { name: 'Fit' })).toBeVisible();
+  await expect(rows.getByRole('group', { name: 'Speed' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.keyboard.press('?');
   const shortcuts = page.locator('.shortcuts-overlay');

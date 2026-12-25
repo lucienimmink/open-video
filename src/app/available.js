@@ -1,5 +1,5 @@
 // What can be done right now, in this browser and with what plays: for the
-// context menu, the keyboard shortcuts and the lists of them.
+// context menu, the settings panel, the keyboard shortcuts and the lists of them.
 import { session } from './session.js';
 import { folderPickerSupported } from './open-files.js';
 import { sharingSupported } from './invitations.js';

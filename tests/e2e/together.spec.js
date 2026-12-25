@@ -6,7 +6,9 @@ import {
   dropFiles,
   expect,
   openApp,
+  openSettings,
   playerState,
+  settings,
   subtitles,
   test,
   video,
@@ -184,6 +186,11 @@ test('the viewer sees what plays, and only their own controls', async ({
   await expect(shortcuts.getByText('Picture-in-picture')).toBeVisible();
   await expect(shortcuts.getByText('Play / pause')).toBeHidden();
   await expect(shortcuts.getByText('Watch together')).toBeHidden();
+  await viewer.keyboard.press('?');
+  await openSettings(viewer);
+  const group = name => settings(viewer).getByRole('group', { name });
+  await expect(group('Fit')).toBeVisible();
+  await expect(group('Speed')).toHaveCount(0);
 });
 
 test('the viewer sees when it is paused, and how far it is', async ({

@@ -178,3 +178,16 @@ export async function seekTo(page, seconds) {
 // Settings in localStorage, as the app stores them.
 export const stored = (page, key) =>
   page.evaluate(key => localStorage.getItem(key), key);
+
+export const settings = page => page.locator('.settings-panel');
+
+// Opens the settings from the control bar, which a moving mouse shows.
+export async function openSettings(page) {
+  const button = page.locator('.control-settings');
+  // Not by whether the panel is visible: it fades out.
+  if ((await button.getAttribute('aria-expanded')) === 'true') return;
+  await page.mouse.move(300, 100);
+  await page.mouse.move(310, 110);
+  await button.click();
+  await expect(settings(page)).toBeVisible();
+}

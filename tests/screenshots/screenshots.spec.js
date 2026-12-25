@@ -9,6 +9,7 @@ import {
   expect,
   mockPickers,
   openApp,
+  openSettings,
   pickerFolder,
   seekTo,
   test,
@@ -149,9 +150,16 @@ test('context menu', async ({ page }) => {
   await page.screenshot({ path: output('context-menu.png') });
 });
 
+test('settings panel', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await playFolder(page);
+  await openSettings(page);
+  await page.screenshot({ path: output('settings.png') });
+});
+
 // With a graphics card, and the languages of someone who'd want a translation.
 async function openSubtitlesDialog(page) {
-  await page.mouse.click(420, 120, { button: 'right' });
+  await openSettings(page);
   await page.getByText('Make Subtitles…', { exact: true }).click();
   await expect(page.locator('.speech-dialog')).toBeVisible();
   await page.getByLabel('Translate to').selectOption('en');

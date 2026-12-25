@@ -10,6 +10,8 @@
 //   subtitleschange  subtitles were added, shown or hidden, or restyled
 //   viewchange       the fit changed, or the video moved to or from the
 //                    picture-in-picture window
+//   settingschange   the speed, window size or upscaling changed, or making
+//                    subtitles started or ended
 //   subtitle         another subtitle, or none, at this moment
 //   remotechange     news about what someone else plays (session.remote)
 //   watchingchange   started or stopped watching along with someone else

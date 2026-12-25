@@ -5,8 +5,10 @@ import {
   dropFiles,
   expect,
   openApp,
+  openSettings,
   osd,
   playerState,
+  settings,
   stored,
   test,
   video,
@@ -15,19 +17,15 @@ import {
 
 const canvas = page => page.locator('.upscale-canvas');
 const mode = (page, name) =>
-  page
-    .locator('.context-menu')
+  settings(page)
     .getByRole('group', { name: 'Upscaling' })
-    .getByRole('menuitemradio', { name });
-
-async function openMenu(page) {
-  await page.mouse.click(300, 100, { button: 'right' });
-  await expect(page.locator('.context-menu')).toBeVisible();
-}
+    .getByRole('button', { name });
 
 async function choose(page, name) {
-  await openMenu(page);
+  await openSettings(page);
   await mode(page, name).click();
+  await page.keyboard.press('Escape');
+  await expect(settings(page)).toBeHidden();
 }
 
 // The app refuses to upscale without a GPU, and the test browser may not
@@ -97,9 +95,9 @@ test.describe('with a graphics card', () => {
     page,
   }) => {
     await expect(canvas(page)).toBeHidden();
-    await openMenu(page);
+    await openSettings(page);
     await expect(mode(page, /^Standard/)).toHaveAttribute(
-      'aria-checked',
+      'aria-pressed',
       'true',
     );
     await mode(page, /^Enhanced/).click();
@@ -149,7 +147,7 @@ test.describe('with a graphics card', () => {
         document.adoptedStyleSheets.push(sheet);
       });
       const before = await page.screenshot();
-      await page.keyboard.press('Shift+F10');
+      await page.locator('.control-settings').dispatchEvent('click');
       await mode(page, new RegExp(`^${name}`)).dispatchEvent('click');
       await expect(canvas(page)).not.toHaveAttribute('hidden');
       await expect(osd(page)).toHaveText(new RegExp(`^${name}`));
@@ -197,9 +195,9 @@ test.describe('with a graphics card', () => {
     await choose(page, /^Neural/);
     await expect(banner(page)).toContainText('using Enhanced');
     await expect(canvas(page)).toBeVisible();
-    await openMenu(page);
+    await openSettings(page);
     await expect(mode(page, /^Enhanced/)).toHaveAttribute(
-      'aria-checked',
+      'aria-pressed',
       'true',
     );
   });
@@ -281,7 +279,7 @@ test('explains that it needs a graphics card', async ({ page }) => {
   await choose(page, /^Enhanced/);
   await expect(banner(page)).toContainText('needs a graphics card');
   await expect(canvas(page)).toBeHidden();
-  await openMenu(page);
-  await expect(mode(page, /^Standard/)).toHaveAttribute('aria-checked', 'true');
+  await openSettings(page);
+  await expect(mode(page, /^Standard/)).toHaveAttribute('aria-pressed', 'true');
   expect(await stored(page, 'upscaling')).toBeNull();
 });

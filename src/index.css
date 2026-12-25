@@ -549,7 +549,7 @@ body:not(.idle) .banner {
   z-index: 3;
   text-align: center;
   white-space: pre-line;
-  /* Bigger or smaller from the context menu. */
+  /* Bigger or smaller from the settings. */
   font-size: calc(
     clamp(0.9375rem, 3.2vw, 2.0625rem) * var(--subtitle-scale, 1)
   );
@@ -567,7 +567,7 @@ body:not(.idle) .banner {
 .subtitle-overlay[hidden] {
   display: none;
 }
-/* A dark box behind each line, from the context menu. */
+/* A dark box behind each line, from the settings. */
 .subtitle-overlay.boxed .subtitle-text {
   padding: 0.05em 0.35em;
   border-radius: 0.2em;
@@ -583,6 +583,7 @@ body:not(.idle):not(.pointer-active):not(.paused) {
 
 /* Frosted glass, floating over the video. */
 .controls,
+.settings-panel,
 .playlist-panel {
   border: 1px solid var(--headerbar-shade);
   border-radius: var(--radius-large);
@@ -692,7 +693,7 @@ body:not(.watching)
 .control-volume-slider {
   width: 96px;
 }
-/* On phones, what is also in the menu makes room for fullscreen. */
+/* On phones, what is also in the menu or the settings makes room. */
 @media (max-width: 575.98px) {
   .controls {
     gap: 2px;
@@ -702,6 +703,7 @@ body:not(.watching)
   }
   .control-volume-slider,
   .control-duration,
+  .control-together,
   .control-pip,
   .control-previous,
   .control-next {
@@ -928,6 +930,59 @@ body:not(.watching)
   color: inherit;
 }
 
+/* --- Settings panel ---------------------------------------------------------- */
+
+/* Its rows are those of the context menu, below. */
+.settings-panel {
+  position: fixed;
+  /* In line with the control bar, which doesn't get wider than this. */
+  right: max(var(--player-gap), (100vw - 75rem) / 2);
+  bottom: calc(var(--player-height) + 2 * var(--player-gap));
+  z-index: 8;
+  min-width: min(20rem, calc(100vw - 2 * var(--player-gap)));
+  max-width: calc(100vw - 2 * var(--player-gap));
+  max-height: calc(
+    100vh - env(titlebar-area-height, 0px) - var(--player-height) - 3 *
+      var(--player-gap)
+  );
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 6px;
+  outline: none;
+  user-select: none;
+  transform-origin: bottom right;
+  transition:
+    opacity var(--motion) var(--slide-easing),
+    scale var(--motion) var(--slide-easing),
+    display var(--motion) allow-discrete;
+}
+@starting-style {
+  .settings-panel {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+.settings-panel[hidden],
+.idle .settings-panel {
+  display: none;
+  opacity: 0;
+  scale: 0.95;
+}
+.settings-panel .menu-accel {
+  opacity: var(--glass-dim-opacity);
+}
+.settings-panel .narrow-only {
+  display: none;
+}
+@media (max-width: 575.98px) {
+  .settings-panel .menu-accel {
+    display: none;
+  }
+  .settings-panel .narrow-only {
+    display: flex;
+  }
+}
+
 /* --- Context menu (right-click on the video) ------------------------------- */
 
 .context-menu {
@@ -1034,7 +1089,7 @@ body:not(.watching)
   border-start-end-radius: var(--radius-small);
   border-end-end-radius: var(--radius-small);
 }
-.menu-choice[aria-checked='true'] {
+.menu-choice[aria-pressed='true'] {
   background: var(--button-active-bg);
 }
 .menu-choice:disabled {
@@ -1237,6 +1292,7 @@ dialog p {
 @media (prefers-reduced-motion: reduce) {
   .shortcuts summary::after,
   .subtitle-overlay,
+  .settings-panel,
   .playlist-panel,
   dialog,
   dialog::backdrop,
@@ -1247,7 +1303,7 @@ dialog p {
 }
 @media (forced-colors: active) {
   .controls button.checked,
-  .menu-choice[aria-checked='true'],
+  .menu-choice[aria-pressed='true'],
   .playlist-list li:has(.playlist-open[aria-current]) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
