@@ -77,3 +77,26 @@ test('shows when the app was built', async ({ page }) => {
   expect(age).toBeGreaterThan(0);
   expect(age).toBeLessThan(60 * 60_000);
 });
+
+test("writes that the way of the user's preferred language", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'languages', { value: ['de-DE', 'en'] }),
+  );
+  await openApp(page);
+  const time = page.locator('.build time');
+  const expected = await time.evaluate(element =>
+    new Intl.DateTimeFormat('de-DE', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).formatToParts(new Date(element.dateTime)),
+  );
+  const part = type => expected.find(p => p.type === type).value;
+  // Day first, with a dot, and a 24-hour clock.
+  await expect(time).toHaveText(
+    new RegExp(
+      `^${Number(part('day'))}\\. .*${part('hour')}:${part('minute')}`,
+    ),
+  );
+});

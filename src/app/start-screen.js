@@ -90,7 +90,12 @@ const hasPermission = async handle =>
 // The app has no version number: when it was built tells versions apart.
 function showBuildTime() {
   start.buildTime.dateTime = __BUILD_TIME__; // from vite.config.js
-  start.buildTime.textContent = formatMoment(new Date(__BUILD_TIME__));
+  // As in the user's preferred languages: by default, it would follow the
+  // language of the browser's own interface.
+  start.buildTime.textContent = formatMoment(
+    new Date(__BUILD_TIME__),
+    navigator.languages,
+  );
 }
 
 async function update() {
