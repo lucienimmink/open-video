@@ -205,10 +205,21 @@ button.suggested-action:active {
   box-shadow: inset 0 -1px var(--headerbar-shade);
 }
 .titlebar-title {
+  min-width: 0;
+  padding: 0 12px;
+  overflow: hidden;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+/* Over the video, the title comes and goes with the controls. */
 body:not(.idle) .titlebar-title {
-  display: none;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+  transition: opacity var(--motion) ease-out;
+}
+body:not(.idle):not(.pointer-active):not(.paused) .titlebar-title {
+  opacity: 0;
 }
 
 /* --- Video ------------------------------------------------------------------ */

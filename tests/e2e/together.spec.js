@@ -171,7 +171,7 @@ test('the viewer sees what plays, and only their own controls', async ({
   await waitForPlayback(page, 0);
   const { viewer } = await openViewer(page);
   await expect(viewer.locator('.control-watching')).toHaveText('native.mp4');
-  await expect(viewer).toHaveTitle('native.mp4');
+  await expect(viewer).toHaveTitle('native');
   await viewer.mouse.move(300, 300);
   await expect(viewer.locator('.control-mute')).toBeVisible();
   await expect(viewer.locator('.control-fullscreen')).toBeVisible();

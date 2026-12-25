@@ -2,6 +2,7 @@
 // with someone else. Loaded when it's first used.
 import { controls, dialogs, video } from './dom.js';
 import { session } from './session.js';
+import { APP_NAME, setWindowTitle } from './page.js';
 import { sharingSupported } from './invitations.js';
 import { flash, hideMessage, showInfo, showMessage } from './messages.js';
 import { HOST, createHost, joinHost } from '../lib/peer.js';
@@ -10,6 +11,7 @@ import { relayState, signIn, signOut } from '../lib/account.js';
 import { loadDirectOnly, saveDirectOnly } from './preferences.js';
 import { createSecret, inviteLink, openChannel } from '../lib/invite.js';
 import { showDialog } from '../lib/dialog.js';
+import { videoTitle } from '../shared/video-types.js';
 
 // `?relay` sends everything through the relay server, to check that it works.
 const relayOnly = () => new URLSearchParams(location.search).has('relay');
@@ -355,7 +357,7 @@ export async function watchAlong(secret) {
 function showRemote(info) {
   const before = session.remote;
   session.setRemote(info);
-  document.title = info.title ?? 'Open Video';
+  setWindowTitle(info.title ? videoTitle(info.title) : APP_NAME);
   // Shows why the picture stops or moves again.
   if (before?.title === info.title && before.paused !== info.paused)
     flash(info.paused ? 'pause' : 'play');

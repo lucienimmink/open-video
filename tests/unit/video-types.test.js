@@ -6,6 +6,7 @@ import {
   extensionOf,
   isSubtitle,
   isVideo,
+  videoTitle,
 } from '../../src/shared/video-types.js';
 
 test('extensionOf', () => {
@@ -19,6 +20,12 @@ test('isVideo', () => {
     assert.ok(isVideo(name), name);
   for (const name of ['a.srt', 'a.vtt', 'a.txt', 'a'])
     assert.ok(!isVideo(name), name);
+});
+
+test('videoTitle', () => {
+  assert.equal(videoTitle('my.holiday.MKV'), 'my.holiday');
+  assert.equal(videoTitle('example.com'), 'example.com');
+  assert.equal(videoTitle('AceStream 01234567'), 'AceStream 01234567');
 });
 
 test('isSubtitle', () => {

@@ -1,8 +1,12 @@
 // The page around the video: window title, a toast with the file name,
 // window size and the state classes on <body> that the styles use.
+import { titlebarTitle } from './dom.js';
 import { session } from './session.js';
 import { showNotice } from './messages.js';
 import { isPictureInPicture } from '../lib/pip.js';
+import { videoTitle } from '../shared/video-types.js';
+
+export const APP_NAME = 'Open Video';
 
 const NAME_TOAST_TIME = 3000;
 
@@ -50,9 +54,15 @@ export function setVideoScale(scale) {
   if (session.media) resizeToVideo();
 }
 
+// Names the window, also in the title bar the installed app draws itself.
+export function setWindowTitle(title, titlebar = title) {
+  document.title = title;
+  titlebarTitle.textContent = titlebar;
+}
+
 function onLoadedMetadata() {
   const { file } = session;
-  document.title = file.name;
+  setWindowTitle(videoTitle(file.name));
   resizeToVideo();
   if (announced !== file) {
     announced = file;
@@ -63,7 +73,8 @@ function onLoadedMetadata() {
 function onPlayStateChange() {
   if (!session.file) return;
   const { paused } = session.media;
-  document.title = paused ? `Paused: ${session.file.name}` : session.file.name;
+  const title = videoTitle(session.file.name);
+  setWindowTitle(paused ? `Paused: ${title}` : title, title);
   document.body.classList.toggle('paused', paused);
 }
 

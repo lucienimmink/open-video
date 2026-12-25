@@ -114,7 +114,7 @@ test('plays a video from another site in the <video> element', async ({
   await waitForPlayback(page);
   const state = await playerState(page);
   expect(state.engine).toBe('native');
-  expect(state.title).toBe('native.mp4');
+  expect(state.title).toBe('native');
   expect(state.duration).toBeCloseTo(20, 0);
 });
 

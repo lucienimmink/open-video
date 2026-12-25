@@ -97,7 +97,7 @@ test.describe('with the service worker', () => {
     expect(target).toMatch(/\?shared$/);
     await page.goto(target);
     await waitForPlayback(page);
-    await expect(page).toHaveTitle('shared clip.mp4');
+    await expect(page).toHaveTitle('shared clip');
     await expect(page).toHaveURL(/\/$/);
   });
 });

@@ -134,14 +134,14 @@ test('shows only what can be done now', async ({ page }) => {
     video('native.mp4', 'a.mp4'),
     video('native.mp4', 'b.mp4'),
   );
-  await expect(page).toHaveTitle(/a\.mp4/);
+  await expect(page).toHaveTitle(/\ba$/);
   await extended(false);
   await openMenu(page);
   await expect(menuItem(page, 'Next Video')).toBeVisible();
   await expect(menuItem(page, 'Previous Video')).toHaveCount(0);
   await expect(menuItem(page, 'Fullscreen On…')).toHaveCount(0);
   await menuItem(page, 'Next Video').click();
-  await expect(page).toHaveTitle(/b\.mp4/);
+  await expect(page).toHaveTitle(/\bb$/);
   await extended(true);
   await openMenu(page);
   await expect(menuItem(page, 'Next Video')).toHaveCount(0);

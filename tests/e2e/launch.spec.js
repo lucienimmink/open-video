@@ -42,12 +42,12 @@ test('shortcuts control the running app', async ({ page }) => {
   await pickerFolder(page, ...episodes(1, 2, 3));
   await page.keyboard.press('Shift+O');
   await waitForPlayback(page, 0);
-  await expect(page).toHaveTitle(/Episode 1\.mp4/);
+  await expect(page).toHaveTitle(/Episode 1/);
 
   await launch(page, 'next');
-  await expect(page).toHaveTitle(/Episode 2\.mp4/);
+  await expect(page).toHaveTitle(/Episode 2/);
   await launch(page, 'previous');
-  await expect(page).toHaveTitle(/Episode 1\.mp4/);
+  await expect(page).toHaveTitle(/Episode 1/);
   await waitForPlayback(page, 0);
 
   await launch(page, 'play-pause');

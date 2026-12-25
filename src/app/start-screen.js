@@ -2,6 +2,7 @@
 import { start } from './dom.js';
 import { session } from './session.js';
 import { report, showInfo, showMessage } from './messages.js';
+import { APP_NAME, setWindowTitle } from './page.js';
 import { playSources } from './playback.js';
 import { updateApp } from '../lib/update.js';
 import { forgetFile, forgetRecentFiles, recentFiles } from '../lib/storage.js';
@@ -14,7 +15,7 @@ const startTitle = document.title;
 
 function showStart() {
   document.body.classList.add('idle');
-  document.title = startTitle;
+  setWindowTitle(startTitle, APP_NAME);
   renderRecent();
 }
 

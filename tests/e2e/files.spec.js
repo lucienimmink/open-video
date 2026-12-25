@@ -29,7 +29,7 @@ test('opens a video with the file picker', async ({ page }) => {
   await pickerFiles(page, video('native.mp4'));
   await page.getByRole('button', { name: 'Open video' }).click();
   await waitForPlayback(page);
-  await expect(page).toHaveTitle('native.mp4');
+  await expect(page).toHaveTitle('native');
 });
 
 test('O opens the file picker while playing', async ({ page }) => {
@@ -37,7 +37,7 @@ test('O opens the file picker while playing', async ({ page }) => {
   await waitForPlayback(page);
   await pickerFiles(page, video('native.mp4'));
   await page.keyboard.press('o');
-  await expect(page).toHaveTitle('native.mp4');
+  await expect(page).toHaveTitle('native');
 });
 
 test('remembers recently played files and where they were left', async ({
@@ -48,7 +48,7 @@ test('remembers recently played files and where they were left', async ({
   await waitForPlayback(page);
   await seekTo(page, 8);
   await page.keyboard.press(' '); // pausing saves the position
-  await expect(page).toHaveTitle('Paused: native.mp4');
+  await expect(page).toHaveTitle('Paused: native');
 
   await page.reload();
   await expect(recentItems(page)).toHaveCount(1);
@@ -146,7 +146,7 @@ test.describe('a folder', () => {
 
   test('plays its videos in name order, with subtitles', async ({ page }) => {
     // Numbers sort as numbers: 2 before 10.
-    await expect(page).toHaveTitle('Episode 2.mp4');
+    await expect(page).toHaveTitle('Episode 2');
     await expect(page.locator('.subtitle-overlay')).toHaveText(
       'Subtitles for 2',
     );
@@ -158,25 +158,25 @@ test.describe('a folder', () => {
     page,
   }) => {
     await page.keyboard.press('Shift+N');
-    await expect(page).toHaveTitle('Episode 10.mp4');
+    await expect(page).toHaveTitle('Episode 10');
     await expect(page.locator('.subtitle-overlay')).toBeHidden();
     await expect(page.locator('.control-next')).toBeDisabled();
     await page.keyboard.press('Shift+N'); // no further
-    await expect(page).toHaveTitle('Episode 10.mp4');
+    await expect(page).toHaveTitle('Episode 10');
     await page.keyboard.press('Shift+P');
-    await expect(page).toHaveTitle('Episode 2.mp4');
+    await expect(page).toHaveTitle('Episode 2');
   });
 
   test('the buttons go to the next and previous video', async ({ page }) => {
     await page.locator('.control-next').click();
-    await expect(page).toHaveTitle('Episode 10.mp4');
+    await expect(page).toHaveTitle('Episode 10');
     await page.locator('.control-previous').click();
-    await expect(page).toHaveTitle('Episode 2.mp4');
+    await expect(page).toHaveTitle('Episode 2');
   });
 
   test('the next video starts when one ends', async ({ page }) => {
     await seekTo(page, 19.5);
-    await expect(page).toHaveTitle('Episode 10.mp4', { timeout: 10_000 });
+    await expect(page).toHaveTitle('Episode 10', { timeout: 10_000 });
   });
 
   test('is not opened when it has no videos', async ({ page }) => {
@@ -240,5 +240,5 @@ test('plays files the OS opens with the installed app', async ({ page }) => {
     window.launch({ files });
   });
   await waitForPlayback(page);
-  await expect(page).toHaveTitle('native.mp4');
+  await expect(page).toHaveTitle('native');
 });

@@ -38,3 +38,8 @@ export const extensionOf = name => {
 };
 export const isVideo = name => VIDEO_EXTENSIONS.has(extensionOf(name));
 export const isSubtitle = name => SUBTITLE_EXTENSIONS.has(extensionOf(name));
+
+// A video's name without its extension. Other names, like a stream's
+// "example.com", stay whole.
+export const videoTitle = name =>
+  isVideo(name) ? name.slice(0, name.lastIndexOf('.')) : name;

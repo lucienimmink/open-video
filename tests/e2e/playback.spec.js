@@ -21,7 +21,7 @@ test('plays an MP4 with the <video> element', async ({ page }) => {
     engine: 'native',
     playing: true,
     duration: 20,
-    title: 'native.mp4',
+    title: 'native',
   });
   await expect(page.locator('.control-duration')).toHaveText('0:20');
 });
@@ -38,7 +38,7 @@ for (const [fixture, why] of [
       .toMatchObject({
         engine: 'webcodecs',
         playing: true,
-        title: fixture,
+        title: fixture.replace(/\.\w+$/, ''),
       });
   });
 }
@@ -99,7 +99,7 @@ test('a new file replaces the playing one', async ({ page }) => {
   await dropFiles(page, video('native.mp4'));
   await waitForPlayback(page);
   await dropFiles(page, video('sample.ts'));
-  await expect(page).toHaveTitle('sample.ts');
+  await expect(page).toHaveTitle('sample');
   await waitForPlayback(page);
   await expect
     .poll(async () => (await playerState(page)).engine)

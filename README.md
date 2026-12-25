@@ -1,4 +1,4 @@
-# Open-video
+# Open Video
 
 [How it works and how to install it](https://play-video-app.netlify.app/site/)
 
@@ -29,7 +29,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **H.265 / HEVC everywhere**: on devices without a hardware HEVC decoder (common on Linux), HEVC video is decoded in software, using FFmpeg's decoder compiled to WebAssembly. This needs a one-time build step; see [Software HEVC decoder](#software-hevc-decoder).
 - **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
 - **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next and mute/unmute. They control the running app instead of opening a new window.
-- **Share to the app** on Android: share a video from another app and it plays in Open-video.
+- **Share to the app** on Android: share a video from another app and it plays in Open Video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
 - **Enhanced upscaling**: videos shown larger than they are can be drawn with a sharper scaler, [AMD FidelityFX Super Resolution 1.0](https://gpuopen.com/fidelityfx-superresolution/), or a small neural network from [WebSR](https://github.com/sb2702/websr). It's off by default; turn it on in the right-click menu. See [Upscaling](#upscaling).
 - **Works offline** after the first visit, except for streams, watching together and making subtitles.

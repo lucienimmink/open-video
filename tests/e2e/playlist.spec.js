@@ -29,7 +29,7 @@ async function openFolderOf(page, ...numbers) {
   await pickerFolder(page, ...episodes(...numbers));
   await page.keyboard.press('Shift+O');
   await waitForPlayback(page, 0);
-  await expect(page).toHaveTitle(/Episode 1\.mp4/);
+  await expect(page).toHaveTitle(/Episode 1/);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -51,7 +51,7 @@ test('Shift+O opens a folder and L shows its playlist', async ({ page }) => {
   await expect(playingTitle(page)).toHaveText('Episode 1.mp4');
 
   await rows(page).nth(2).locator('.playlist-open').click();
-  await expect(page).toHaveTitle(/Episode 3\.mp4/);
+  await expect(page).toHaveTitle(/Episode 3/);
   await expect(playingTitle(page)).toHaveText('Episode 3.mp4');
 
   await page.keyboard.press('Escape');
@@ -66,7 +66,7 @@ test('+ adds videos to the end of the playlist', async ({ page }) => {
   await pickerFiles(page, ...episodes(1, 2));
   await page.keyboard.press('+');
   await expect(osd(page)).toHaveText('Added 2 videos');
-  await expect(page).toHaveTitle(/native\.mp4/); // keeps playing
+  await expect(page).toHaveTitle(/native/); // keeps playing
   await page.keyboard.press('l');
   expect(await titles(page)).toEqual([
     'native.mp4',
@@ -92,7 +92,7 @@ test('entries can be removed', async ({ page }) => {
     .nth(0)
     .getByRole('button', { name: /Remove/ })
     .click();
-  await expect(page).toHaveTitle(/Episode 3\.mp4/);
+  await expect(page).toHaveTitle(/Episode 3/);
   expect(await titles(page)).toEqual(['Episode 3.mp4']);
   await expect(page.locator('.playlist-shuffle')).toBeHidden();
 
@@ -120,7 +120,7 @@ test('entries can be reordered by dragging', async ({ page }) => {
   // The playing video keeps playing; what's next follows the new order.
   await expect(playingTitle(page)).toHaveText('Episode 1.mp4');
   await page.keyboard.press('Shift+N');
-  await expect(page).toHaveTitle(/Episode 2\.mp4/);
+  await expect(page).toHaveTitle(/Episode 2/);
 });
 
 test('Alt+arrows move the focused entry', async ({ page }) => {
@@ -146,7 +146,7 @@ test('shuffle keeps the playing video first', async ({ page }) => {
   await openFolderOf(page, 1, 2, 3, 4, 5);
   await page.keyboard.press('l');
   await rows(page).nth(2).locator('.playlist-open').click();
-  await expect(page).toHaveTitle(/Episode 3\.mp4/);
+  await expect(page).toHaveTitle(/Episode 3/);
   await page.locator('.playlist-shuffle').click();
   await expect(osd(page)).toHaveText('Shuffled');
   const shuffled = await titles(page);
@@ -160,14 +160,14 @@ test('shuffle keeps the playing video first', async ({ page }) => {
 test('the playlist can be continued after a restart', async ({ page }) => {
   await openFolderOf(page, 1, 2, 3);
   await page.keyboard.press('Shift+N');
-  await expect(page).toHaveTitle(/Episode 2\.mp4/);
+  await expect(page).toHaveTitle(/Episode 2/);
 
   await page.reload();
   const saved = page.locator('.saved-playlist');
   await expect(saved).toBeVisible();
   await expect(saved).toContainText('Episode 2.mp4 · 2 of 3');
   await saved.getByRole('button', { name: /Continue playlist/ }).click();
-  await expect(page).toHaveTitle(/Episode 2\.mp4/);
+  await expect(page).toHaveTitle(/Episode 2/);
   await page.keyboard.press('l');
   expect(await titles(page)).toHaveLength(3);
   await expect(playingTitle(page)).toHaveText('Episode 2.mp4');

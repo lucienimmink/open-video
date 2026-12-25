@@ -13,11 +13,15 @@ import { formatTime } from '../../src/lib/format.js';
 
 // The same control bar serves both engines.
 for (const fixture of ['native.mp4', 'sample.ts']) {
+  const title = fixture.replace(/\.\w+$/, '');
   test.describe(`control bar (${fixture})`, () => {
     test.beforeEach(async ({ page }) => {
       await openApp(page);
-      const name = fixture.replace(/\.\w+$/, '.srt');
-      await dropFiles(page, video(fixture), subtitles(name, 'Subtitle'));
+      await dropFiles(
+        page,
+        video(fixture),
+        subtitles(`${title}.srt`, 'Subtitle'),
+      );
       await waitForPlayback(page);
     });
 
@@ -26,12 +30,13 @@ for (const fixture of ['native.mp4', 'sample.ts']) {
       await expect(play).toHaveAttribute('aria-label', 'Pause (Space)');
       await play.click();
       await expect(play).toHaveAttribute('aria-label', 'Play (Space)');
-      await expect(page).toHaveTitle(`Paused: ${fixture}`);
+      await expect(page).toHaveTitle(`Paused: ${title}`);
       const time = (await playerState(page)).time;
       await page.waitForTimeout(500);
       await expect.poll(async () => (await playerState(page)).time).toBe(time);
       await play.click();
-      await expect(page).toHaveTitle(fixture);
+      await expect(page).toHaveTitle(title);
+      await expect(page.locator('.titlebar-title')).toHaveText(title);
       await waitForPlayback(page, time);
     });
 
