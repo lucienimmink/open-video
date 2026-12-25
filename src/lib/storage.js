@@ -80,6 +80,15 @@ export const recentFiles = async () =>
 
 export const forgetFile = key => run('readwrite', store => store.delete(key));
 
+// Also forgets the files past the limit, which would otherwise move up into
+// the list. Files without a handle were never listed and keep their position.
+export async function forgetRecentFiles() {
+  const listed = (await getAll()).filter(entry => entry.handle);
+  await run('readwrite', store => {
+    for (const { key } of listed) store.delete(key);
+  });
+}
+
 // --- Playlist ----------------------------------------------------------------
 
 // Saves the playlist: entries of { source, subtitle, folder } handles, and

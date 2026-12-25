@@ -23,6 +23,7 @@ export const start = {
   savedPlaylistForget: $('.saved-playlist-forget'),
   recent: $('.recent'),
   recentList: $('.recent-list'),
+  recentClear: $('.recent-clear'),
   shortcuts: $('.shortcuts dl'),
   build: $('.build'),
   buildTime: $('.build time'),

@@ -87,6 +87,43 @@ test('files can be removed from the list', async ({ page }) => {
   await expect(page.locator('.recent')).toBeHidden();
 });
 
+test('lists at most 10 files, and clearing also forgets older ones', async ({
+  page,
+}) => {
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const handle = await root.getFileHandle('old.mp4', { create: true });
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('open-video');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('files', 'readwrite');
+      for (let i = 1; i <= 12; i++)
+        tx.objectStore('files').put({
+          key: `video ${i}`,
+          name: `Video ${i}.mp4`,
+          position: 0,
+          duration: 0,
+          lastPlayed: i,
+          handle,
+        });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(recentItems(page)).toHaveCount(10);
+  await expect(recentItems(page).first()).toContainText('Video 12.mp4');
+  await page.getByRole('button', { name: 'Clear recently played' }).click();
+  await expect(page.locator('.recent')).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Open video' })).toBeVisible();
+  await expect(recentItems(page)).toHaveCount(0);
+});
+
 test('dropped files without a handle are not listed', async ({ page }) => {
   await dropFiles(page, video('native.mp4'));
   await waitForPlayback(page);

@@ -336,9 +336,17 @@ body:not(.idle) .start {
 .recent {
   margin-bottom: 24px;
 }
-.saved-playlist h2,
-.recent h2 {
+.saved-playlist h2 {
   margin: 0 0 12px;
+}
+.recent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.recent h2 {
+  margin: 0;
 }
 
 /* --- Boxed lists ------------------------------------------------------------ */

@@ -4,7 +4,7 @@ import { session } from './session.js';
 import { report, showInfo, showMessage } from './messages.js';
 import { playSources } from './playback.js';
 import { updateApp } from '../lib/update.js';
-import { forgetFile, recentFiles } from '../lib/storage.js';
+import { forgetFile, forgetRecentFiles, recentFiles } from '../lib/storage.js';
 import { icon } from '../lib/icons.js';
 import { formatMoment, formatTime } from '../lib/format.js';
 import { isStream } from '../lib/streams.js';
@@ -60,6 +60,11 @@ function recentItem(entry) {
   return item;
 }
 
+async function clearRecent() {
+  await forgetRecentFiles();
+  await renderRecent();
+}
+
 async function playRecent({ key, name, handle }) {
   if (isStream(handle)) {
     playSources([handle]);
@@ -101,6 +106,7 @@ async function update() {
 export function setupStartScreen() {
   showBuildTime();
   start.build.addEventListener('click', update);
+  start.recentClear.addEventListener('click', () => report(clearRecent()));
   session.on('load', hideStart);
   session.on('stop', showStart);
   renderRecent();
