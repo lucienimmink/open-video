@@ -1233,6 +1233,17 @@ dialog p {
   padding: 2px 8px;
   font-size: inherit;
 }
+
+.link-host,
+.link-address {
+  overflow-wrap: anywhere;
+}
+
+.link-address {
+  max-height: 6em;
+  overflow-y: auto;
+}
+
 .url-input {
   box-sizing: border-box;
   width: 100%;

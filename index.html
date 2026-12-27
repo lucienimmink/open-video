@@ -381,7 +381,8 @@
       <form method="dialog">
         <h2 id="url-heading" class="title-2">Open URL</h2>
         <p class="body">
-          The address of a video, a live stream (HLS) or an AceStream link.
+          The address of a video, a live stream (HLS), an AceStream link or a
+          stream from Stremio on this computer.
         </p>
         <input
           type="text"
@@ -396,6 +397,21 @@
         />
         <menu class="responses">
           <button type="button" class="url-cancel">Cancel</button>
+          <button value="open" class="suggested-action">Open</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="link-dialog" aria-labelledby="link-heading">
+      <form method="dialog">
+        <h2 id="link-heading" class="title-2">Open this video?</h2>
+        <p class="body">
+          A link wants to play a video from <strong class="link-host"></strong>.
+          Only open it if you trust where the link came from.
+        </p>
+        <p class="link-address row-subtitle"></p>
+        <menu class="responses">
+          <button type="button" class="link-cancel">Cancel</button>
           <button value="open" class="suggested-action">Open</button>
         </menu>
       </form>

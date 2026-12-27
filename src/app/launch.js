@@ -1,14 +1,16 @@
 // How the installed app is launched: with files from the OS (file handlers)
-// from its shortcut menu (manifest shortcuts, /?action=<name>), or with an
-// invitation to watch along (/#watch=<secret>, see ../lib/invite.js). With
+// from its shortcut menu (manifest shortcuts, /?action=<name>), with an
+// invitation to watch along (/#watch=<secret>, see ../lib/invite.js), or with
+// a video to open (/#url=<address>, see ../lib/streams.js). With
 // launch_handler focus-existing, a launch into a running app arrives here
 // instead of reloading the page.
 import { session } from './session.js';
-import { flash, showWarning } from './messages.js';
+import { flash, report, showWarning } from './messages.js';
 import { video } from './dom.js';
 import { togglePlay, toggleMute } from './commands.js';
 import { next, playSources, previous } from './playback.js';
 import { watchAlong } from './invitations.js';
+import { openLink } from './open-files.js';
 import { volumeIcon } from '../lib/icons.js';
 import { secretOf } from '../lib/invite.js';
 import { ACTION_PARAM } from '../shared/app-shortcuts.js';
@@ -40,9 +42,10 @@ export function runAction(name) {
 
 const actionOf = url => new URL(url).searchParams.get(ACTION_PARAM);
 
-function openInvitation(url) {
+function openFragment(url) {
   const secret = secretOf(url);
   if (secret) watchAlong(secret);
+  else if (new URL(url).hash.startsWith('#url=')) report(openLink(url));
 }
 
 export function setupLaunch() {
@@ -53,8 +56,8 @@ export function setupLaunch() {
     history.replaceState(null, '', '/');
     runAction(initialAction);
   }
-  openInvitation(initialURL);
-  window.addEventListener('hashchange', () => openInvitation(location.href));
+  openFragment(initialURL);
+  window.addEventListener('hashchange', () => openFragment(location.href));
   if (!('launchQueue' in window)) return;
   // The launch queue repeats the cold start's launch: skip that one.
   let first = true;
@@ -65,7 +68,7 @@ export function setupLaunch() {
     else if (targetURL && !repeat) {
       const action = actionOf(targetURL);
       if (action) runAction(action);
-      openInvitation(targetURL);
+      openFragment(targetURL);
     }
   });
 }

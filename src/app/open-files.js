@@ -9,7 +9,7 @@ import {
   VIDEO_TYPES,
 } from '../shared/video-types.js';
 import { showDialog } from '../lib/dialog.js';
-import { parseStream } from '../lib/streams.js';
+import { linkedStream, parseStream } from '../lib/streams.js';
 import { SHARED_CACHE, SHARED_KEY } from '../shared/share-target.js';
 
 // What the fallback file input does with its files: play or add them.
@@ -55,8 +55,26 @@ export async function openUrl() {
     playSources([parseStream(input.value)]);
 }
 
+// Plays the video in a link to the app (/#url=<address>). Any site can link
+// here, so nothing is requested from the address until the user agrees.
+let linked = null;
+
+export async function openLink(link) {
+  const { hash } = new URL(link);
+  // So a reload doesn't ask again.
+  if (hash && location.hash === hash)
+    history.replaceState(null, '', location.pathname + location.search);
+  linked = linkedStream(link);
+  const dialog = dialogs.link;
+  dialog.querySelector('.link-host').textContent = new URL(linked.url).host;
+  dialog.querySelector('.link-address').textContent = linked.url;
+  // Another link while it asks replaces the first.
+  if (dialog.open) return;
+  if ((await showDialog(dialog)) === 'open') playSources([linked]);
+}
+
 // The form only submits, and so the dialog only closes, with a valid address.
-function setupUrlDialog() {
+function setupUrlDialogs() {
   const input = dialogs.url.querySelector('input');
   input.addEventListener('input', () => {
     let problem = '';
@@ -70,6 +88,9 @@ function setupUrlDialog() {
   dialogs.url
     .querySelector('.url-cancel')
     .addEventListener('click', () => dialogs.url.close());
+  dialogs.link
+    .querySelector('.link-cancel')
+    .addEventListener('click', () => dialogs.link.close());
 }
 
 // Adds videos to the end of the playlist.
@@ -156,7 +177,7 @@ async function playSharedFile() {
 
 export function setupOpenFiles() {
   setupPickers();
-  setupUrlDialog();
+  setupUrlDialogs();
   setupDragAndDrop();
   if (new URLSearchParams(location.search).has('shared')) playSharedFile();
 }

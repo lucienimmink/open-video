@@ -11,7 +11,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 ## Features
 
 - **Open videos** with the Open video button, by dropping them anywhere in the window, or (once installed) from your operating system's "Open with" menu.
-- **Open a URL**: press W to play a video from the web, a live stream (HLS) or an AceStream link. See [Streams](#streams).
+- **Open a URL**: press W to play a video from the web, a live stream (HLS), an AceStream link or a stream from Stremio. See [Streams](#streams).
 - **Watch together**: press T to invite someone to watch along live, with a link. They only need a browser. See [Watching together](#watching-together).
 - **Play a folder**: open or drop a folder and its videos play in order, one after the other, including those in subfolders. A toast shows the name of each video as it starts.
 - **Playlist**: press L (or the playlist button in the control bar) to see what plays next. Click a video to play it, remove videos, drag them to reorder (or press Alt+↑ / Alt+↓ on a focused row), and shuffle the list when it has more than one video; the video that plays stays first. Press + to add videos to the end of the playlist.
@@ -29,7 +29,7 @@ Play videos from your computer or the web in a browser, and watch them together 
 - **Choose audio output**: send the sound to a different speaker or headset than the system default.
 - **Plays more formats with WebCodecs**: files the browser's own player can't open are decoded in the app instead. This covers MPEG-TS recordings (`.ts`, `.m2ts`, `.mts`) and videos with AC-3 / E-AC-3 (Dolby Digital) audio, common in `.mkv` and `.mp4` movie files. This happens automatically; turn on [debug info](#debug-info) to see when.
 - **H.265 / HEVC everywhere**: on devices without a hardware HEVC decoder (common on Linux), HEVC video is decoded in software, using FFmpeg's decoder compiled to WebAssembly. This needs a one-time build step; see [Software HEVC decoder](#software-hevc-decoder).
-- **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), and warns when a video is likely to stutter on this device.
+- **Playback checks**: when a file can't be played, the app tells you why (for example, the browser can't decode HEVC), also for streams from sites that let other sites read them, and warns when a video is likely to stutter on this device.
 - **App shortcuts**: right-click the installed app's icon (or long-press it) for previous, play/pause, next and mute/unmute. They control the running app instead of opening a new window.
 - **Share to the app** on Android: share a video from another app and it plays in Open Video.
 - **Sized to the video**: the window resizes to fit the video, up to the size of your screen. Press 1, 2, 3 or 4 to size it to 75%, 100%, 150% or 200% of the video; the size is kept for the next video until the app is closed. Resizing works in the installed app; browser tabs can't be resized by a page.
@@ -83,11 +83,13 @@ Not everything in these containers will play. WebCodecs uses the same video deco
 
 ### Streams
 
-Open URL (W) takes the `https://` address of a video or an HLS playlist (`.m3u8`), live or on demand, or an AceStream link (`acestream://` and an ID, or only the ID).
+Open URL (W) takes the `https://` address of a video or an HLS playlist (`.m3u8`), live or on demand, an AceStream link (`acestream://` and an ID, or only the ID), or the address of a stream from Stremio on the same computer.
 
 - **Live streams** can be paused, and continue at the newest video. They can't be skipped through or sped up. When data arrives too late, the app waits for it.
 - **Buffer**: for a live stream, the control bar shows how many seconds are ready to play in place of the position, in yellow when it's about to run out. While an AceStream link opens or buffers, a message shows its number of peers and download speed.
 - **AceStream** is peer-to-peer, which a web page can't do. Install and start the [AceStream](https://www.acestream.org) engine on the same computer; the app plays what it serves on port 6878. The browser may ask whether the site can reach apps on this device: allow it. Opening can take a minute, while the engine finds peers.
+- **Stremio**: copy the stream link in Stremio and paste it in Open URL. For torrents that is an address on Stremio's own streaming server, `http://127.0.0.1:11470`, so Stremio has to keep running. The browser may ask for access to apps on this device here too. Magnet links don't work.
+- **Links that open a video**: `https://play-video-app.netlify.app/#url=` followed by the address, percent-encoded (`encodeURIComponent` in JavaScript), opens the app with that video. The app shows the address and asks first, as any site can make such a link. A Stremio add-on can offer it for its own streams, as the `externalUrl` of a stream.
 - **Not every site works.** HLS, and formats that need WebCodecs, only play from sites that let other sites read their videos (CORS). Other videos play without that, but without enhanced upscaling.
 - HLS plays in the best quality offered; it doesn't switch to a lower one on a slow connection. Encrypted (DRM) streams, RTSP, RTMP and magnet links aren't supported.
 
@@ -314,7 +316,7 @@ Limits of software decoding:
 
 The app is a static site on [Netlify](https://www.netlify.com): `dist/` after `pnpm build`. Netlify compresses files with Brotli and sends HSTS by itself; [public/_headers](public/_headers) adds the rest:
 
-- **Content security policy**: the page only loads this site's own scripts, styles, images and workers; no inline scripts or styles, no `eval()`. Exceptions it needs: `'wasm-unsafe-eval'` to compile the WebAssembly decoders, `blob:` URLs for videos and for Mediabunny's workers, and, for [streams](#streams), video and requests from any `https:` site (also used to download the speech models) and from the AceStream engine on this computer (`http://127.0.0.1:6878`).
+- **Content security policy**: the page only loads this site's own scripts, styles, images and workers; no inline scripts or styles, no `eval()`. Exceptions it needs: `'wasm-unsafe-eval'` to compile the WebAssembly decoders, `blob:` URLs for videos and for Mediabunny's workers, and, for [streams](#streams), video and requests from any `https:` site (also used to download the speech models) and from the AceStream engine on this computer (`http://127.0.0.1:6878`) and Stremio's streaming server (`http://127.0.0.1:11470`).
 - **Other security headers**: no framing by other sites, no MIME sniffing, no referrer, an isolated browsing context (`Cross-Origin-Opener-Policy`), files only for this site (`Cross-Origin-Resource-Policy`), and no camera, location, payment or USB access (`Permissions-Policy`; the microphone stays allowed, see [Permission prompts](#permission-prompts)).
 - **Caching**: built files in `/assets/` have a content hash in their name and are cached for a year as immutable. Icons and screenshots are cached for a day, then refreshed in the background. `index.html`, `sw.js` and the manifest keep Netlify's default, checked on every visit, so a new deploy shows up right away.
 

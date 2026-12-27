@@ -61,6 +61,7 @@ export const dialogs = {
   watch: $('.watch-dialog'),
   account: $('.account-dialog'),
   url: $('.url-dialog'),
+  link: $('.link-dialog'),
   speech: $('.speech-dialog'),
   translate: $('.translate-dialog'),
   details: $('.details-dialog'),

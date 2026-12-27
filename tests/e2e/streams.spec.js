@@ -14,6 +14,7 @@ import {
 
 const SITE = 'https://videos.example';
 const ACE = 'http://127.0.0.1:6878';
+const STREMIO = 'http://127.0.0.1:11470';
 const ACE_ID = '0123456789abcdef0123456789abcdef01234567';
 const CORS = { 'access-control-allow-origin': '*' };
 
@@ -48,10 +49,14 @@ async function serve(
         headers,
         contentType: 'application/vnd.apple.mpegurl',
       });
-    if (!/^(live\d|native)\.(ts|mp4)$/.test(name))
+    if (!/^(live\d\.ts|native\.mp4|mpeg2\.mkv)$/.test(name))
       return route.fulfill({ status: 404, headers });
     const body = fixture(name);
-    const contentType = name.endsWith('.ts') ? 'video/mp2t' : 'video/mp4';
+    const contentType = {
+      ts: 'video/mp2t',
+      mp4: 'video/mp4',
+      mkv: 'video/x-matroska',
+    }[name.split('.').pop()];
     const range = route
       .request()
       .headers()
@@ -257,6 +262,31 @@ test('says so when a stream cannot be played', async ({ page }) => {
   await expect(page.locator('body')).toHaveClass(/idle/);
 });
 
+test('says so when the browser cannot decode a stream', async ({ page }) => {
+  await serve(page, SITE);
+  await openApp(page);
+  await openUrl(page, `${SITE}/mpeg2.mkv`);
+  await expect(banner(page)).toHaveText(
+    "This browser can't decode MPEG-2 video (mpeg2.mkv)",
+    { timeout: 15_000 },
+  );
+  await expect(page.locator('body')).toHaveClass(/idle/);
+});
+
+test('does not guess why a stream from a site without CORS fails', async ({
+  page,
+}) => {
+  // Playwright allows every site when this header is missing.
+  await serve(page, SITE, {
+    headers: { 'access-control-allow-origin': 'https://other.example' },
+  });
+  await openApp(page);
+  await openUrl(page, `${SITE}/mpeg2.mkv`);
+  await expect(banner(page)).toHaveText(/may not let other sites play it/, {
+    timeout: 15_000,
+  });
+});
+
 test('the dialog only accepts addresses that can be opened', async ({
   page,
 }) => {
@@ -270,6 +300,61 @@ test('the dialog only accepts addresses that can be opened', async ({
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator('body')).toHaveClass(/idle/);
+});
+
+test("plays a stream from Stremio's local server", async ({ page }) => {
+  await serve(page, STREMIO);
+  await openApp(page);
+  await openUrl(page, `${STREMIO}/${ACE_ID}/native.mp4`);
+  await waitForPlayback(page);
+  expect((await playerState(page)).engine).toBe('native');
+});
+
+const linkTo = url => `/#url=${encodeURIComponent(url)}`;
+
+test('a link opens a video, after asking', async ({ page }) => {
+  await serve(page, SITE);
+  let requests = 0;
+  page.on('request', request => {
+    if (request.url().startsWith(SITE)) requests++;
+  });
+  await page.goto(linkTo(`${SITE}/native.mp4`));
+  const dialog = page.locator('.link-dialog');
+  await expect(dialog).toContainText('videos.example');
+  await expect(dialog).toContainText(`${SITE}/native.mp4`);
+  await expect(page).toHaveURL(/\/$/);
+  expect(requests).toBe(0);
+  await dialog.getByRole('button', { name: 'Open' }).click();
+  await waitForPlayback(page);
+});
+
+test('a link in the running app can be declined or replaced', async ({
+  page,
+}) => {
+  await serve(page, SITE);
+  await openApp(page);
+  const follow = url =>
+    page.evaluate(hash => (location.hash = hash), linkTo(url).slice(1));
+  const dialog = page.locator('.link-dialog');
+  await follow(`${SITE}/native.mp4`);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('body')).toHaveClass(/idle/);
+
+  await follow(`${SITE}/gone.mp4`);
+  await expect(dialog).toContainText('gone.mp4');
+  await follow(`${SITE}/native.mp4`);
+  await expect(dialog).toContainText('native.mp4');
+  await dialog.getByRole('button', { name: 'Open' }).click();
+  await waitForPlayback(page);
+});
+
+test('a link with an address that cannot be opened says so', async ({
+  page,
+}) => {
+  await page.goto(linkTo('rtsp://videos.example/a'));
+  await expect(banner(page)).toHaveText(/Only https/);
+  await expect(page.locator('.link-dialog')).toBeHidden();
 });
 
 // The AceStream engine: a session per opened ID, with its HLS address.

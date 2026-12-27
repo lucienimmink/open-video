@@ -4,6 +4,10 @@
 // AceStream is peer-to-peer, which a page can't do by itself: the AceStream
 // engine on this computer does it, and serves the video as HLS.
 const ACE_ENGINE = 'http://127.0.0.1:6878';
+// Stremio does the same for torrents, at /<info hash>/<file number>.
+const STREMIO_SERVER = 'http://127.0.0.1:11470';
+const LOCAL_SERVERS = [ACE_ENGINE, STREMIO_SERVER];
+const LINK_PREFIX = '#url=';
 const ACE_ID = /^(?:acestream:\/\/)?([0-9a-f]{40})\/?$/i;
 const ACE_TIMEOUT = 20_000;
 const ACE_STATUS_TIMEOUT = 3000;
@@ -33,14 +37,39 @@ export function parseStream(text, origin = location.origin) {
     throw new Error('This is not a web address');
   }
   // The content security policy (public/_headers) allows the same addresses.
-  if (url.protocol !== 'https:' && ![origin, ACE_ENGINE].includes(url.origin))
-    throw new Error('Only https:// and acestream:// addresses can be opened');
+  if (
+    url.protocol !== 'https:' &&
+    ![origin, ...LOCAL_SERVERS].includes(url.origin)
+  )
+    throw new Error(
+      'Only https://, acestream:// and local Stremio addresses can be opened',
+    );
   return { url: url.href, name: streamName(url) };
+}
+
+// The stream in a link to the app that opens a video (/#url=<address>, with
+// the address percent-encoded), or null if it isn't such a link. Throws an
+// error to show when the address can't be opened.
+export function linkedStream(link, origin) {
+  const { hash } = new URL(link);
+  if (!hash.startsWith(LINK_PREFIX)) return null;
+  let address;
+  try {
+    address = decodeURIComponent(hash.slice(LINK_PREFIX.length));
+  } catch {
+    throw new Error('This link has no valid web address');
+  }
+  return parseStream(address, origin);
 }
 
 // The file name; for playlists, which are mostly called "index" or
 // "master", the site's name.
 function streamName(url) {
+  if (
+    url.origin === STREMIO_SERVER &&
+    /^\/[0-9a-f]{40}\/-?\d+\/?$/i.test(url.pathname)
+  )
+    return `Stremio ${url.pathname.slice(1, 9).toLowerCase()}`;
   const file = url.pathname.split('/').pop();
   if (!file || isPlaylist(url)) return url.hostname;
   try {

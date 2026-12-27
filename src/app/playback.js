@@ -14,7 +14,11 @@ import { applySpeed } from './commands.js';
 import { isSubtitle, isVideo } from '../shared/video-types.js';
 import { getPosition, rememberFile, savePosition } from '../lib/storage.js';
 import { addSubtitles, clearSubtitles } from '../lib/subtitles.js';
-import { checkDecoding, describePlaybackError } from '../lib/capabilities.js';
+import {
+  checkDecoding,
+  describePlaybackError,
+  describeStreamError,
+} from '../lib/capabilities.js';
 import { formatTime } from '../lib/format.js';
 import {
   isHls,
@@ -401,7 +405,7 @@ async function onError() {
   if (!file) return;
   if (webCodecsSupported && (await retryWithWebCodecs(file))) return;
   const message = isStream(file)
-    ? `Couldn't play ${file.name}. It may be offline, or its site may not let other sites play it.`
+    ? await describeStreamError(file)
     : await describePlaybackError(file, video);
   if (!session.isCurrent(file)) return;
   if (isStream(file)) {

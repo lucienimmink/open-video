@@ -4,6 +4,7 @@ import {
   describeProgress,
   isHls,
   isStream,
+  linkedStream,
   parseStream,
 } from '../../src/lib/streams.js';
 
@@ -46,6 +47,26 @@ test('only addresses the security policy allows', () => {
   assert.throws(() => parse('https://'), /not a web address/);
   assert.ok(parse('http://127.0.0.1:6878/ace/manifest.m3u8?id=1'));
   assert.ok(parse(`${ORIGIN}/a.mp4`));
+  assert.throws(() => parse('http://127.0.0.1:8080/a.mp4'), /Only https/);
+});
+
+test("streams from Stremio's local server", () => {
+  const url = `http://127.0.0.1:11470/${ID}/0`;
+  assert.deepEqual(parse(url), { url, name: 'Stremio 01234567' });
+  assert.equal(parse('http://127.0.0.1:11470/a/film.mp4').name, 'film.mp4');
+});
+
+test('links to the app that open a video', () => {
+  const open = hash => linkedStream(`${ORIGIN}/${hash}`, ORIGIN);
+  const url = 'https://example.com/My%20film.mp4?a=1&b=2#t';
+  assert.deepEqual(open(`#url=${encodeURIComponent(url)}`), {
+    url,
+    name: 'My film.mp4',
+  });
+  assert.equal(open(''), null);
+  assert.equal(open('#watch=abc'), null);
+  assert.throws(() => open('#url=%'), /no valid web address/);
+  assert.throws(() => open('#url=javascript%3Aalert(1)'), /Only https/);
 });
 
 test('streams are told apart from files, and HLS from other videos', () => {
