@@ -4,6 +4,7 @@ import {
   clamp,
   formatBitrate,
   formatBytes,
+  formatCodec,
   formatPercent,
   formatTime,
   formatMoment,
@@ -34,6 +35,15 @@ test('formatBitrate', () => {
 test('formatBytes', () => {
   assert.equal(formatBytes(1_300_000), '1.3 MB');
   assert.equal(formatBytes(2_500_000_000), '2.50 GB');
+});
+
+test('formatCodec', () => {
+  assert.equal(formatCodec('avc1.64001f'), 'H.264 (avc1.64001f)');
+  assert.equal(formatCodec('ec-3'), 'Dolby Digital Plus (ec-3)');
+  assert.equal(formatCodec('mp4a.40.2'), 'AAC (mp4a.40.2)');
+  assert.equal(formatCodec('opus'), 'Opus');
+  assert.equal(formatCodec('pcm-s16'), 'pcm-s16');
+  assert.equal(formatCodec(null), 'Unknown');
 });
 
 test('formatPercent', () => {

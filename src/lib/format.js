@@ -36,6 +36,41 @@ export const formatBytes = bytes =>
     ? `${(bytes / 1e9).toFixed(2)} GB`
     : `${(bytes / 1e6).toFixed(1)} MB`;
 
+// What people call the codecs, by the start of their technical names.
+const CODEC_NAMES = {
+  avc: 'H.264',
+  hvc1: 'H.265 / HEVC',
+  hev1: 'H.265 / HEVC',
+  hevc: 'H.265 / HEVC',
+  vp8: 'VP8',
+  vp09: 'VP9',
+  vp9: 'VP9',
+  av01: 'AV1',
+  av1: 'AV1',
+  'mp4a.40': 'AAC',
+  aac: 'AAC',
+  mp3: 'MP3',
+  'ac-3': 'Dolby Digital',
+  ac3: 'Dolby Digital',
+  'ec-3': 'Dolby Digital Plus',
+  eac3: 'Dolby Digital Plus',
+  opus: 'Opus',
+  vorbis: 'Vorbis',
+  flac: 'FLAC',
+};
+
+// "avc1.64001f" → "H.264 (avc1.64001f)". Just the name when the technical one
+// says the same, and just the technical one when it has no other name.
+export function formatCodec(codec) {
+  if (!codec) return 'Unknown';
+  const start = Object.keys(CODEC_NAMES).find(key => codec.startsWith(key));
+  if (!start) return codec;
+  const name = CODEC_NAMES[start];
+  return name.toLowerCase() === codec.toLowerCase()
+    ? name
+    : `${name} (${codec})`;
+}
+
 export const formatPercent = fraction => `${Math.round(fraction * 100)}%`;
 
 // 1 → "1×", 0.25 → "0.25×".

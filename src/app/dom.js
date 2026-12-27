@@ -63,6 +63,7 @@ export const dialogs = {
   url: $('.url-dialog'),
   speech: $('.speech-dialog'),
   translate: $('.translate-dialog'),
+  details: $('.details-dialog'),
 };
 
 export const stats = $('.stats');

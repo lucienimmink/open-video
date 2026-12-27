@@ -1287,6 +1287,25 @@ dialog p {
   color: var(--accent);
 }
 
+.details-dialog {
+  width: min(480px, calc(100vw - 24px));
+}
+.details-dialog dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 18px;
+  margin: 0;
+  text-align: start;
+  user-select: text;
+}
+.details-dialog dt {
+  opacity: var(--dim-opacity);
+}
+.details-dialog dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* --- Accessibility ---------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {

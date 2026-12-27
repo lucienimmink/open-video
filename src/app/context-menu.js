@@ -7,6 +7,7 @@ import { session } from './session.js';
 import { flash, report } from './messages.js';
 import * as commands from './commands.js';
 import { available } from './available.js';
+import { showDetails } from './details.js';
 import { inviteViewer } from './invitations.js';
 import { next, previous } from './playback.js';
 import { addFiles, openFiles, openUrl, openFolder } from './open-files.js';
@@ -22,7 +23,7 @@ import { toggleSettings } from './settings-panel.js';
 // Where the browser's own menu stays: on the controls and panels, which
 // have text and buttons of their own.
 const OWN_MENU =
-  '.controls, .settings-panel, .playlist-panel, .shortcuts-overlay, .stats, .banner';
+  '.controls, .settings-panel, .playlist-panel, .shortcuts-overlay, .stats, .banner, dialog';
 
 const menu = document.createElement('div');
 menu.className = 'context-menu';
@@ -110,6 +111,7 @@ function build() {
         item('Open URL…', () => report(openUrl()), { accel: 'W' }),
       ),
       section(
+        item('Video Details…', showDetails),
         item('Settings…', () => toggleSettings(true)),
         item('Keyboard Shortcuts', () => toggleShortcuts(true), { accel: '?' }),
       ),
