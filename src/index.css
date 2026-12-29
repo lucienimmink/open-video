@@ -500,6 +500,12 @@ body:not(.idle) .banner {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.banner-action {
+  flex: none;
+}
+.banner-action[hidden] {
+  display: none;
+}
 
 /* --- On-screen display (seek, volume, ...) ----------------------------------- */
 

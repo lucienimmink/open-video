@@ -15,6 +15,13 @@ import {
   menuItem,
   menuSection,
 } from './menu-item.js';
+import { findSubtitlesNow } from './playback.js';
+import {
+  allowVideoFolder,
+  addVideoFolder,
+  removeVideoFolder,
+  videoFolders,
+} from './video-folders.js';
 import { getVideoScale } from './page.js';
 import { getUpscaling, setUpscaling } from './upscaling.js';
 import {
@@ -181,6 +188,22 @@ const playbackSection = () =>
       ),
   );
 
+// The folders to find subtitles in, for videos opened by themselves.
+const videoFolderRows = () => [
+  opener('Find Subtitles in a Folder…', () =>
+    report(addVideoFolder().then(findSubtitlesNow)),
+  ),
+  ...videoFolders().flatMap(folder => [
+    folder.lapsed &&
+      opener(`Allow Access to ${folder.handle.name}…`, () =>
+        report(allowVideoFolder(folder).then(findSubtitlesNow)),
+      ),
+    action(`Stop Finding Subtitles in ${folder.handle.name}`, () => {
+      report(removeVideoFolder(folder));
+    }),
+  ]),
+];
+
 function subtitlesSection() {
   const { size, background } = commands.subtitleStyle;
   const shown = available.subtitles();
@@ -216,7 +239,11 @@ function subtitlesSection() {
       opener('Make Subtitles…', () => report(makeSubtitles())),
     available.stopMakingSubtitles() &&
       action('Stop Making Subtitles', stopMaking),
-    available.saveSubtitles() && action('Save Subtitles', saveSubtitles),
+    available.saveSubtitles() &&
+      action('Save Subtitles', () => {
+        report(saveSubtitles());
+      }),
+    ...(available.videoFolders() ? videoFolderRows() : []),
   );
 }
 

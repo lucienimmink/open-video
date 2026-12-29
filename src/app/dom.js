@@ -8,6 +8,7 @@ export const upscaleCanvas = $('.upscale-canvas');
 export const banner = {
   root: $('.banner'),
   text: $('.banner-text'),
+  action: $('.banner-action'),
   close: $('.banner-close'),
 };
 

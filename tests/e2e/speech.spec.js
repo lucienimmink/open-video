@@ -5,8 +5,10 @@ import {
   banner,
   dropFiles,
   expect,
+  mockPickers,
   openApp,
   openSettings,
+  pickerFiles,
   playerState,
   settings,
   subtitles,
@@ -136,6 +138,51 @@ test('makes subtitles in the chosen language, shows and saves them', async ({
   expect(await readFile(await file.path(), 'utf8')).toBe(
     '1\n00:00:00,000 --> 00:10:00,000\nHello <there> & welcome\n',
   );
+});
+
+test('offers to save them next to the video when they are ready', async ({
+  page,
+}) => {
+  await mockPickers(page);
+  await mockSpeech(page);
+  await openApp(page);
+  await pickerFiles(page, video('native.mp4', 'Holiday.mp4'));
+  await page.getByRole('button', { name: 'Open video' }).click();
+  await waitForPlayback(page);
+  await page.evaluate(() => {
+    window.showSaveFilePicker = async options => {
+      window.saveOptions = options;
+      if (window.cancelSave) throw new DOMException('', 'AbortError');
+      const root = await navigator.storage.getDirectory();
+      const folder = await root.getDirectoryHandle('picked');
+      return folder.getFileHandle(options.suggestedName, { create: true });
+    };
+    window.cancelSave = true;
+  });
+  await startMaking(page, null, 'en');
+  await send(page, { type: 'language', language: 'de' }, GERMAN, {
+    type: 'done',
+  });
+  const save = page.locator('.banner-action');
+  await expect(banner(page)).toHaveText('The subtitles are ready');
+  // Cancelling keeps the offer.
+  await save.click();
+  await expect(banner(page)).toHaveText('The subtitles are ready');
+  await page.evaluate(() => (window.cancelSave = false));
+  await save.click();
+  await expect(banner(page)).toHaveText('Saved Holiday.en.srt');
+  await expect(save).toBeHidden();
+  const saved = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const folder = await root.getDirectoryHandle('picked');
+    const handle = await folder.getFileHandle('Holiday.en.srt');
+    return {
+      startIn: window.saveOptions.startIn.name,
+      text: await (await handle.getFile()).text(),
+    };
+  });
+  expect(saved.startIn).toBe('Holiday.mp4');
+  expect(saved.text).toContain('SATZ.');
 });
 
 test('detects the language by default, and follows where you watch', async ({

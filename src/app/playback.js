@@ -11,9 +11,11 @@ import {
   showWarning,
 } from './messages.js';
 import { applySpeed } from './commands.js';
+import { findSubtitle } from './video-folders.js';
 import { isSubtitle, isVideo } from '../shared/video-types.js';
 import { getPosition, rememberFile, savePosition } from '../lib/storage.js';
 import { addSubtitles, clearSubtitles } from '../lib/subtitles.js';
+import { matchSubtitle } from '../lib/subtitle-match.js';
 import {
   checkDecoding,
   describePlaybackError,
@@ -59,6 +61,8 @@ let lastSaved = 0;
 // Whether the current file was retried with software decoding: tried once.
 let retriedInSoftware = false;
 let lastRetry = 0;
+// Whether the user was told that a video folder needs access again.
+let toldAboutAccess = false;
 // Aborts opening the current video, when another one is opened.
 let opening = new AbortController();
 let bufferingTimer = null;
@@ -75,7 +79,7 @@ const handleOf = source => (source instanceof File ? null : source);
 // --- Playlist ------------------------------------------------------------
 
 // Turns handles or Files into playlist entries: videos, each with the
-// subtitle file of the same name, if any. `folder` is the directory handle
+// subtitle file that goes with it, if any. `folder` is the directory handle
 // that was opened to get them, kept so access to them can be asked for in one go after a
 // restart.
 function toEntries(sources, folder) {
@@ -84,7 +88,7 @@ function toEntries(sources, folder) {
     .filter(source => !isSubtitle(source.name))
     .map(source => ({
       source,
-      subtitle: matchSubtitle(source, subtitles),
+      subtitle: matchSubtitle(source.name, subtitles, navigator.languages),
       folder,
     }));
 }
@@ -204,11 +208,6 @@ export function next() {
   return true;
 }
 
-function matchSubtitle(videoSource, subtitles) {
-  const base = videoSource.name.replace(/\.[^.]+$/, '');
-  return subtitles.find(sub => sub.name.startsWith(`${base}.`));
-}
-
 async function playIndex(index) {
   const entry = session.playlist[index];
   if (!entry) return;
@@ -217,6 +216,9 @@ async function playIndex(index) {
   opening.abort();
   opening = new AbortController();
   const { signal } = opening;
+  // Before loading, as the browser may only ask for access to the folder
+  // shortly after a click.
+  const nearby = entry.subtitle ? null : findNearby(entry);
   try {
     if (isStream(entry.source)) showStatus(`Opening ${entry.source.name}…`);
     const file = await toFile(entry.source, signal);
@@ -232,9 +234,39 @@ async function playIndex(index) {
     return;
   }
   if (entry.subtitle) loadSubtitles(entry.subtitle);
+  else await loadNearby(nearby, signal);
 }
 
 // --- Subtitles -----------------------------------------------------------
+
+// The subtitle file next to a video that was opened by itself, if it is in
+// one of the video folders. Not being able to look there is no reason to complain.
+async function findNearby({ source, folder }) {
+  // Opened with its folder: that was searched already.
+  if (folder || isStream(source) || source instanceof File) return undefined;
+  return findSubtitle(source).catch(() => undefined);
+}
+
+async function loadNearby(nearby, signal) {
+  const { subtitle, blocked } = (await nearby) ?? {};
+  // Subtitles that were added in the meantime stay.
+  if (signal.aborted || !session.file || session.hasSubtitles) return;
+  if (subtitle) await loadSubtitles(subtitle);
+  if (blocked && !toldAboutAccess) {
+    toldAboutAccess = true;
+    showWarning(
+      `To find subtitles, allow access to ${blocked} in the settings`,
+    );
+  }
+}
+
+// Looks again for the subtitles of the video that plays, after the user chose
+// a video folder or allowed access to it.
+export async function findSubtitlesNow() {
+  const entry = session.playlist[session.index];
+  if (entry && !session.hasSubtitles)
+    await loadNearby(findNearby(entry), opening.signal);
+}
 
 async function loadSubtitles(source) {
   try {

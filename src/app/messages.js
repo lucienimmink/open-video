@@ -7,10 +7,17 @@ import { clamp } from '../lib/format.js';
 let bannerTimer = null;
 let osdAnimation = null;
 
-export function showMessage(text, { tone = 'error', timeout = 0 } = {}) {
+// `action` is a button in the banner: { label, run }.
+export function showMessage(
+  text,
+  { tone = 'error', timeout = 0, action = null } = {},
+) {
   clearTimeout(bannerTimer);
   banner.text.textContent = text;
   banner.root.dataset.tone = tone;
+  banner.action.hidden = !action;
+  banner.action.textContent = action?.label ?? '';
+  banner.action.onclick = action?.run ?? null;
   banner.root.classList.remove('hidden');
   if (timeout) bannerTimer = setTimeout(hideMessage, timeout);
 }

@@ -6,6 +6,7 @@ import { session } from './session.js';
 import {
   hideMessage,
   isShowing,
+  report,
   showInfo,
   showMessage,
   showNotice,
@@ -33,6 +34,7 @@ import { chooseVariant, isDownloaded } from '../speech/model.js';
 import { divide, groupSentences } from '../speech/sentences.js';
 
 const NOTICE_TIME = 5000;
+const READY = 'The subtitles are ready';
 
 const speechSupported = 'AudioDecoder' in window;
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
@@ -154,10 +156,15 @@ const handlers = {
     const making = made;
     await making.queue;
     if (making !== made) return;
-    showNotice(
-      making.cues.length ? 'The subtitles are ready' : 'No speech was found',
-      NOTICE_TIME,
-    );
+    if (!making.cues.length) {
+      showNotice('No speech was found', NOTICE_TIME);
+      return;
+    }
+    // Stays until it's answered: they are gone when another video starts.
+    showMessage(READY, {
+      tone: 'info',
+      action: { label: 'Save…', run: () => report(saveSubtitles()) },
+    });
   },
   error({ message }) {
     console.error(message);
@@ -252,17 +259,44 @@ export function stopMaking() {
   clearStatus();
 }
 
-export function saveSubtitles() {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(
-    new Blob([toSrt(made.cues)], { type: 'application/x-subrip' }),
-  );
+// Saves next to the video where the browser can: its save dialog then opens
+// in the video's folder. Otherwise it's a download.
+export async function saveSubtitles() {
+  const blob = new Blob([toSrt(made.cues)], { type: 'application/x-subrip' });
   // With the video's name, so they are picked up along with it next time.
   const name = made.file.name.replace(/\.[^.]+$/, '');
   const { language, translateTo } = made;
-  link.download = needsTranslation(language, translateTo)
+  const fileName = needsTranslation(language, translateTo)
     ? `${name}.${translateTo}.srt`
     : `${name}.srt`;
+  const { source } = session.playlist[session.index] ?? {};
+  if ('showSaveFilePicker' in window && source && !(source instanceof File))
+    await saveNextTo(source, fileName, blob);
+  else download(fileName, blob);
+  if (isShowing(READY)) hideMessage();
+}
+
+async function saveNextTo(handle, suggestedName, blob) {
+  const target = await window.showSaveFilePicker({
+    startIn: handle,
+    suggestedName,
+    types: [
+      {
+        description: 'Subtitles',
+        accept: { 'application/x-subrip': ['.srt'] },
+      },
+    ],
+  });
+  const writable = await target.createWritable();
+  await writable.write(blob);
+  await writable.close();
+  showInfo(`Saved ${target.name}`, NOTICE_TIME);
+}
+
+function download(fileName, blob) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

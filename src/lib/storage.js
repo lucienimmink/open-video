@@ -8,6 +8,7 @@ const DB_NAME = 'open-video';
 const STORE = 'files';
 const STATE_STORE = 'state';
 const PLAYLIST_KEY = 'playlist';
+const VIDEO_FOLDERS_KEY = 'video-folders';
 const RECENT_LIMIT = 10;
 const HISTORY_LIMIT = 100;
 
@@ -121,3 +122,17 @@ export const loadPlaylist = () =>
 
 export const clearPlaylist = () =>
   run('readwrite', store => store.delete(PLAYLIST_KEY), STATE_STORE);
+
+// --- Video folders -----------------------------------------------------------
+
+// The directory handles of the folders to find subtitles in.
+export const saveVideoFolders = handles =>
+  run(
+    'readwrite',
+    store => store.put({ key: VIDEO_FOLDERS_KEY, handles }),
+    STATE_STORE,
+  );
+
+export const loadVideoFolders = async () =>
+  (await run('readonly', store => store.get(VIDEO_FOLDERS_KEY), STATE_STORE))
+    ?.handles ?? [];

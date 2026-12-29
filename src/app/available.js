@@ -38,4 +38,5 @@ export const available = {
   screens: hasMoreScreens,
   audioOutput: () => audioOutputSupported,
   folder: () => folderPickerSupported,
+  videoFolders: () => own() && folderPickerSupported,
 };
