@@ -1,4 +1,4 @@
-// End-to-end tests: the built app in Chromium. See "Tests" in README.md.
+// End-to-end tests: the built app in Chromium. See docs/TESTING.md.
 import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
