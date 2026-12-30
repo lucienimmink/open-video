@@ -1,15 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Every push to main is a deploy on Netlify, which costs credits: updates come together once a month, and nothing merges by itself",
   "extends": [
     "config:recommended",
     "customManagers:dockerfileVersions",
     ":dependencyDashboard",
-    ":semanticCommitsDisabled"
+    ":semanticCommitsDisabled",
+    "schedule:monthly"
   ],
   "rangeStrategy": "bump",
+  "automerge": false,
   "lockFileMaintenance": {
     "enabled": true,
-    "automerge": true
+    "dependencyDashboardApproval": true
   },
   "internalChecksFilter": "strict",
   "packageRules": [
@@ -19,9 +22,15 @@
       "minimumReleaseAge": "1 day"
     },
     {
-      "description": "Merge patch and minor updates automatically, only once every CI check passes",
-      "matchUpdateTypes": ["minor", "patch", "digest"],
-      "automerge": true
+      "description": "One pull request for everything but major versions",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "Major versions only once they are ticked in the dependency dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
     }
   ]
 }
