@@ -10,6 +10,7 @@ import {
   osd,
   pickerFiles,
   pickerFolder,
+  subtitles,
   test,
   video,
   waitForPlayback,
@@ -179,6 +180,26 @@ test('the playlist can be continued after a restart', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.recent')).toBeVisible();
   await expect(saved).toBeHidden();
+});
+
+test('finds subtitles saved after the folder was opened', async ({ page }) => {
+  const overlay = page.locator('.subtitle-overlay');
+  await openFolderOf(page, 1, 2);
+  await expect(overlay).toBeHidden();
+  await pickerFolder(page, subtitles('Episode 1.nl.srt', 'Saved later'));
+
+  // When it's played again from the playlist.
+  await page.keyboard.press('Shift+N');
+  await expect(page).toHaveTitle(/Episode 2/);
+  await page.keyboard.press('Shift+P');
+  await expect(page).toHaveTitle(/Episode 1/);
+  await expect(overlay).toHaveText('Saved later');
+
+  // And after a restart.
+  await page.reload();
+  await page.getByRole('button', { name: /Continue playlist/ }).click();
+  await expect(page).toHaveTitle(/Episode 1/);
+  await expect(overlay).toHaveText('Saved later');
 });
 
 test('a single video is not offered as a playlist', async ({ page }) => {

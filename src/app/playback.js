@@ -239,12 +239,12 @@ async function playIndex(index) {
 
 // --- Subtitles -----------------------------------------------------------
 
-// The subtitle file next to a video that was opened by itself, if it is in
-// one of the video folders. Not being able to look there is no reason to complain.
+// The subtitle file next to a video, if the app can look there: in the folder
+// it was opened with, as subtitles can be saved after that, or in one of the
+// video folders. Not being able to look there is no reason to complain.
 async function findNearby({ source, folder }) {
-  // Opened with its folder: that was searched already.
-  if (folder || isStream(source) || source instanceof File) return undefined;
-  return findSubtitle(source).catch(() => undefined);
+  if (isStream(source) || source instanceof File) return undefined;
+  return findSubtitle(source, folder).catch(() => undefined);
 }
 
 async function loadNearby(nearby, signal) {

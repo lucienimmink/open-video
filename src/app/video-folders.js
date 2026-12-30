@@ -53,11 +53,16 @@ export async function allowVideoFolder(folder) {
   return granted;
 }
 
-// Looks for the subtitle file next to a video (a file handle) that is in one
-// of the folders or their subfolders. Returns { subtitle }, if there is one,
+// Looks for the subtitle file next to a video (a file handle) that is in the
+// folder it was opened with (`opened`, if any), or in one of the video folders
+// or their subfolders. Returns { subtitle }, if there is one,
 // or { blocked }: the name of the folder that needs access first. Only asks
 // for access to a folder the video is in.
-export async function findSubtitle(video) {
+export async function findSubtitle(video, opened) {
+  if (opened && (await hasAccess(opened))) {
+    const path = await opened.resolve(video);
+    if (path) return { subtitle: await subtitleIn(opened, path) };
+  }
   await restored;
   const containing = [];
   for (const folder of folders) {
