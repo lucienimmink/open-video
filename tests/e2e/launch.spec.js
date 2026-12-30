@@ -79,3 +79,17 @@ test('a shortcut can start the app', async ({ page }) => {
     .poll(async () => (await playerState(page)).muteIcon)
     .toBe('volume-muted');
 });
+
+test('an unknown action is ignored', async ({ page }) => {
+  // Also names that every object has, such as valueOf.
+  for (const action of ['unknown', 'valueOf', 'toString', '__proto__']) {
+    await page.goto(`/?action=${action}`);
+    await expect(page).toHaveURL(/\/$/);
+    // The rest of the launch still happened, and the app still responds.
+    await expect
+      .poll(() => page.evaluate(() => typeof window.launch))
+      .toBe('function');
+    await launch(page, action);
+    await expect(banner(page)).toBeHidden();
+  }
+});

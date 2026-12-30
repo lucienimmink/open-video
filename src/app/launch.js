@@ -15,14 +15,17 @@ import { volumeIcon } from '../lib/icons.js';
 import { secretOf } from '../lib/invite.js';
 import { ACTION_PARAM } from '../shared/app-shortcuts.js';
 
-// Actions that need a video. An action may return an icon to flash.
+// Actions that need a video. An action may return an icon to flash. The names
+// come from the address, so names that every object has must not be found here.
 const playerActions = {
+  __proto__: null,
   previous: () => previous() && 'skip-backward',
   'play-pause': togglePlay,
   next: () => next() && 'skip-forward',
 };
 
 const appActions = {
+  __proto__: null,
   mute: () => {
     toggleMute();
     return volumeIcon(video.muted ? 0 : video.volume);
